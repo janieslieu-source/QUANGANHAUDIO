@@ -262,6 +262,9 @@
   .opt{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;color:var(--ink);font-weight:650;font-size:15px}
   .opt .ic{display:block;font-size:24px;margin-bottom:2px}
   .opt.sel{border-color:var(--brand);background:rgba(29,78,216,.1)}
+  .jachoice{display:flex;flex-wrap:wrap;gap:8px}
+  .jachoice .opt{flex:1 1 104px;padding:10px 6px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:78px}
+  .jachoice .opt .ic{font-size:22px}
   .opt.sel::after{content:" ✓";color:var(--brand)}
   .wbox{border-radius:12px;padding:14px;margin-top:12px;text-align:center}
   .wbox b{display:block;font-size:20px}
@@ -764,7 +767,8 @@
         <div class="two"><div><label>Khách hàng *</label><input id="ctCus" placeholder="Tên khách" autocomplete="off"></div><div><label>Số điện thoại</label><input id="ctPhone" type="tel" inputmode="tel"></div></div>
         <label>Địa chỉ khách *</label><input id="ctAddr" placeholder="Số nhà, đường, quận/huyện, tỉnh" autocomplete="off">
         <label>Ghi chú</label><input id="ctNote" placeholder="Tùy chọn" autocomplete="off">
-        <div class="btns"><button type="button" class="btn pri" id="ctGo">📨 Gửi Kho duyệt xuất</button></div>
+        <div class="sub" id="ctDraftInfo" style="margin-top:8px"></div>
+        <div class="btns"><button type="button" class="btn" id="ctSave">💾 Lưu nháp</button><button type="button" class="btn pri" id="ctGo">📨 Gửi Kho duyệt xuất</button></div>
         <div id="ctMine" style="margin-top:8px"></div></div>
       <div class="panel" id="ktUpBox"><h3>⬆️ Xuất linh kiện nâng cấp sản phẩm</h3>
         <div class="sub" style="margin:-4px 0 6px">Sản phẩm cũ trong kho + linh kiện nâng cấp → làm thành sản phẩm mới. Bấm xuất: <b>tự trừ kho</b> sản phẩm cũ và linh kiện, gửi <b>Kho duyệt nhập sản phẩm mới</b>.</div>
@@ -818,7 +822,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-28.10";
+window.APP_BUILD = "2026-11-29.1";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2841,12 +2845,12 @@ window.APP_BUILD = "2026-11-28.10";
         <div style="display:flex;gap:6px;margin-top:6px"><input class="kiadd" placeholder="Gõ lỗi khác…" autocomplete="off"><button type="button" class="btn sm kiaddb" style="white-space:nowrap">+ Thêm</button></div>
       </div>
       <label>Phương án xử lý *</label>
-      <div class="choice">
+      <div class="choice jachoice">
         <button type="button" class="opt" data-a="sua"><span class="ic">🛠️</span>Sửa chữa</button>
         <button type="button" class="opt" data-a="thaymoi"><span class="ic">🔄</span>Thay mới</button>
-        <button type="button" class="opt" data-a="doidau" style="grid-column:1/-1"><span class="ic">🔁</span>Đổi đầu thu / đầu phát (bộ HDMI không dây…)</button>
+        <button type="button" class="opt" data-a="doidau"><span class="ic">🔁</span>Đổi đầu thu/phát <span class="sub" style="display:block;font-weight:400">(HDMI không dây)</span></button>
         ${inWarranty(t) ? `<button type="button" class="opt" data-a="guihang"><span class="ic">🏭</span>Gửi hãng <span class="sub" style="display:block;font-weight:400">(còn bảo hành)</span></button>` : ""}
-        <button type="button" class="opt" data-a="guisc" ${inWarranty(t) ? "" : 'style="grid-column:1/-1"'}><span class="ic">🚚</span>Gửi SC ngoài</button>
+        <button type="button" class="opt" data-a="guisc"><span class="ic">🚚</span>Gửi SC ngoài</button>
       </div>
       <div id="vdWrap" class="hide">
         <div class="reason" id="vdHint" style="margin-top:8px"></div>
@@ -3726,7 +3730,7 @@ window.APP_BUILD = "2026-11-28.10";
 
   /* ================= 🏗️ HÀNG TẠM XUẤT ĐI CÔNG TRÌNH (Kỹ thuật → Kho duyệt xuất → trả về kho / chốt đã lắp) ================= */
   const ctReqs = () => expenses.filter(x => x.kind === "ctreq");
-  const CT_ST = {cho: ["⏳ chờ Kho duyệt xuất", "#b45309"], out: ["🏗️ đang ở công trình", "var(--brand)"], done: ["✅ đã chốt", "var(--ok)"], no: ["✖ Kho từ chối", "var(--bad)"]};
+  const CT_ST = {nhap: ["📝 nháp – chưa gửi Kho", "var(--muted)"], cho: ["⏳ chờ Kho duyệt xuất", "#b45309"], out: ["🏗️ đang ở công trình", "var(--brand)"], done: ["✅ đã chốt", "var(--ok)"], no: ["✖ Kho từ chối", "var(--bad)"]};
   const ctLeft = x => x.rows.map(r => Object.assign({}, r, {left: r.qty - (r.back || 0) - (r.used || 0), remSns: (r.sns || []).filter(sn => !(r.snBack || []).includes(sn) && !(r.snUsed || []).includes(sn))}));
   function ctCard(x, btns){ const st = CT_ST[x.status] || ["", ""];
     return `<div class="item" style="cursor:default;border:2px solid ${x.status === "out" ? "var(--brand)" : x.status === "cho" ? "#f59e0b" : "var(--line)"}"><div class="row"><div class="pname">🏗️ ${esc(x.name)} <span class="sub">· ${esc(x.code)}</span></div><b style="color:${st[1]};font-size:13px;white-space:nowrap">${st[0]}</b></div>
@@ -3741,13 +3745,37 @@ window.APP_BUILD = "2026-11-28.10";
         + (O.length ? `<h4 style="margin:10px 0 6px;font-size:15px;color:var(--brand)">🏗️ Hàng đang ở công trình (${O.length})</h4>` + O.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>`)).join("") : "");
       if (kho && W.length > (drawCt._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "ctreq", title: `🏗️ ${W.length} đề nghị tạm xuất công trình – chờ Kho duyệt`, text: W.map(x => `${x.name} (${x.customer})`).join("; "), to: "wh"}); nextBanner(); }
       if (!$("#app").classList.contains("hide")) drawCt._n = W.length; }
-    const mine = $("#ctMine"); if (mine) { const M = L.filter(x => x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date())).slice(0, 10);
-      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>` : "")).join("") : ""; }
+    const mine = $("#ctMine"); if (mine) { const D = L.filter(x => x.status === "nhap"), M = L.filter(x => x.status !== "nhap" && (x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date()))).slice(0, 10);
+      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>` : "")).join("") : "";
+      if (D.length) mine.insertAdjacentHTML("afterbegin", `<div class="sub" style="font-weight:600;margin-bottom:4px">📝 Nháp đã lưu (${D.length}) – bấm Làm tiếp để xuất đợt sau</div>` + D.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-ctdel="${esc(x.id)}">🗑️ Xóa nháp</button></div>`)).join("") + `<div style="height:8px"></div>`); }
   }
   if ($("#ctGo")) {
     lmAddRow("ct"); $("#ctAdd").onclick = () => { lmAddRow("ct"); $("#ctRows").lastElementChild.querySelector(".lmn").focus(); };
+    let ctDraft = null;   // nháp đang làm tiếp
+    const ctRowsRead = () => [...document.querySelectorAll("#ctRows .lmrow")].map(el => Object.assign({name: el.querySelector(".lmn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lmq").value) || 1)}, el._allSns && el._allSns().length ? {sns: el._allSns()} : {}, el._snMode === false ? {noSn: true} : {})).filter(r => r.name);
+    const ctReset = () => { $("#ctRows").innerHTML = ""; lmAddRow("ct"); ["ctName", "ctCus", "ctPhone", "ctAddr", "ctNote"].forEach(id => $("#" + id).value = ""); ctDraft = null; $("#ctDraftInfo").innerHTML = ""; };
+    const ctInfo = () => { $("#ctDraftInfo").innerHTML = ctDraft ? `📝 Đang làm tiếp nháp <b>${esc(ctDraft.name || "chưa đặt tên")}</b> – lưu lúc ${fmtTime(ctDraft.savedAt || ctDraft.at)} · <a href="#" id="ctNew">bắt đầu phiếu mới</a>` : "";
+      const a = $("#ctNew"); if (a) a.onclick = e => { e.preventDefault(); ctReset(); }; };
+    $("#ctSave").onclick = async () => {
+      const rows = ctRowsRead(), v = id => $("#" + id).value.trim();
+      if (!rows.length && !v("ctName") && !v("ctCus")) { toast("Chưa có gì để lưu – chọn hàng hoặc điền tên công trình"); return; }
+      const now = new Date().toISOString(), id = ctDraft ? ctDraft.id : "ct_" + uid(), b = $("#ctSave"); b.disabled = true;
+      try { const d = Object.assign({}, ctDraft || {}, {id, kind: "ctreq", status: "nhap", rows, name: v("ctName"), customer: v("ctCus"), phone: v("ctPhone"), address: v("ctAddr"), note: v("ctNote"), by: actor(), at: ctDraft?.at || now, savedAt: now, date: iso(new Date()), amount: 0});
+        await put("ex", d); ctDraft = d; ctInfo(); toast(`💾 Đã lưu nháp${d.name ? ": " + d.name : ""} – vào lại bấm Làm tiếp`); drawCt(); } catch(e){} finally { b.disabled = false; } };
+    document.addEventListener("click", async e => {
+      const el = e.target.closest("[data-ctedit],[data-ctdel]"); if (!el) return; e.stopPropagation();
+      const x = ctReqs().find(r => r.id === (el.dataset.ctedit || el.dataset.ctdel)); if (!x || x.status !== "nhap") return;
+      if (el.dataset.ctdel) { if (!confirm(`Xóa nháp công trình "${x.name || "chưa đặt tên"}"?`)) return; try { await delDoc("ex", x.id); if (ctDraft?.id === x.id) ctReset(); toast("Đã xóa nháp"); drawCt(); } catch(err){} return; }
+      $("#ctRows").innerHTML = "";
+      (x.rows || []).forEach(r => { lmAddRow("ct"); const row = $("#ctRows").lastElementChild, ty = row.querySelector(".ctty"), q = row.querySelector(".lmq");
+        row.querySelector(".lmn").value = r.name; row._snMode = !r.noSn; row._snT = true; row._qT = true; q.value = r.qty; row._snSync();
+        if ((r.sns || []).length) { ty.value = r.sns.join("\n"); ty.dispatchEvent(new Event("input")); } q.dispatchEvent(new Event("input")); });
+      if (!(x.rows || []).length) lmAddRow("ct");
+      $("#ctName").value = x.name || ""; $("#ctCus").value = x.customer || ""; $("#ctPhone").value = x.phone || ""; $("#ctAddr").value = x.address || ""; $("#ctNote").value = x.note || "";
+      ctDraft = x; ctInfo(); $("#ktCtBox").scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở nháp – thêm hàng rồi Lưu nháp hoặc Gửi Kho duyệt");
+    }, true);
     $("#ctGo").onclick = async () => {
-      const rows = [...document.querySelectorAll("#ctRows .lmrow")].map(el => Object.assign({name: el.querySelector(".lmn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lmq").value) || 1)}, el._allSns && el._allSns().length ? {sns: el._allSns()} : {})).filter(r => r.name);
+      const rows = ctRowsRead().map(r => { const c = Object.assign({}, r); delete c.noSn; return c; });
       { const all = rows.flatMap(r => r.sns || []), bad = all.find(x => !snOk(x)); if (bad) { toast(`Seri ${bad} sai định dạng (${SN_HINT})`); return; }
         const k = all.map(keySN), d = k.find((x, i) => k.indexOf(x) !== i); if (d) { toast("Seri bị trùng: " + d); return; }
         const out = all.find(x => { const st = findStock(x); return st && st.status !== "in"; }); if (out) { toast(`Seri ${out} đã xuất ở ${findStock(out).orderCode || "đơn khác"}`); return; } }
@@ -3758,9 +3786,9 @@ window.APP_BUILD = "2026-11-28.10";
       if (!addr) { toast("Nhập địa chỉ khách"); $("#ctAddr").focus(); return; }
       if (!lmStockOk(rows)) return;
       const now = new Date().toISOString(), code = "CT" + iso(new Date()).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase(), b = $("#ctGo"); b.disabled = true;
-      try { await put("ex", {id: "ct_" + uid(), kind: "ctreq", code, rows, name, customer: cus, phone: v("ctPhone"), address: addr, note: v("ctNote"), status: "cho", by: actor(), at: now, date: iso(new Date()), amount: 0});
+      try { await put("ex", {id: ctDraft ? ctDraft.id : "ct_" + uid(), kind: "ctreq", code, rows, name, customer: cus, phone: v("ctPhone"), address: addr, note: v("ctNote"), status: "cho", by: actor(), at: now, date: iso(new Date()), amount: 0});
         pushTo("wh", "🏗️ Kỹ thuật đề nghị tạm xuất công trình", `${name} – ${cus}`); toast(`Đã gửi Kho duyệt xuất: ${name}`);
-        $("#ctRows").innerHTML = ""; lmAddRow("ct"); ["ctName", "ctCus", "ctPhone", "ctAddr", "ctNote"].forEach(id => $("#" + id).value = ""); drawCt(); } catch(e){} finally { b.disabled = false; } };
+        ctReset(); drawCt(); } catch(e){} finally { b.disabled = false; } };
   }
   document.addEventListener("click", async e => {
     const el = e.target.closest("[data-ctok],[data-ctno],[data-ctback],[data-ctdone]"); if (!el) return; e.stopPropagation();
