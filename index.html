@@ -586,6 +586,7 @@
 <input type="hidden" name="otest" value="">
         <div class="sub" id="odDraftInfo" style="margin-top:8px"></div>
         <div class="btns"><button type="button" class="btn" id="odSave">💾 Lưu nháp</button><button type="submit" class="btn pri" id="saleOk">✅ Xác nhận đơn</button></div>
+        <button type="button" class="btn" id="odQuote" style="width:100%;margin-top:8px">📄 Báo giá khách – xuất file Excel</button>
         <div id="odDrafts" style="margin-top:8px"></div>
       </form>
       <div class="panel hide" id="tiPanel"><h3>♻️ Thu cũ đổi mới – chờ khách gửi hàng cũ <span class="sub" id="tiCnt"></span></h3><div class="list" id="tiList"></div></div>
@@ -833,7 +834,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.7";
+window.APP_BUILD = "2026-11-29.8";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4346,6 +4347,40 @@ window.APP_BUILD = "2026-11-29.7";
     SF.onote.value = x.note || ""; SF.carrier.value = x.carrier || ""; SF.post.value = x.post || ""; setOKind(x.test ? "1" : ""); saleShip = x.shipMethod || null; syncSale();
     try { refreshAllLineStock(); } catch(err){}
     odDraft = x; odDraftInfo(); SF.scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở đơn nháp – bổ sung rồi Xác nhận đơn hoặc Lưu nháp tiếp"); }, true);
+  // ---- 📄 Báo giá khách: lấy hàng / dịch vụ đang soạn → điền đơn giá → xuất Excel ----
+  const lastSalePrice = name => { for (const o of orders.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))) { const l = (o.lines || []).find(l => !l.gift && norm(l.product) === norm(name) && l.price); if (l) return Number(l.price); } return 0; };
+  $("#odQuote").onclick = () => { const d = odReadForm();
+    const items = [...d.lines.map(l => ({name: l.product, qty: l.qty, unit: "cái", months: l.months, price: lastSalePrice(l.product)})), ...d.gifts.map(l => ({name: l.product, qty: l.qty, unit: "cái", gift: true, price: 0})),
+      ...d.services.map(v => ({name: v.name.replace(/^[^\p{L}\d]+/u, "") + (v.code ? "" : v.soft ? " – " + v.soft : ""), qty: 1, unit: "lần", svc: true, price: v.amount || 0}))];
+    if (!items.length) { toast("Chọn hàng bán hoặc dịch vụ trước khi báo giá"); $("#olines .lp")?.focus(); return; }
+    const F = $("#actForm"), num = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
+    F.innerHTML = `<div class="grab"></div><h2>📄 Báo giá khách</h2>
+      <div class="two"><div><label style="margin-top:0">Khách hàng *</label><input name="qCus" value="${esc(d.customer)}" autocomplete="off"></div><div><label style="margin-top:0">Số điện thoại</label><input name="qPhone" value="${esc(d.phone)}" inputmode="tel"></div></div>
+      <label>Địa chỉ</label><input name="qAddr" value="${esc(d.address)}" autocomplete="off">
+      <div class="sub" style="margin-top:8px">Điền <b>đơn giá</b> từng dòng (app gợi ý giá bán gần nhất). Hàng tặng để 0 đ.</div>
+      ${items.map((it, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${it.gift ? "🎁 " : it.svc ? "💼 " : ""}${esc(it.name)}</b><span>× <b>${it.qty}</b></span></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input class="qpu" data-i="${i}" inputmode="numeric" placeholder="Đơn giá" value="${it.price ? it.price.toLocaleString("vi-VN") : ""}" style="flex:1;min-width:0"><b class="qpt" data-i="${i}" style="white-space:nowrap;min-width:100px;text-align:right"></b></div></div>`).join("")}
+      <div class="two"><div><label>Giảm giá (đ)</label><input name="qDisc" inputmode="numeric" placeholder="0"></div><div><label>VAT (%)</label><select name="qVat"><option value="0">Không VAT</option><option value="8">8%</option><option value="10">10%</option></select></div></div>
+      <div class="two"><div><label>Báo giá có hiệu lực (ngày)</label><input name="qDays" type="number" min="1" value="7" inputmode="numeric"></div><div><label>Người báo giá</label><input name="qBy" value="${esc(role ? actor() : "")}"></div></div>
+      <label>Ghi chú báo giá</label><textarea name="qNote" placeholder="VD: Giá đã gồm lắp đặt tại TP.HCM, bảo hành chính hãng…"></textarea>
+      <div class="found" id="qSum" style="margin-top:8px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📄 Xuất file Excel</button></div>`;
+    const calc = () => { let sub = 0; F.querySelectorAll(".qpu").forEach(el => { const i = +el.dataset.i, v = num(el) * items[i].qty; sub += v; F.querySelector(`.qpt[data-i="${i}"]`).textContent = v ? money(v) : ""; });
+      const disc = Math.min(sub, num(F.qDisc)), vat = Math.round((sub - disc) * Number(F.qVat.value) / 100), tot = sub - disc + vat;
+      $("#qSum").innerHTML = `Cộng tiền hàng: <b>${money(sub)}</b>${disc ? `<br>Giảm giá: <b>−${money(disc)}</b>` : ""}${vat ? `<br>VAT ${F.qVat.value}%: <b>${money(vat)}</b>` : ""}<br>🧮 <b>Tổng cộng: ${money(tot)}</b>`; return {sub, disc, vat, tot}; };
+    F.querySelectorAll(".qpu").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); }));
+    F.qDisc.addEventListener("input", () => { F.qDisc.value = F.qDisc.value.trim() === "" ? "" : num(F.qDisc).toLocaleString("vi-VN"); calc(); }); F.qVat.onchange = calc; calc();
+    actCtx = {run: async () => { const cus = F.qCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.qCus.focus(); throw new Error("x"); }
+      const t = calc(), today = new Date(), until = new Date(today.getTime() + Math.max(1, parseInt(F.qDays.value) || 7) * 864e5), code = "BG" + iso(today).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase();
+      const rows = items.map((it, i) => { const pu = num(F.querySelector(`.qpu[data-i="${i}"]`)); return [i + 1, it.name + (it.gift ? " (hàng tặng)" : ""), it.unit, it.qty, pu, pu * it.qty, it.gift ? "Tặng" : it.svc ? "Dịch vụ" : it.months ? it.months + " tháng" : "Không BH"]; });
+      const pre = [["Số báo giá", code], ["Ngày báo giá", fmt(iso(today))], ["Hiệu lực đến", fmt(iso(until))], ["Kính gửi", cus], ["Số điện thoại", F.qPhone.value.trim()], ["Địa chỉ", F.qAddr.value.trim()], ["Người báo giá", F.qBy.value.trim()]];
+      const after = [["", "Cộng tiền hàng", "", "", "", t.sub, ""]].concat(t.disc ? [["", "Giảm giá", "", "", "", -t.disc, ""]] : []).concat(t.vat ? [["", `VAT ${F.qVat.value}%`, "", "", "", t.vat, ""]] : []);
+      const note = F.qNote.value.trim();
+      await exportSheets(`Bao-gia_${code}_${cus.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}`, "Báo giá", `Báo giá cho ${cus} · ngày ${fmt(iso(today))}`, [
+        {name: "Khách " + cus.slice(0, 20), pre, head: ["STT", "Tên hàng / dịch vụ", "ĐVT", "Số lượng", "Đơn giá (đ)", "Thành tiền (đ)", "Bảo hành"], rows: rows.concat(after).concat(note ? [["", "Ghi chú: " + note, "", "", "", "", ""]] : []),
+          foot: ["", "TỔNG CỘNG", "", "", "", t.tot, ""]}]);
+      toast(`Đã xuất báo giá ${code} – ${money(t.tot)}`); }};
+    open("actBg"); };
   const odDraftDone = async () => { if (!odDraft) return; const id = odDraft.id; odDraft = null; odDraftInfo(); try { await delDoc("ex", id); } catch(e){} drawOdDrafts(); };
   SF.onsubmit = async e => {
     e.preventDefault();
