@@ -834,7 +834,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.14";
+window.APP_BUILD = "2026-11-29.15";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5307,7 +5307,7 @@ window.APP_BUILD = "2026-11-29.14";
     if (!a || a === norm(to)) return 0;
     let n = 0;
     const canon = products.find(p => norm(p.name) === norm(to));
-    const pr = products.filter(p => is(p.name)).map(p => Object.assign({}, canon || {}, p, {id: p.id, name: to, link: (canon && canon.link) || p.link || "", mergedFrom: from, updatedAt: now}));
+    const pr = products.filter(p => is(p.name)).map(p => Object.assign({}, canon || {}, p, {id: p.id, name: to, hidden: false, link: (canon && canon.link) || p.link || "", mergedFrom: from, updatedAt: now}));
     const st = stock.filter(x => is(x.product)).map(x => Object.assign({}, x, {product: to}));
     const mv = moves.filter(m => is(m.product)).map(m => Object.assign({}, m, {product: to}));
     if (pr.length) await putMany("pr", pr); if (st.length) await putMany("st", st); if (mv.length) await putMany("mv", mv);
@@ -5317,6 +5317,18 @@ window.APP_BUILD = "2026-11-29.14";
     for (const t of tickets.filter(t => is(t.product))) { await put("tk", Object.assign({}, t, {product: to})); n++; }
     return n;
   }
+  // 🗑️ xóa sản phẩm khỏi tồn kho: tồn về 0 (ghi kiểm kê), ẩn khỏi danh sách; lịch sử / đơn cũ vẫn giữ
+  async function deleteProduct(name){
+    const q = stockOf(name) || 0, sn = stock.filter(x => norm(x.product) === norm(name) && x.status === "in").length;
+    if (sn) { toast(`“${name}” còn ${sn} máy có seri trong kho – không xóa được. Dùng ✏️ để gộp vào tên đúng.`); return; }
+    if (!confirm(`Xóa “${name}” khỏi tồn kho?${q ? `\nTồn hiện tại ${q} sẽ về 0.` : ""}\nLịch sử nhập / xuất và đơn hàng cũ vẫn giữ nguyên.`)) return;
+    const now = new Date().toISOString();
+    try { if (q) await put("mv", {id: "mv_" + uid(), product: name, qty: -q, at: now, kind: "kiemke", ref: `Xóa sản phẩm khỏi tồn kho (tồn ${q} → 0)`, by: actor()});
+      const ps = products.filter(p => norm(p.name) === norm(name));
+      if (ps.length) await putMany("pr", ps.map(p => Object.assign({}, p, {hidden: true, hiddenAt: now, updatedAt: now})));
+      else await put("pr", {id: prId(name), name, hidden: true, hiddenAt: now, updatedAt: now});
+      toast(`Đã xóa “${name}” khỏi tồn kho`); drawStock(); } catch(e){}
+  }
   // ✏️ sửa tên sản phẩm trong tồn kho: đổi tên ở mọi nơi (tồn kho, seri, lịch sử nhập xuất, đơn hàng, phiếu, sổ bảo hành)
   function renameProduct(old){
     const F = $("#actForm"), cnt = {st: stock.filter(x => norm(x.product) === norm(old)).length, mv: moves.filter(m => norm(m.product) === norm(old)).length, od: orders.filter(o => (o.lines || []).some(l => norm(l.product) === norm(old))).length};
@@ -5324,17 +5336,25 @@ window.APP_BUILD = "2026-11-29.14";
       <label style="margin-top:0">Tên hiện tại</label><input value="${esc(old)}" readonly style="opacity:.7">
       <label>Tên mới *</label><input name="rnTo" value="${esc(old)}" autocomplete="off">
       <div class="sub" id="rnInfo" style="margin-top:6px"></div>
+      <div id="rnMg" class="hide" style="margin-top:6px"><label style="margin-top:0">Tồn kho sau khi gộp *</label><div class="seg" id="rnMode"><button type="button" data-m="min">⬇️ Lấy số ít hơn</button><button type="button" data-m="max">⬆️ Lấy số nhiều hơn</button><button type="button" data-m="sum">➕ Cộng lại</button></div><div class="sub" id="rnMgSum" style="margin-top:4px"></div></div>
       <div class="reason" style="margin-top:8px">Tên mới được đổi ở <b>mọi nơi</b>: tồn kho, seri (${cnt.st}), lịch sử nhập / xuất (${cnt.mv}), đơn hàng (${cnt.od}), phiếu bảo hành, sổ bảo hành. Số tồn không đổi.</div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu tên mới</button></div>`;
+    let mode = "min"; const qa = stockOf(old) || 0, qOf = n => stockOf(n) || 0, want = b => mode === "min" ? Math.min(qa, b) : mode === "max" ? Math.max(qa, b) : qa + b;
     const inp = F.rnTo, info = () => { const t = inp.value.trim(), ex = t && norm(t) !== norm(old) && productNames().find(p => norm(p) === norm(t));
-      $("#rnInfo").innerHTML = ex ? `<b style="color:#b45309">⚠️ Đã có sản phẩm tên “${esc(ex)}” – lưu sẽ GỘP 2 sản phẩm làm 1 (cộng tồn kho)</b>` : ""; };
+      $("#rnInfo").innerHTML = ex ? `<b style="color:#b45309">⚠️ Đã có sản phẩm tên “${esc(ex)}” – lưu sẽ GỘP 2 sản phẩm làm 1</b>` : "";
+      $("#rnMg").classList.toggle("hide", !ex); F.querySelectorAll("#rnMode button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
+      if (ex) $("#rnMgSum").innerHTML = `“${esc(old)}” tồn <b>${qa}</b> · “${esc(ex)}” tồn <b>${qOf(ex)}</b> → sau khi gộp còn <b style="color:var(--brand)">${want(qOf(ex))}</b>`; };
+    F.querySelectorAll("#rnMode button").forEach(b => b.onclick = () => { mode = b.dataset.m; info(); });
     inp.addEventListener("input", info); info();
     actCtx = {run: async () => { const t = inp.value.trim().replace(/\s+/g, " ");
       if (!t) { toast("Nhập tên mới"); inp.focus(); throw new Error("x"); }
       if (t === old) { toast("Tên chưa thay đổi"); throw new Error("x"); }
       const ex = norm(t) !== norm(old) && productNames().find(p => norm(p) === norm(t));
-      if (ex && !confirm(`Đã có “${ex}”. Gộp “${old}” vào “${ex}”? Tồn kho 2 sản phẩm sẽ cộng lại.`)) throw new Error("x");
-      const n = await mergeName(old, ex || t); toast(`Đã đổi tên “${old}” → “${ex || t}” (${n} mục)`); drawStock(); }};
+      const qb = ex ? qOf(ex) : 0, goal = ex ? want(qb) : qa;
+      if (ex && !confirm(`Gộp “${old}” (tồn ${qa}) vào “${ex}” (tồn ${qb})?\nTồn kho sau khi gộp: ${goal}`)) throw new Error("x");
+      const n = await mergeName(old, ex || t), adj = ex ? goal - (qa + qb) : 0;
+      if (adj) await put("mv", {id: "mv_" + uid(), product: ex, qty: adj, at: new Date().toISOString(), kind: "kiemke", ref: `Gộp trùng tên “${old}” (${qa}) + “${ex}” (${qb}) – ${mode === "min" ? "lấy số ít hơn" : "lấy số nhiều hơn"} = ${goal}`, by: actor()});
+      toast(ex ? `Đã gộp “${old}” vào “${ex}” – tồn ${goal}` : `Đã đổi tên “${old}” → “${t}” (${n} mục)`); drawStock(); }};
     open("actBg"); setTimeout(() => { inp.focus(); inp.select(); }, 100);
   }
   $("#mgGo").onclick = async () => {
@@ -5381,6 +5401,7 @@ window.APP_BUILD = "2026-11-29.14";
     stock.forEach(x => m.has(norm(x.product)) || m.set(norm(x.product), x.product));
     reg.forEach(r => r.product && !m.has(norm(r.product)) && m.set(norm(r.product), r.product));
     orders.forEach(o => (o.lines||[]).forEach(l => m.has(norm(l.product)) || m.set(norm(l.product), l.product)));
+    products.forEach(p => { if (p.hidden && !(stockOf(p.name) > 0)) m.delete(norm(p.name)); });   // sản phẩm đã xóa khỏi tồn kho
     return [...m.values()].sort((a,b) => a.localeCompare(b, "vi"));
   }
   function refreshProdList(){
@@ -5391,7 +5412,8 @@ window.APP_BUILD = "2026-11-29.14";
     stock.forEach(x => { const k = norm(x.product); if (!g.has(k)) g.set(k, {name: x.product, inn: 0, out: 0, months: x.months, code: x.code}); const r = g.get(k); x.status === "in" ? r.inn++ : r.out++; });
     products.forEach(p => { const k = norm(p.name); if (!g.has(k)) g.set(k, {name: p.name, inn: 0, out: 0, months: p.months, code: p.code}); });
     moves.forEach(m => { if (m.kind === "seed" || m.ext) return; const k = norm(m.product); if (!g.has(k)) g.set(k, {name: m.product, inn: 0, out: 0}); const r = g.get(k); r.inn += Number(m.qty) || 0; if (m.qty < 0 && m.kind !== "kiemke" && m.kind !== "gan_seri") r.out -= m.qty; });
-    let rows = [...g.values()];
+    const hid = new Set(products.filter(p => p.hidden).map(p => norm(p.name)));
+    let rows = [...g.values()].filter(r => !(hid.has(norm(r.name)) && r.inn <= 0));
     if (q) { rows.forEach(r => { const ps = pickScore(r.name, r.code, $("#stQ").value), sn = stock.some(x => norm(x.product) === norm(r.name) && norm(x.serial).includes(q.trim()));
         r.sc = sn ? 1000 : ps ? ps.sc : -1; r.kinds = ps ? ps.kinds : []; });
       rows = rows.filter(r => r.sc >= 0).sort((a,b) => b.sc - a.sc || (b.inn > 0) - (a.inn > 0) || b.inn - a.inn || a.name.localeCompare(b.name, "vi")); }
@@ -5400,10 +5422,11 @@ window.APP_BUILD = "2026-11-29.14";
     $("#stockSum").textContent = stock.length || products.length ? `Tồn ${totalIn} · ${g.size} mặt hàng` : "";
     const more = rows.length - 100; rows = rows.slice(0, 100);
     $("#stockTable").innerHTML = rows.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Tồn</th><th>Đã xuất</th></tr>
-      ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn);
+      ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button> <button type="button" class="cpy" data-stdel="${esc(r.name)}" title="Xóa sản phẩm khỏi tồn kho" style="padding:2px 6px">🗑️</button>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn);
         return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 Seri ${sn}/${r.inn} – thiếu ${miss} seri</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung seri</button>` : ""}` : `<b style="color:var(--ok)">🔢 Seri ${sn}/${r.inn} – đủ seri</b>`}</div>`; })()}</td><td style="white-space:nowrap"><b style="color:${r.inn ? "var(--ok)" : "var(--bad)"}">${r.inn}</b>${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn (Giám đốc duyệt)" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
       : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có hàng tồn. Bấm “Nhập hàng từ file Excel” để tải danh sách lên."}</div>`;
-    $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn]")) return; showStockOf(tr.dataset.p); });
+    $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel]")) return; showStockOf(tr.dataset.p); });
+    $("#stockTable").querySelectorAll("[data-stdel]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteProduct(b.dataset.stdel); });
     $("#stockTable").querySelectorAll("[data-strn]").forEach(b => b.onclick = e => { e.stopPropagation(); renameProduct(b.dataset.strn); });
     $("#stockTable").querySelectorAll("[data-snfix]").forEach(b => b.onclick = e => { e.stopPropagation(); const P = $("#saP"); if (!P) return; P.value = b.dataset.snfix; P.dispatchEvent(new Event("input")); document.querySelectorAll(".sugg").forEach(x => x.classList.add("hide"));
       $("#snAddBox").scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => $("#saSn").focus(), 400); });
