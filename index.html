@@ -542,7 +542,7 @@
         <div class="seg" id="oKind" style="margin:4px 0 8px"><button type="button" data-ok="" class="on">🆕 Đơn mới</button><button type="button" data-ok="1">🧪 Đơn test</button></div>
         <div class="sub hide" id="oKindHint" style="margin:-4px 0 8px;color:#6d28d9">🧪 Đơn test: chạy đủ quy trình như đơn mới (Kho → Vận chuyển → Kế toán). Xong quy trình bấm <b>🗑 Hủy đơn test</b> trên đơn để xóa sạch.</div>
         <label style="margin-top:0">Tên khách hàng *</label><input name="customer" required>
-        <h4 class="sechd">🛒 Hàng bán *</h4>
+        <h4 class="sechd">🛒 Hàng bán * <span class="sub">(đơn chỉ có dịch vụ thì để trống)</span></h4>
         <div id="olines"></div>
         <button type="button" class="btn sm" id="addLine" style="margin-top:8px">+ Thêm hàng bán</button>
         <h4 class="sechd gifthd">🎁 Hàng tặng <span class="sub">(không bắt buộc – có thể trùng tên hàng bán)</span></h4>
@@ -559,6 +559,11 @@
           <label>Sản phẩm cũ của khách *</label>
           <div class="choice"><button type="button" class="opt" data-tir="1"><span class="ic">📥</span>Đã nhận hàng cũ</button><button type="button" class="opt" data-tir="0"><span class="ic">⏳</span>Khách gửi sau<br><span class="sub">nhắc sau 5 ngày</span></button></div>
         </div>
+        <h4 class="sechd">💼 Dịch vụ <span class="sub">(không bắt buộc – không trừ kho)</span></h4>
+        <div class="chips" id="osvcChips" style="flex-wrap:wrap;margin:6px 0 2px"></div>
+        <div id="osvcRows"></div>
+        <button type="button" class="btn sm" id="addOsvc" style="margin-top:8px">+ Thêm dịch vụ khác</button>
+        <div class="sub" id="osvcSum" style="margin-top:6px"></div>
         <div class="sub" style="margin-top:10px">💿 Bán phần mềm (dịch vụ riêng): dùng mục <b>Phần mềm</b> trên thanh trên cùng. Đầu karaoke mới luôn có sẵn phần mềm kích hoạt vĩnh viễn – app tự ghi.</div>
         <h4 class="sechd">📝 Thông tin kèm theo</h4>
         <label style="margin-top:4px">Số điện thoại</label><input name="phone" type="tel" inputmode="tel">
@@ -826,7 +831,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.4";
+window.APP_BUILD = "2026-11-29.5";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2821,7 +2826,7 @@ window.APP_BUILD = "2026-11-29.4";
   }
   const KTV_NAMES = ["Danh", "Khang", "Minh", "Thành"];
   const SVC_LIST = ["Công sửa chữa", "🔑 Mua mã kích hoạt", "💿 Cài đặt lại phần mềm", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
-  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài (đặt )?(lại )?phần mềm/i.test(n || "") ? "sw" : "";
+  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài (đặt )?(lại )?phần mềm/i.test(n || "") ? "sw" : /chép ổ cứng|chép ổ/i.test(n || "") ? "hdd" : "";
   const svcText = t => (t.services || []).map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ");   // kỹ thuật viên nhận sửa
   /* ---------- Kỹ thuật kiểm tra lỗi: tick lỗi khách báo đúng + chọn thêm lỗi phát hiện ---------- */
   const KT_FAULTS = ["Rè loa", "Mất tiếng", "Không lên nguồn", "Hú / rít", "Lỗi Bluetooth", "Lỗi micro", "Lỗi màn hình", "Chập chờn", "Lỗi sạc / pin", "Lỗi nút / núm", "Lỗi cổng kết nối", "Lỗi bo mạch", "Vỡ / móp vỏ", "Vào nước"];
@@ -3044,7 +3049,7 @@ window.APP_BUILD = "2026-11-29.4";
     // ---- phí dịch vụ: không trừ kho ----
     const svcNum = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
     const svcRead = () => [...$("#svcrows").children].map(el => { const name = el.querySelector(".svn").value.trim(), k = svcKind(name), x = el.querySelector(".svx").value.trim();
-      return Object.assign({name, amount: svcNum(el.querySelector(".sva"))}, k && x ? (k === "act" ? {code: x} : {soft: x}) : {}); }).filter(x => x.name);
+      return Object.assign({name, amount: svcNum(el.querySelector(".sva"))}, k && x ? (k === "act" ? {code: x} : {soft: x}) : {}); }).filter(x => x.name);   // soft: tên PM / nội dung chép ổ
     const svcDraw = () => { const cur = svcRead(), used = new Map();
       tickets.forEach(x => (x.services || []).forEach(v => { const k = norm(v.name); const o = used.get(k) || [v.name, 0]; o[1]++; used.set(k, o); }));
       const sug = [...new Map([...SVC_LIST.map(a => [norm(a), a]), ...[...used.values()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([a]) => [norm(a), a])]).values()];
@@ -3062,7 +3067,7 @@ window.APP_BUILD = "2026-11-29.4";
         <div class="svxw hide" style="grid-column:1/-1"><input class="svx" value="${esc(v.code || v.soft || "")}" autocomplete="off"></div></div>`);
       const el = $("#svcrows").lastElementChild, a = el.querySelector(".sva");
       const xSync = () => { const k = svcKind(el.querySelector(".svn").value), w = el.querySelector(".svxw"), x = el.querySelector(".svx"); w.classList.toggle("hide", !k);
-        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : "💿 Tên phần mềm cài lại cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
+        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : k === "hdd" ? "💾 Nội dung chép (VD: ổ 2TB – nhạc karaoke mới nhất)" : "💿 Tên phần mềm cài lại cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
       el.querySelector(".svn").addEventListener("input", xSync); el._xSync = xSync; xSync();
       a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : svcNum(a).toLocaleString("vi-VN"); svcDraw(); });
       el.querySelector(".svn").addEventListener("input", svcDraw);
@@ -3185,7 +3190,9 @@ window.APP_BUILD = "2026-11-29.4";
       if (sns.length) sns.forEach((sn, k) => { const r = findReg(sn) || {}; L.push(Object.assign({}, base, {qty: 1, key: r.actCodeNew || r.actCode || r.codes || (l.actCodes || [])[k] || "", sn, note: `${box ? "Mã kích hoạt box Android" : "Kích hoạt sẵn khi mua đầu"} · SN ${sn}`})); });
       else if (box || (l.actCodes || []).length) (l.actCodes || []).forEach(ac => L.push(Object.assign({}, base, {qty: 1, key: ac, note: "Mã kích hoạt box Android (không seri)"})));
       else L.push(Object.assign({}, base, {qty: l.qty || 1, key: "", note: "Kích hoạt sẵn khi mua đầu · chờ Kho xuất (chưa có seri)"})); }));
-    tickets.forEach(t => (t.services || []).forEach((v, i) => { const k = svcKind(v.name); if (!k) return;
+    orders.filter(o => o.stage !== "huy").forEach(o => (o.services || []).forEach((v, i) => { if (svcKind(v.name) !== "act") return;
+      L.push({src: "ods", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: "Mã kích hoạt – bán kèm đơn", qty: 1, term: "vv", key: v.code || "", start: o.saleDate || (o.createdAt || "").slice(0, 10), until: "", price: v.amount || null, renewals: [], note: `Dịch vụ đơn bán ${o.code}`, ref: o.code}); }));
+    tickets.forEach(t => (t.services || []).forEach((v, i) => { const k = svcKind(v.name); if (!k || k === "hdd") return;
       L.push({src: "tk", id: t.id, idx: i, customer: t.customer, phone: t.phone || "", name: `${k === "act" ? "Mã kích hoạt" : "Cài đặt lại phần mềm" + (v.soft ? " " + v.soft : "")} – ${t.product}`, qty: 1, term: "vv", key: v.code || "", sn: t.serial || "",
         start: (t.updatedAt || t.createdAt || "").slice(0, 10), until: "", price: v.amount || null, renewals: [], note: `Dịch vụ sửa chữa · phiếu ${t.code}${t.serial ? " · SN " + t.serial : ""}`, ref: t.code}); }));
     orders.forEach(o => (o.software || []).forEach((w, i) => L.push({src: "od", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: w.name, qty: w.qty || 1, term: w.term, key: w.key, start: w.start, until: w.until, price: null, renewals: w.renewals || [], note: "", ref: o.code})));
@@ -4200,7 +4207,7 @@ window.APP_BUILD = "2026-11-29.4";
   function setOKind(v){ SF.otest.value = v ? "1" : ""; document.querySelectorAll("#oKind button").forEach(b => b.classList.toggle("on", b.dataset.ok === (v ? "1" : ""))); $("#oKindHint").classList.toggle("hide", !v); }
   document.querySelectorAll("#oKind button").forEach(b => b.onclick = () => setOKind(b.dataset.ok));
   function resetSale(){
-    SF.reset(); setOKind(""); $("#olines").innerHTML = ""; $("#glines").innerHTML = ""; if ($("#swLines")) $("#swLines").innerHTML = ""; SF.tiNew.innerHTML = ""; delete SF.tiNewQ.dataset.touched; addLine(); saleShip = null; syncSale(); tiRecv = null; tiSync();
+    SF.reset(); setOKind(""); $("#olines").innerHTML = ""; $("#glines").innerHTML = ""; if ($("#swLines")) $("#swLines").innerHTML = ""; if ($("#osvcRows")) { $("#osvcRows").innerHTML = ""; try { osvcDraw(); } catch(e){} } SF.tiNew.innerHTML = ""; delete SF.tiNewQ.dataset.touched; addLine(); saleShip = null; syncSale(); tiRecv = null; tiSync();
     SF.saleDate.value = iso(new Date()); SF.ocode.value = oCode();
   }
   function syncSale(){
@@ -4285,6 +4292,29 @@ window.APP_BUILD = "2026-11-29.4";
   }
   if ($("#addSw")) $("#addSw").onclick = () => { addSw(); $("#swLines").lastElementChild.querySelector(".swn").focus(); };
   const swLine = o => (o.software || []).length ? `<div class="sub" style="margin-top:4px;color:var(--ink)">${o.software.map(x => `💿 <b>${esc(x.name)}</b> × ${x.qty} · ${x.term === "vv" ? "♾️ Vĩnh viễn" : `📅 1 năm – hết hạn <b style="color:${x.until < iso(new Date()) ? "var(--bad)" : "inherit"}">${fmt(x.until)}</b>`}${x.key ? ` · mã ${esc(x.key)}` : ""}`).join("<br>")}</div>` : "";
+  // ---- 💼 Dịch vụ trong đơn bán: chép ổ cứng, mua mã kích hoạt… (không trừ kho) ----
+  const OSVC_LIST = ["💾 Chép ổ cứng", "🔑 Mua mã kích hoạt"];
+  const osNum = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
+  const osvcRead = () => [...($("#osvcRows")?.children || [])].map(el => { const name = el.querySelector(".osn").value.trim(), k = svcKind(name), x = el.querySelector(".osx").value.trim();
+    return Object.assign({name, amount: osNum(el.querySelector(".osa"))}, k && x ? (k === "act" ? {code: x} : {soft: x}) : {}); }).filter(x => x.name);
+  function osvcDraw(){ if (!$("#osvcChips")) return; const cur = osvcRead();
+    $("#osvcChips").innerHTML = OSVC_LIST.map(a => { const on = cur.some(x => norm(x.name) === norm(a)); return `<button type="button" class="chip ${on ? "sel" : ""}" data-osvc="${esc(a)}">${on ? "✔ " : ""}${esc(a)}</button>`; }).join("");
+    $("#osvcChips").querySelectorAll("[data-osvc]").forEach(b => b.onclick = () => { const a = b.dataset.osvc, row = [...$("#osvcRows").children].find(el => norm(el.querySelector(".osn").value) === norm(a));
+      if (row) row.remove(); else { addOsvc({name: a}); const r = $("#osvcRows").lastElementChild; r.querySelector(".osx").focus(); } osvcDraw(); });
+    const tot = cur.reduce((a, x) => a + x.amount, 0);
+    $("#osvcSum").innerHTML = cur.length ? `${cur.length} dịch vụ${tot ? ` · tổng <b style="color:#0e7490">${money(tot)}</b>` : ""} – <b>không trừ kho</b>` : ""; }
+  function addOsvc(v){ v = v || {};
+    $("#osvcRows").insertAdjacentHTML("beforeend", `<div class="osrow" style="display:grid;grid-template-columns:1fr 120px 36px;gap:6px;margin-top:6px;align-items:center;padding:8px;border:1.5px dashed #0891b2;border-radius:12px;background:rgba(8,145,178,.05)">
+      <input class="osn" value="${esc(v.name || "")}" placeholder="Tên dịch vụ" autocomplete="off">
+      <input class="osa" inputmode="numeric" value="${v.amount ? Number(v.amount).toLocaleString("vi-VN") : ""}" placeholder="Số tiền" autocomplete="off">
+      <button type="button" class="btn sm osrm" title="Xóa" style="padding:8px 0">✕</button>
+      <input class="osx" style="grid-column:1/-1" value="${esc(v.code || v.soft || "")}" autocomplete="off"></div>`);
+    const el = $("#osvcRows").lastElementChild, a = el.querySelector(".osa"), n = el.querySelector(".osn"), x = el.querySelector(".osx");
+    const xs = () => { const k = svcKind(n.value); x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : k === "hdd" ? "💾 Nội dung chép (VD: ổ 2TB – nhạc karaoke mới nhất)" : "Ghi chú dịch vụ (nếu có)"; };
+    a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : osNum(a).toLocaleString("vi-VN"); osvcDraw(); });
+    n.addEventListener("input", () => { xs(); osvcDraw(); }); xs();
+    el.querySelector(".osrm").onclick = () => { el.remove(); osvcDraw(); }; }
+  if ($("#addOsvc")) { $("#addOsvc").onclick = () => { addOsvc(); osvcDraw(); $("#osvcRows").lastElementChild.querySelector(".osn").focus(); }; osvcDraw(); }
   SF.onsubmit = async e => {
     e.preventDefault();
     const sold = [...$("#olines").children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: Number(el.querySelector(".lm").value)},
@@ -4293,8 +4323,10 @@ window.APP_BUILD = "2026-11-29.4";
     const gifts = [...$("#glines").children].map(el => ({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: 0, gift: true})).filter(l => l.product);
     const lines = sold.concat(gifts);
     if (!SF.customer.value.trim()) { toast("Hãy nhập tên khách hàng"); SF.customer.focus(); return; }
-    if (!sold.length) { toast("Hãy nhập ít nhất 1 hàng bán"); $("#olines .lp").focus(); return; }
-    if (!saleShip && !lines.every(l => l.direct)) { toast("Hãy chọn phương thức gửi hàng"); return; }
+    const services = osvcRead(), svcTotal = services.reduce((a, v) => a + v.amount, 0), svcOnly = !lines.length && services.length;
+    if (!sold.length && !svcOnly) { toast("Hãy nhập ít nhất 1 hàng bán (hoặc chọn dịch vụ)"); $("#olines .lp").focus(); return; }
+    { const bad = services.find(v => svcKind(v.name) === "act" && !v.code); if (bad) { toast("Mua mã kích hoạt: nhập mã kích hoạt bán cho khách"); [...$("#osvcRows").children].find(el => svcKind(el.querySelector(".osn").value) === "act")?.querySelector(".osx").focus(); return; } }
+    if (!saleShip && !svcOnly && !lines.every(l => l.direct)) { toast("Hãy chọn phương thức gửi hàng"); return; }
     if (saleShip === "chanh" && !SF.carrier.value.trim()) { toast("Hãy nhập tên chành xe"); SF.carrier.focus(); return; }
     let tradeIn = null;
     if (SF.tiOn.checked) {
@@ -4318,9 +4350,12 @@ window.APP_BUILD = "2026-11-29.4";
     const now = new Date().toISOString();
     const o = {id: uid(), code: SF.ocode.value || oCode(), saleDate: SF.saleDate.value || iso(new Date()), createdAt: now,
       customer: SF.customer.value.trim(), phone: SF.phone.value.trim(), address: SF.address.value.trim(), lines,
-      ship: {method: saleShip, carrier: saleShip === "chanh" ? SF.carrier.value.trim() : saleShip === "buudien" ? SF.post.value.trim() : ""}, note: SF.onote.value.trim(), ...(SF.otest.value ? {test: true} : {}), ...(tradeIn ? {tradeIn} : {}), ...(software.length ? {software} : {}),
+      ship: {method: saleShip, carrier: saleShip === "chanh" ? SF.carrier.value.trim() : saleShip === "buudien" ? SF.post.value.trim() : ""}, note: SF.onote.value.trim(), ...(SF.otest.value ? {test: true} : {}), ...(tradeIn ? {tradeIn} : {}), ...(software.length ? {software} : {}), ...(services.length ? {services, svcTotal} : {}),
       stage: "cho_xk", updatedAt: now, history: [{stage: "cho_xk", at: now, by: actor(), note: orderSummary({lines})}]};
     const allDirect = lines.every(l => l.direct);   // cả đơn giao thẳng từ NCC → không qua Kho / Vận chuyển, chuyển Kế toán
+    if (svcOnly) { o.stage = "cho_tt"; o.ship = {method: "", carrier: ""}; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `💼 Đơn dịch vụ: ${svcText(o)} – không qua kho`}];
+      try { await put("od", o); } catch(err){ return; }
+      lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn dịch vụ ${o.code} – ${o.customer}`, svcText(o), o.id); resetSale(); toast("Đã lưu đơn dịch vụ – chuyển Kế toán"); return; }
     if (allDirect) { o.stage = "cho_tt"; o.directAt = now; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `${orderSummary({lines})} · 🚚 Giao thẳng từ NCC ${[...new Set(lines.map(l => l.direct.ncc))].join(", ")} – không qua kho`}]; }
     try { await put("od", o); } catch(err){ return; }
     for (const l of lines.filter(l => l.direct?.cost)) await dirPayable(o, l);
@@ -4331,7 +4366,7 @@ window.APP_BUILD = "2026-11-29.4";
     goTo("wh", `Đơn mới ${o.code} (${o.customer}): ${orderSummary(o)}. Kho nhập mật mã để xuất kho.`);
   };
   function odCard(o, btns){
-    const st = OSTAGES[o.stage] || {label: o.stage, cls: ""};
+    const st = !(o.lines || []).length && (o.services || []).length && o.stage === "cho_tt" ? Object.assign({}, OSTAGES.cho_tt, {label: "💼 Đơn dịch vụ – chờ kế toán"}) : OSTAGES[o.stage] || {label: o.stage, cls: ""};
     const urg = isUrgent(o);
     return `<div class="item oditem ${urg ? "urgentod" : (o.id === lastOrderId && o.stage === "cho_xk" ? "newitem" : "")}" data-od="${esc(o.id)}">
       ${urg ? `<div class="gapflag">🚨 ĐƠN GẤP – GRAB GẤP 🚨</div>` : ""}
@@ -4341,8 +4376,8 @@ window.APP_BUILD = "2026-11-29.4";
         ${o.address ? `<div class="sub">📍 ${esc(o.address)}</div>` : ""}</div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
       <div style="margin-top:6px;font-size:14px">${(o.lines||[]).map((l,i) => `• ${l.gift ? '<span class="tag gift">🎁 Tặng</span>' : ""}<b>${esc(l.product)}</b> ${linkA(l.product)} × ${l.qty} <span class="sub">(${l.gift ? "hàng tặng" : l.months ? l.months + " tháng BH" : "không BH"})</span>${l.direct ? ` <span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">🚚 NCC ${esc(l.direct.ncc)} giao thẳng</span>` : ""}${snOf(o,i).length || (l.photos || []).length ? `<div class="sub" style="margin-left:12px">${snOf(o,i).length ? "SN: " + snOf(o,i).map(esc).join(", ") : ""} ${photoBtn(l.photos, "Seri – " + l.product)}</div>` : ""}`).join("<br>")}</div>
-      <div class="sub" style="margin-top:4px">🚚 ${OSHIP[o.ship?.method] || ""}${o.ship?.carrier ? " " + esc(o.ship.carrier) : ""}${o.ship?.tracking ? " · MVĐ " + esc(o.ship.tracking) : ""}${o.ship?.date ? " · <b>gửi " + fmt(o.ship.date) + "</b>" : ""}${o.exportedAt ? " · xuất kho " + fmtTime(o.exportedAt) : ""}</div>
-      ${tiLine(o)}${swLine(o)}
+      ${!o.ship?.method && (o.services || []).length ? "" : `<div class="sub" style="margin-top:4px">🚚 ${OSHIP[o.ship?.method] || ""}${o.ship?.carrier ? " " + esc(o.ship.carrier) : ""}${o.ship?.tracking ? " · MVĐ " + esc(o.ship.tracking) : ""}${o.ship?.date ? " · <b>gửi " + fmt(o.ship.date) + "</b>" : ""}${o.exportedAt ? " · xuất kho " + fmtTime(o.exportedAt) : ""}</div>`}
+      ${tiLine(o)}${swLine(o)}${(o.services || []).length ? `<div class="sub" style="margin-top:4px;color:#0e7490">💼 Dịch vụ: ${esc(svcText(o))}${o.svcTotal ? ` · tổng <b>${money(o.svcTotal)}</b>` : ""}</div>` : ""}
       ${o.note ? `<div class="sub" style="margin-top:4px">📝 ${esc(o.note)}</div>` : ""}
       ${o.pay && !hidePrice() ? `<div class="sub" style="margin-top:4px">💰 ${PAY[o.pay.status]}: <b style="color:${o.pay.status === "cong_no" ? "var(--bad)" : "var(--ok)"}">${money(o.pay.amount)}</b>${o.pay.status === "cong_no" && o.pay.total && o.pay.advance ? ` <span class="sub">(tổng ${money(o.pay.total)}${o.pay.advance ? ` – tạm ứng ${money(o.pay.advance)}` : ""})</span>` : ""}${o.pay.status === "da_tt" && o.pay.paidDate ? " · " + fmt(o.pay.paidDate) : ""}${o.stage === "cong_no" ? ` · nợ ${debtAge(o)} ngày${debtAge(o) >= DEBT_DAYS ? ' <b style="color:var(--bad)">⏰ cần thu</b>' : ""}` : ""}</div>` : ""}
       ${gdLine(o)}${exLine(o.code)}
@@ -6803,11 +6838,11 @@ window.APP_BUILD = "2026-11-29.4";
         : `<div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)}</span></div>`}
       <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div>
       ${t.action ? `<div class="sub">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · " + esc(t.parts) : ""}</div>` : ""}
-      ${t.services?.length ? `<div class="reason" style="margin-top:6px;background:rgba(8,145,178,.07);color:var(--ink);border:1.5px solid #0891b2"><b style="color:#0e7490">💼 Phí dịch vụ Kỹ thuật báo</b>
+      ${t.services?.length ? `<div class="reason" style="margin-top:6px;background:rgba(8,145,178,.07);color:var(--ink);border:1.5px solid #0891b2"><b style="color:#0e7490">💼 Phí dịch vụ ${isOd ? "Bán hàng" : "Kỹ thuật"} báo</b>
         ${t.services.map(v => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:14px"><span>${esc(v.name)}${v.code ? ` <span class="sub">(mã ${esc(v.code)})</span>` : v.soft ? ` <span class="sub">(${esc(v.soft)})</span>` : ""}</span><b style="white-space:nowrap">${v.amount ? money(v.amount) : "—"}</b></div>`).join("")}
         ${t.svcTotal ? `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:6px;border-top:1px dashed #0891b2"><b>Tổng tiền dịch vụ</b><b style="color:#0e7490;white-space:nowrap">${money(t.svcTotal)}</b></div>` : ""}
         ${t.svcTotal && !t.pay ? `<div class="sub" style="margin-top:4px">Đã điền sẵn vào ô số tiền bên dưới – cộng thêm tiền linh kiện / phí khác nếu có.</div>` : ""}</div>` : ""}
-      ${t.ship ? `<div class="sub">🚚 ${shipText(t)}${t.ship.date ? ` · ${isOd ? "gửi" : "trả"} ${fmt(t.ship.date)}` : ""}</div>` : ""}
+      ${t.ship?.method ? `<div class="sub">🚚 ${shipText(t)}${t.ship.date ? ` · ${isOd ? "gửi" : "trả"} ${fmt(t.ship.date)}` : ""}</div>` : ""}
       ${t.tradeIn ? `<div class="reason" style="margin-top:6px">♻️ <b>Thu cũ đổi mới:</b> ${t.tradeIn.newQty} × ${money(t.tradeIn.newPrice)} − thu cũ ${t.tradeIn.oldQty} ${esc(t.tradeIn.oldProduct)} × ${money(t.tradeIn.oldPrice)} = khách bù <b>${money(t.tradeIn.diff)}</b>${t.tradeIn.received ? " · ✅ đã nhận hàng cũ" : " · ⏳ chưa nhận hàng cũ"}</div>` : ""}
       <label>Tình trạng thanh toán *</label>
       <div class="choice">
