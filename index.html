@@ -834,7 +834,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.15";
+window.APP_BUILD = "2026-11-29.16";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5336,25 +5336,17 @@ window.APP_BUILD = "2026-11-29.15";
       <label style="margin-top:0">Tên hiện tại</label><input value="${esc(old)}" readonly style="opacity:.7">
       <label>Tên mới *</label><input name="rnTo" value="${esc(old)}" autocomplete="off">
       <div class="sub" id="rnInfo" style="margin-top:6px"></div>
-      <div id="rnMg" class="hide" style="margin-top:6px"><label style="margin-top:0">Tồn kho sau khi gộp *</label><div class="seg" id="rnMode"><button type="button" data-m="min">⬇️ Lấy số ít hơn</button><button type="button" data-m="max">⬆️ Lấy số nhiều hơn</button><button type="button" data-m="sum">➕ Cộng lại</button></div><div class="sub" id="rnMgSum" style="margin-top:4px"></div></div>
       <div class="reason" style="margin-top:8px">Tên mới được đổi ở <b>mọi nơi</b>: tồn kho, seri (${cnt.st}), lịch sử nhập / xuất (${cnt.mv}), đơn hàng (${cnt.od}), phiếu bảo hành, sổ bảo hành. Số tồn không đổi.</div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu tên mới</button></div>`;
-    let mode = "min"; const qa = stockOf(old) || 0, qOf = n => stockOf(n) || 0, want = b => mode === "min" ? Math.min(qa, b) : mode === "max" ? Math.max(qa, b) : qa + b;
     const inp = F.rnTo, info = () => { const t = inp.value.trim(), ex = t && norm(t) !== norm(old) && productNames().find(p => norm(p) === norm(t));
-      $("#rnInfo").innerHTML = ex ? `<b style="color:#b45309">⚠️ Đã có sản phẩm tên “${esc(ex)}” – lưu sẽ GỘP 2 sản phẩm làm 1</b>` : "";
-      $("#rnMg").classList.toggle("hide", !ex); F.querySelectorAll("#rnMode button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
-      if (ex) $("#rnMgSum").innerHTML = `“${esc(old)}” tồn <b>${qa}</b> · “${esc(ex)}” tồn <b>${qOf(ex)}</b> → sau khi gộp còn <b style="color:var(--brand)">${want(qOf(ex))}</b>`; };
-    F.querySelectorAll("#rnMode button").forEach(b => b.onclick = () => { mode = b.dataset.m; info(); });
+      $("#rnInfo").innerHTML = ex ? `<b style="color:#b45309">⚠️ Đã có sản phẩm tên “${esc(ex)}” – lưu sẽ GỘP 2 sản phẩm làm 1 (cộng tồn kho)</b>` : ""; };
     inp.addEventListener("input", info); info();
     actCtx = {run: async () => { const t = inp.value.trim().replace(/\s+/g, " ");
       if (!t) { toast("Nhập tên mới"); inp.focus(); throw new Error("x"); }
       if (t === old) { toast("Tên chưa thay đổi"); throw new Error("x"); }
       const ex = norm(t) !== norm(old) && productNames().find(p => norm(p) === norm(t));
-      const qb = ex ? qOf(ex) : 0, goal = ex ? want(qb) : qa;
-      if (ex && !confirm(`Gộp “${old}” (tồn ${qa}) vào “${ex}” (tồn ${qb})?\nTồn kho sau khi gộp: ${goal}`)) throw new Error("x");
-      const n = await mergeName(old, ex || t), adj = ex ? goal - (qa + qb) : 0;
-      if (adj) await put("mv", {id: "mv_" + uid(), product: ex, qty: adj, at: new Date().toISOString(), kind: "kiemke", ref: `Gộp trùng tên “${old}” (${qa}) + “${ex}” (${qb}) – ${mode === "min" ? "lấy số ít hơn" : "lấy số nhiều hơn"} = ${goal}`, by: actor()});
-      toast(ex ? `Đã gộp “${old}” vào “${ex}” – tồn ${goal}` : `Đã đổi tên “${old}” → “${t}” (${n} mục)`); drawStock(); }};
+      if (ex && !confirm(`Đã có “${ex}”. Gộp “${old}” vào “${ex}”? Tồn kho 2 sản phẩm sẽ cộng lại.`)) throw new Error("x");
+      const n = await mergeName(old, ex || t); toast(`Đã đổi tên “${old}” → “${ex || t}” (${n} mục)`); drawStock(); }};
     open("actBg"); setTimeout(() => { inp.focus(); inp.select(); }, 100);
   }
   $("#mgGo").onclick = async () => {
