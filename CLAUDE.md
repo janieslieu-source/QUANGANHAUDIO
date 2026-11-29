@@ -33,6 +33,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 - **Đơn hàng (Bán hàng):** Bán hàng tạo đơn → Kho xuất (seri) → Vận chuyển gửi → Kế toán.
   - Có thu cũ đổi mới (nhắc sau 5 ngày nếu khách chưa gửi hàng cũ), phần mềm, hàng tặng.
   - Dòng **🚚 Giao thẳng từ nhà cung cấp**: không qua kho; có ô giá nhập (không bắt buộc) → tự ghi nợ NCC; chưa có giá thì mục Chi phí nhắc, 17h chuông nhắc Kế toán/GĐ. Đơn toàn hàng giao thẳng → chuyển thẳng Kế toán.
+- **Bán hàng – Dịch vụ:** mục 💼 Dịch vụ trong đơn (💾 Chép ổ cứng – ô nội dung chép; 🔑 Mua mã kích hoạt – bắt buộc ô mã) + số tiền → `od.services`, `od.svcTotal`; không trừ kho. Đơn CHỈ có dịch vụ → chuyển thẳng Kế toán (cho_tt, không cần cách gửi). Kế toán điền sẵn số tiền; mã kích hoạt hiện tab 💿 Phần mềm (src `ods`).
 - **Box Android – mã kích hoạt:** Kho xuất kho dòng box Android (isBox) có ô mã kích hoạt theo thứ tự seri → ghi reg.actCode + line.actCodes → tự hiện ở tab 💿 Phần mềm (pmLicenses) và tra cứu bảo hành.
 - **Vận chuyển gửi chành xe:** phí ship (bắt buộc) + phí gửi hàng (không bắt buộc), mỗi phí chọn Công ty trả / Khách trả; tổng ghi vào Chi phí – Ship hàng.
 - **Vận chuyển – Excel lịch sử vận chuyển** (mục Đã gửi – lưu trữ): chọn từ ngày – đến ngày (mặc định đầu tháng – hôm nay) → 1 file gồm phiếu BH/SC + đơn bán đã gửi (ngày gửi, khách, hàng, seri, cách gửi, nhà xe, mã vận đơn, phí ship / phí gửi + ai trả, phụ kiện), dòng tổng phí.
