@@ -614,6 +614,14 @@
         <label>Làm thành sản phẩm gì *</label><input id="lmProd" placeholder="VD: Màn hình 22 inch Tomko (làm mới)" autocomplete="off">
         <label>Ghi chú</label><input id="lmNote" placeholder="Tùy chọn" autocomplete="off">
         <div class="btns"><button type="button" class="btn pri" id="lmGo">📦 Xuất kho làm mới</button></div></div>
+      <div class="panel" data-w="xuat" id="tgBox"><h3>🎁 Xuất tặng <span class="sub">(công ty tặng – không theo đơn bán)</span></h3>
+        <div class="sub" style="margin:-4px 0 6px">Hàng công ty tặng khách / đối tác / nhân viên. Bấm xuất → trừ kho ngay, tính vào loại “🎁 Xuất tặng (công ty)” trong Tổng hợp xuất kho.</div>
+        <div id="tgRows"></div><button type="button" class="btn sm" id="tgAdd" style="margin-top:6px">+ Thêm hàng tặng</button>
+        <div class="two"><div><label>Người nhận *</label><input id="tgCus" placeholder="Tên khách / đối tác" autocomplete="off"></div><div><label>Số điện thoại</label><input id="tgPhone" type="tel" inputmode="tel"></div></div>
+        <label>Lý do / dịp tặng *</label><input id="tgWhy" placeholder="VD: Tặng khách khai trương, quà tri ân đại lý…" autocomplete="off">
+        <label>Ghi chú</label><input id="tgNote" placeholder="Tùy chọn" autocomplete="off">
+        <div class="btns"><button type="button" class="btn pri" id="tgGo">🎁 Xuất kho tặng</button></div>
+        <div id="tgHist" style="margin-top:8px"></div></div>
       <div class="panel" data-w="xuat"><div class="row" style="align-items:center"><h3 style="margin:0">📊 Tổng hợp xuất kho</h3>
         <input type="date" id="whDay" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div id="whSum" style="margin-top:10px"></div>
@@ -834,7 +842,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.16";
+window.APP_BUILD = "2026-11-30.1";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3634,6 +3642,28 @@ window.APP_BUILD = "2026-11-29.16";
     };
   }
 
+  /* ================= 🎁 XUẤT TẶNG (công ty tặng) ================= */
+  function drawTang(){ const box = $("#tgHist"); if (!box) return;
+    const L = moves.filter(m => m.kind === "tang").sort((a, b) => (b.at || "").localeCompare(a.at || "")), G = [];
+    L.forEach(m => { let g = G.find(x => x.ref === m.ref); if (!g) G.push(g = {ref: m.ref, at: m.at, customer: m.customer, why: m.why || "", by: m.by, rows: []}); g.rows.push(m); });
+    box.innerHTML = G.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Đã xuất tặng gần đây</div>` + G.slice(0, 8).map(g => `<div style="font-size:14px;padding:6px 0;border-top:1px dashed var(--line)">🎁 <b>${esc(g.customer || "")}</b>${g.why ? ` – ${esc(g.why)}` : ""} <span class="sub">· ${fmtTime(g.at)} · ${esc(g.ref)}</span><br>${g.rows.map(m => `${esc(m.product)} ×${-m.qty}`).join(", ")}</div>`).join("") : ""; }
+  if ($("#tgGo")) {
+    lmAddRow("tg"); $("#tgAdd").onclick = () => { lmAddRow("tg"); $("#tgRows").lastElementChild.querySelector(".lmn").focus(); };
+    $("#tgGo").onclick = async () => {
+      const rows = [...document.querySelectorAll("#tgRows .lmrow")].map(el => ({name: el.querySelector(".lmn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lmq").value) || 1)})).filter(r => r.name);
+      const cus = $("#tgCus").value.trim(), why = $("#tgWhy").value.trim(), note = $("#tgNote").value.trim(), phone = $("#tgPhone").value.trim();
+      if (!rows.length) { toast("Chọn hàng tặng trong kho"); return; }
+      if (!cus) { toast("Nhập tên người nhận"); $("#tgCus").focus(); return; }
+      if (!why) { toast("Ghi lý do / dịp tặng"); $("#tgWhy").focus(); return; }
+      if (!lmStockOk(rows)) return;
+      if (!confirm(`Xuất tặng ${rows.map(r => r.name + " ×" + r.qty).join(", ")} cho ${cus}?`)) return;
+      const now = new Date().toISOString(), code = "TG" + iso(new Date()).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase(), b = $("#tgGo"); b.disabled = true;
+      try { await putMany("mv", rows.map(r => ({id: "mv_" + uid(), product: r.name, qty: -r.qty, at: now, kind: "tang", ref: code, customer: cus, phone, why, note: `🎁 Công ty tặng – ${why}${note ? " · " + note : ""}`, by: actor()})));
+        toast(`Đã xuất tặng ${rows.reduce((a, r) => a + r.qty, 0)} sản phẩm cho ${cus} (${code})`);
+        $("#tgRows").innerHTML = ""; lmAddRow("tg"); ["#tgCus", "#tgPhone", "#tgWhy", "#tgNote"].forEach(x => $(x).value = ""); renderWH(); drawTang();
+      } catch(e){} finally { b.disabled = false; } };
+  }
+
   /* ================= ⬆️ NÂNG CẤP SẢN PHẨM: sp cũ + linh kiện → sp mới (trừ kho ngay, Kho duyệt nhập sp mới) ================= */
   const upReqs = () => expenses.filter(x => x.kind === "upreq");
   function drawUpReq(){
@@ -4662,7 +4692,7 @@ window.APP_BUILD = "2026-11-29.16";
 
   /* ================= LỊCH SỬ KHO (thẻ kho): lô nhập, xuất cho ai, thuộc lô nào ================= */
   // Hàng có seri: biết chính xác seri thuộc lô nhập nào. Hàng không seri: phân bổ theo "nhập trước – xuất trước" (FIFO).
-  const MV_KIND = {muon: "Khách mượn (tạm trừ kho)", muon_tra: "Khách trả hàng mượn", muon_cty: "Công ty mượn hàng (cộng kho)", muon_cty_tra: "Công ty trả hàng mượn (trừ kho)", nhap: "Nhập hàng", kiemke: "Kiểm kê", xuat: "Xuất bán", linhkien: "Linh kiện sửa chữa", linhkien_tra: "Hoàn linh kiện về kho", doimoi: "Xuất đổi bảo hành", lammoi: "Xuất làm mới sản phẩm", congtrinh: "Tạm xuất đi công trình", congtrinh_tra: "Công trình trả về kho", gan_seri: "Bổ sung seri (chuyển sang hàng có seri)", nangcap: "Xuất nâng cấp sản phẩm", nangcap_nhap: "Nhập sản phẩm nâng cấp", nangcap_huy: "Hoàn kho (hủy nâng cấp)", lk_test: "Kỹ thuật mượn linh kiện test", lk_test_tra: "Kỹ thuật trả linh kiện test",
+  const MV_KIND = {muon: "Khách mượn (tạm trừ kho)", muon_tra: "Khách trả hàng mượn", muon_cty: "Công ty mượn hàng (cộng kho)", muon_cty_tra: "Công ty trả hàng mượn (trừ kho)", nhap: "Nhập hàng", kiemke: "Kiểm kê", xuat: "Xuất bán", linhkien: "Linh kiện sửa chữa", linhkien_tra: "Hoàn linh kiện về kho", doimoi: "Xuất đổi bảo hành", lammoi: "Xuất làm mới sản phẩm", tang: "🎁 Xuất tặng (công ty)", congtrinh: "Tạm xuất đi công trình", congtrinh_tra: "Công trình trả về kho", gan_seri: "Bổ sung seri (chuyển sang hàng có seri)", nangcap: "Xuất nâng cấp sản phẩm", nangcap_nhap: "Nhập sản phẩm nâng cấp", nangcap_huy: "Hoàn kho (hủy nâng cấp)", lk_test: "Kỹ thuật mượn linh kiện test", lk_test_tra: "Kỹ thuật trả linh kiện test",
     doimoi_tra: "Hoàn máy đổi về kho", thaomay: "Máy bị tháo linh kiện", thaomay_tra: "Trả máy tháo về kho", trahang: "Khách trả hàng (hủy đơn)"};
   const refDoc = code => { const c = String(code || "").split(" · ")[0]; return c ? (orders.find(o => o.code === c) || tickets.find(t => t.code === c)) : null; };
   function buildLedgers(){
@@ -4988,14 +5018,14 @@ window.APP_BUILD = "2026-11-29.16";
   }
   /* ================= KHO ================= */
   let whDay = null;
-  const WH_TYPES = [["congtrinh", "🏗️", "Tạm xuất công trình"], ["lammoi", "🆕", "Xuất làm mới sản phẩm"], ["nangcap", "⬆️", "Xuất nâng cấp sản phẩm"], ["thay", "🔧", "KT thay cho khách"], ["doi", "🔄", "Đổi cho khách hàng"], ["test", "🧪", "KT mượn test tạm"], ["ban", "🛒", "Xuất bán theo đơn"]];
+  const WH_TYPES = [["congtrinh", "🏗️", "Tạm xuất công trình"], ["lammoi", "🆕", "Xuất làm mới sản phẩm"], ["tang", "🎁", "Xuất tặng (công ty)"], ["nangcap", "⬆️", "Xuất nâng cấp sản phẩm"], ["thay", "🔧", "KT thay cho khách"], ["doi", "🔄", "Đổi cho khách hàng"], ["test", "🧪", "KT mượn test tạm"], ["ban", "🛒", "Xuất bán theo đơn"]];
   const whTypes = new Set(WH_TYPES.map(t => t[0]));
   function whOutEntries(day){
     const E = [], tkBy = new Map(tickets.map(t => [t.code, t]));
     orders.filter(o => o.exportedAt && dayOf(o.exportedAt) === day && !o.cancel?.returned).forEach(o => (o.lines || []).forEach((l, i) => !l.direct &&
       E.push({type: "ban", product: l.product + (l.gift ? " 🎁 (tặng)" : ""), qty: Number(l.qty) || 0, ref: o.code, customer: o.customer, phone: o.phone || "", at: o.exportedAt, sns: snOf(o, i), order: o, line: l})));
     moves.forEach(m => { if (m.ext || !(Number(m.qty) < 0) || dayOf(m.at) !== day) return;
-      const t = m.kind === "linhkien" ? "thay" : m.kind === "lk_test" ? "test" : m.kind === "doimoi" ? "doi" : m.kind === "lammoi" ? "lammoi" : m.kind === "nangcap" ? "nangcap" : m.kind === "congtrinh" ? "congtrinh" : null; if (!t) return;
+      const t = m.kind === "linhkien" ? "thay" : m.kind === "lk_test" ? "test" : m.kind === "doimoi" ? "doi" : m.kind === "lammoi" ? "lammoi" : m.kind === "tang" ? "tang" : m.kind === "nangcap" ? "nangcap" : m.kind === "congtrinh" ? "congtrinh" : null; if (!t) return;
       const tk = tkBy.get(m.ref); E.push({type: t, product: m.product, qty: -Number(m.qty), ref: m.ref || "", customer: tk?.customer || m.customer || "", phone: tk?.phone || m.phone || "", at: m.at, sns: m.serials || [], note: m.note || ""}); });
     stock.forEach(x => { if (x.status !== "out" || !x.outAt || dayOf(x.outAt) !== day) return;
       if (x.outKind === "congtrinh") { E.push({type: "congtrinh", product: x.product, qty: 1, ref: x.orderCode, customer: x.customer || "", phone: "", at: x.outAt, sns: [x.serial], note: "Tạm xuất công trình"}); return; }
@@ -5007,7 +5037,7 @@ window.APP_BUILD = "2026-11-29.16";
   const dayOf = s => s ? iso(new Date(s)) : "";
   let whTab = "xuat";
   $("#whSeg").querySelectorAll("button").forEach(b => b.onclick = () => { whTab = b.dataset.w; renderWH(); });
-  function renderWH(){
+  function renderWH(){ try { drawTang(); } catch(e){}
     whDay = whDay || iso(new Date());
     $("#whSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.w === whTab));
     document.querySelectorAll("#v-wh [data-w]").forEach(el => { if (el.tagName !== "BUTTON") el.classList.toggle("whoff", !el.dataset.w.split(" ").includes(whTab)); });
