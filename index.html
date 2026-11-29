@@ -207,6 +207,24 @@
   .tab .ti{display:flex;justify-content:center;margin:0 auto 4px}
   .tab .ti .ios-ic{width:30px;height:30px;box-shadow:0 3px 8px -2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55);opacity:.82;transition:transform .15s,opacity .15s}
   .tab.on .ti .ios-ic{opacity:1;transform:scale(1.12);box-shadow:0 0 0 2px #fff,0 4px 10px -2px rgba(0,0,0,.4)}
+  /* thanh đầu trang: icon một màu trắng (không ô màu) */
+  .tab .ti .ios-ic,#appTitle .ios-ic{background:none;box-shadow:none;opacity:.9;border:2px solid #000;border-radius:8px;box-sizing:border-box}
+  .tab .ti .ios-ic::before,#appTitle .ios-ic::before{display:none}
+  .tab .ti .ios-ic svg,#appTitle .ios-ic svg{width:66%;height:66%;stroke:#fff;filter:none}
+  .tab.on .ti .ios-ic{opacity:1;transform:none;box-shadow:none;background:rgba(255,255,255,.22);border-width:2.5px}
+  #appTitle .ios-ic{opacity:1}
+  /* chữ thanh đầu trang: đen, cỡ 16 */
+  .tab,.tab.on,h1.t{color:#000;font-size:16px;text-shadow:none}
+  .tab{flex:1 0 auto;padding-left:10px;padding-right:10px;font-weight:600}
+  .tab.on{font-weight:800}
+  .tab .cnt{text-shadow:none;color:#fff}
+  /* thanh đầu trang NỀN TRẮNG: icon + chữ đen */
+  header{background:#fff;color:#000;box-shadow:0 2px 10px rgba(0,0,0,.12);border-bottom:1px solid #e5e7eb}
+  .tab .ti .ios-ic svg,#appTitle .ios-ic svg{stroke:#000}
+  .tab.on .ti .ios-ic{background:#e5e7eb}
+  .tab.on{border-bottom-color:#ef4444}
+  header .sync{color:#374151;opacity:1}
+  header .iconbtn{background:#f3f4f6;color:#000;border:1px solid #d1d5db}
   .dept{background:linear-gradient(180deg,#ffffff,#f7f9ff);border:1.5px solid var(--line);border-radius:18px;padding:14px 6px 12px;box-shadow:0 2px 6px rgba(29,78,216,.06);transition:transform .12s,box-shadow .12s}
   .dept:active{transform:scale(.97)}
   .dept .ic{display:flex;justify-content:center;margin-bottom:8px;font-size:0}
@@ -728,6 +746,7 @@
     <section id="v-kt" class="hide">
       <div class="chips" id="ktChips"></div>
       <div class="list" id="ktList" style="margin-bottom:14px"></div>
+      <div class="panel" id="ktVd"></div>
       <div class="panel wlook" id="wlKt"></div>
       <div class="panel" id="ktLkm"></div>
       <div class="panel" id="ktLmBox"><h3>🆕 Xuất làm mới sản phẩm <span class="sub">(không theo đơn bán)</span></h3>
@@ -799,7 +818,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-24.4";
+window.APP_BUILD = "2026-11-28.10";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -851,6 +870,8 @@ window.APP_BUILD = "2026-11-24.4";
     tra_lai:  {label:"GĐ không duyệt – chờ vận chuyển trả",cls:"b-bad",  to:"vc"},
     kt_tra:   {label:"Kỹ thuật không sửa được – chờ vận chuyển trả", cls:"b-bad", to:"vc"},
     cho_lk:   {label:"Chờ linh kiện về",                   cls:"b-warn", to:null},
+    gui_hang: {label:"Đang gửi hãng",                      cls:"b-warn", to:null},
+    gui_sc:   {label:"Đang gửi SC ngoài",                  cls:"b-warn", to:null},
     cho_lktra:{label:"Chờ Kho nhận lại linh kiện test",    cls:"b-warn", to:"wh"},
     kho_tra:  {label:"Kho không duyệt – chờ vận chuyển trả khách", cls:"b-bad", to:"vc"},
     huy:      {label:"Đã hủy phiếu",                       cls:"b-bad",  to:null},
@@ -861,8 +882,8 @@ window.APP_BUILD = "2026-11-24.4";
     da_tra:   {label:"Đã trả khách",                       cls:"b-ok",   to:null}
   };
   const TYPE = {bh:"Bảo hành", sc:"Sửa chữa"};
-  const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi đầu thu / phát"};
-  const exText = t => t.exchange ? `SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial} · BH đến ${fmt(t.exchange.until)}` : "";
+  const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi đầu thu / phát", guihang:"Gửi hãng", guisc:"Gửi SC ngoài"};
+  const exText = t => t.exchange ? `${t.exchange.temp ? "🔁 Tạm đổi: " : ""}SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial} · BH đến ${fmt(t.exchange.until)}` : "";
   const SHIP = {chanh:"Chành xe", buudien:"Bưu điện", grab:"Grab thường", grabgap:"🚨 Grab gấp", khachgiu:"🤝 Khách đang giữ hàng (đã mượn)", congtrinh:"🏗️ Lắp tại công trình"};
   // Quy định seri hàng công ty: bắt đầu bằng 525, tổng cộng 8 chữ số (VD: 52526789)
   // + seri hãng Tomko: bắt đầu bằng 900 hoặc 1845 (độ dài không cố định, 6–20 ký tự)
@@ -1294,7 +1315,7 @@ window.APP_BUILD = "2026-11-24.4";
       mode = "cloud"; onOrders(s.docs.map(d => Object.assign({id:d.id}, d.data())), true);
     }, () => {});
     colReg.onSnapshot(s => { mode = "cloud"; reg = s.docs.map(d => Object.assign({id:d.id}, d.data())); renderSoon(); }, () => {});
-    colEx.onSnapshot(s => { mode = "cloud"; expenses = s.docs.map(d => Object.assign({id:d.id}, d.data())); renderSoon(); }, () => {});
+    colEx.onSnapshot(s => { mode = "cloud"; expenses = s.docs.map(d => Object.assign({id:d.id}, d.data())); renderSoon(); if (!ccRescue._done) { ccRescue._done = true; setTimeout(ccRescue, 1500); } }, () => {});
     colRi = db.collection("regimport");
     colRi.onSnapshot(s => { mode = "cloud"; regImp = s.docs.map(d => Object.assign({id:d.id}, d.data())); rebuildRi(); renderSoon(); }, () => {});
     colTk.onSnapshot(s => {
@@ -1485,7 +1506,7 @@ window.APP_BUILD = "2026-11-24.4";
   function renderAll(){
     dropIdx();
     if (bulk) return;
-    updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); pmReminder(); lkTestReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
+    updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); pmReminder(); lkTestReminder(); vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
     clearTimeout(renderAll._m); renderAll._m = setTimeout(autoMerge, 1200);
     const n = {bh: 0,
                gd: tickets.filter(t => t.stage==="cho_gd").length + gdPayWait().length + expenses.filter(x => x.kind === "kkreq" && x.status === "cho").length,
@@ -1511,7 +1532,8 @@ window.APP_BUILD = "2026-11-24.4";
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
       ${accLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
-      ${lkLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
+      ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
+      ${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
         return d.length ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Trùng seri</b> với ${d.slice(0, 2).map(x => `${esc(x.code)} (nhận ${fmtTime(x.createdAt)})`).join(", ")} – nếu là phiếu nhập dư, Giám đốc mở phiếu → 🗑 Xóa vĩnh viễn</div>` : ""; })()}${t.snWarn?.length && !t.snOk && !CLOSED.includes(t.stage) && t.stage !== "kho_tra" ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Cảnh báo seri trùng – chờ Kho duyệt</b></div>` : ""}
       ${t.ship ? `<div class="sub" style="margin-top:4px">🚚 ${shipText(t)} · trả ${fmt(t.ship.date)}</div>` : ""}
       ${t.pay && !hidePrice() ? `<div class="sub" style="margin-top:4px">💰 ${PAY[t.pay.status]}: <b style="color:${t.pay.status === "cong_no" ? "var(--bad)" : "var(--ok)"}">${money(t.pay.amount)}</b>${t.pay.status === "cong_no" && t.pay.total && t.pay.advance ? ` <span class="sub">(tổng ${money(t.pay.total)}${t.pay.advance ? ` – tạm ứng ${money(t.pay.advance)}` : ""})</span>` : ""}${t.pay.status === "da_tt" && t.pay.paidDate ? " · " + fmt(t.pay.paidDate) : ""}${t.stage === "cong_no" ? ` · nợ ${debtAge(t)} ngày${debtAge(t) >= DEBT_DAYS ? ' <b style="color:var(--bad)">⏰ cần thu</b>' : ""}` : ""}</div>` : ""}
@@ -1541,7 +1563,9 @@ window.APP_BUILD = "2026-11-24.4";
         ${t.accessories ? `<dt>Phụ kiện kèm</dt><dd><b style="color:#7c3aed">📦 ${esc(t.accessories)}</b></dd>` : ""}<dt>Lỗi</dt><dd>${esc(t.issue)||(t.issueLater ? "📞 Chưa rõ – chờ Giám đốc liên hệ khách" : "—")}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền)</span>` : ""}</dd>${t.ktCheck ? `<dt>KT kiểm tra</dt><dd>${t.ktCheck.confirmed.length ? "✔ Đúng lỗi: " + esc(t.ktCheck.confirmed.join(", ")) : "Lỗi khách báo không đúng"}${t.ktCheck.notConfirmed?.length ? "<br>✖ Không thấy: " + esc(t.ktCheck.notConfirmed.join(", ")) : ""}${t.ktCheck.added?.length ? "<br><b>➕ Lỗi thêm: " + esc(t.ktCheck.added.join(", ")) + "</b>" : ""}</dd>` : ""}
         ${t.action ? `<dt>Kỹ thuật</dt><dd>${ACTION[t.action]}</dd>` : ""}
         ${t.exchange ? `<dt>Seri cũ</dt><dd>${esc(t.exchange.oldSerial)}</dd><dt>Seri mới đổi</dt><dd><b>${esc(t.exchange.newSerial)}</b>${t.exchange.newProduct && t.exchange.newProduct !== t.product ? ` – ${esc(t.exchange.newProduct)}` : ""}</dd><dt>BH tiếp đến</dt><dd><b>${fmt(t.exchange.until)}</b> ${t.exchange.mode === "new" ? `(BH mới ${t.exchange.months} tháng)` : "(tiếp tục hạn cũ)"}</dd>` : ""}
-        ${t.partsUsed ? `<dt>Linh kiện thay</dt><dd>${t.partsUsed.map(u => `${esc(u.name)} × ${u.qty} – ${u.src === "thao" ? `🔩 tháo từ ${esc(u.donor)} (SN ${esc(u.donorSerial)})` : u.src === "ngoai" ? "🧩 linh kiện ngoài" : "📦 lấy từ kho"}`).join("<br>")}</dd>` : t.parts ? `<dt>Linh kiện thay</dt><dd>${esc(t.parts)}</dd>` : ""}
+        ${t.partsUsed?.length ? `<dt>Linh kiện thay</dt><dd>${t.partsUsed.map(u => `${esc(u.name)} × ${u.qty} – ${u.src === "thao" ? `🔩 tháo từ ${esc(u.donor)} (SN ${esc(u.donorSerial)})` : u.src === "ngoai" ? "🧩 linh kiện ngoài" : "📦 lấy từ kho"}`).join("<br>")}</dd>` : t.parts ? `<dt>Linh kiện thay</dt><dd>${esc(t.parts)}</dd>` : ""}
+        ${t.vendor ? `<dt>${t.vendor.kind === "hang" ? "Gửi hãng" : "Gửi SC ngoài"}</dt><dd>${vdLine(t, true)}</dd>` : ""}
+        ${t.services?.length ? `<dt>Phí dịch vụ</dt><dd>${t.services.map(v => `💼 ${esc(v.name)}${v.amount ? ` – <b>${money(v.amount)}</b>` : ""}`).join("<br>")}${t.svcTotal && t.services.length > 1 ? `<br>Tổng: <b>${money(t.svcTotal)}</b>` : ""} <span class="sub">(không trừ kho)</span></dd>` : ""}
         ${t.tech ? `<dt>KTV</dt><dd>${esc(t.tech)}</dd>` : ""}
         ${t.techNote ? `<dt>Ghi chú KT</dt><dd>${esc(t.techNote)}</dd>` : ""}
         ${t.pay && !hidePrice() ? `<dt>Thanh toán</dt><dd><b>${PAY[t.pay.status]}</b> – ${money(t.pay.amount)}${t.pay.paidDate ? ` (ngày ${fmt(t.pay.paidDate)})` : ""}${t.pay.method ? " · " + esc(t.pay.method) : ""}</dd>${t.pay.note ? `<dt>Ghi chú KT</dt><dd>${esc(t.pay.note)}</dd>` : ""}` : ""}
@@ -2610,6 +2634,7 @@ window.APP_BUILD = "2026-11-24.4";
       : `<div class="empty">Không có việc nào.</div>`;
     bindCards($("#ktList"));
     $("#ktList").querySelectorAll("[data-job]").forEach(b => b.onclick = () => openJob(b.dataset.job));
+    drawVd();
     $("#ktList").querySelectorAll("[data-ktfail]").forEach(b => b.onclick = () => openKtFail(b.dataset.ktfail));
     $("#ktList").querySelectorAll("[data-lkwait]").forEach(b => b.onclick = () => openWaitLk(b.dataset.lkwait));
     $("#ktList").querySelectorAll("[data-lkok]").forEach(b => b.onclick = () => openLkArrived(b.dataset.lkok));
@@ -2623,6 +2648,124 @@ window.APP_BUILD = "2026-11-24.4";
     // gợi ý linh kiện đã dùng
     const ps = new Set(); tickets.forEach(t => String(t.parts||"").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean).forEach(p => ps.add(p)));
     $("#partsList").innerHTML = [...ps].map(p => `<option value="${esc(p)}">`).join("");
+  }
+  /* ---------- 🏭 Gửi hãng / 🚚 Gửi SC ngoài: theo dõi riêng, quá 7 ngày cảnh báo ---------- */
+  const VD_DAYS = 7;
+  const inWarranty = t => t.type === "bh" || !!wStatus(t.serial).w?.ok;
+  const vdDays = v => Math.max(0, Math.floor((today() - new Date((v.sentDate || iso(new Date(v.at))) + "T00:00:00")) / 864e5));
+  const vdOpen = () => tickets.filter(t => t.vendor && !t.vendor.backAt && t.stage !== "huy").sort((a, b) => vdDays(b.vendor) - vdDays(a.vendor));
+  const vdWaitCus = () => tickets.filter(t => t.vendor?.backAt && (!t.vendor.swap || (t.swapBack && !t.swapBack.done)) && !CLOSED.includes(t.stage) && t.stage !== "huy");
+  const vdTemp = v => v?.swap?.mode === "tam";
+  // máy về kho: seri → bản ghi st về "in"; không seri → dòng nhập +1
+  async function vdStockIn(product, sn, ref){
+    const now = new Date().toISOString(), p = findProduct(product);
+    if (sn && !p?.noSerial) { const old = findStock(sn);
+      await put("st", Object.assign({}, old || {id: stId(sn), serial: sn, product, months: p?.months ?? 12, code: p?.code || ""}, {status: "in", orderCode: "", outAt: "", customer: "", importedAt: now, ref, by: actor()})); }
+    else await put("mv", {id: "mv_" + uid(), product, qty: 1, at: now, kind: "nhap", ref, by: actor()});
+  }
+  const VD_RES = {sua: "Sửa xong", doi: "Hãng đổi máy khác", khong: "Không sửa được"};
+  function vdLine(t, plain){
+    const v = t.vendor; if (!v) return "";
+    const who = v.kind === "hang" ? "🏭 Gửi hãng" : "🚚 Gửi SC ngoài", d = vdDays(v), late = !v.backAt && d > VD_DAYS;
+    const h = v.backAt
+      ? `${who} <b>${esc(v.name)}</b> · ✅ đã nhận về ${fmt(v.backAt)} – <b>${esc(VD_RES[v.result] || "")}</b>${v.backSerial ? ` (SN ${esc(v.backSerial)})` : ""}${v.cost && !hidePrice() ? ` · chi phí ${money(v.cost)}` : ""}${v.stockIn ? " · 📦 đã nhập kho" : ""}`
+      : `${who} <b>${esc(v.name)}</b> từ ${fmt(v.sentDate)} · <b>${d} ngày</b>${late ? ` – ⚠️ QUÁ ${VD_DAYS} NGÀY` : ""}${v.phone ? " · ☎ " + esc(v.phone) : ""}`;
+    const sn2 = v.swap ? `${esc(v.swap.newProduct)}${v.swap.newSerial ? " SN <b>" + esc(v.swap.newSerial) + "</b>" : ""}` : "", sb = t.swapBack;
+    const sw = !v.swap ? "" : vdTemp(v) ? (sb ? (sb.done ? `<br>🔁 Đã đổi lại cho khách SN <b>${esc(sb.give || "")}</b> · máy tạm đã về kho` : `<br>🔁 <b>Chờ đổi lại:</b> giao khách SN <b>${esc(sb.give || "")}</b> · thu hồi máy tạm ${sn2}`) : v.backAt ? "" : `<br>🔁 Khách đang dùng <b>máy tạm</b>: ${sn2}`)
+      : `<br>🔄 Khách đã đổi luôn máy mới: ${sn2}`;
+    return plain ? h + sw : `<div class="sub" style="margin-top:4px;color:${late ? "var(--bad)" : v.backAt ? "var(--ok)" : "#b45309"}">${h}${sw}</div>`;
+  }
+  function drawVd(){
+    const box = $("#ktVd"); if (!box) return;
+    const O = vdOpen(), W = vdWaitCus(), late = O.filter(t => vdDays(t.vendor) > VD_DAYS).length, can = boss || role === "kt";
+    const row = (t, btn) => `<div class="item ${t.vendor && !t.vendor.backAt && vdDays(t.vendor) > VD_DAYS ? "lateitem" : ""}" data-id="${esc(t.id)}"><div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}</div>
+        <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""} · ${esc(t.code)}</div></div><span class="badge ${STAGES[t.stage]?.cls || ""}">${esc(STAGES[t.stage]?.label || "")}</span></div>
+        ${vdLine(t)}${btn || ""}</div>`;
+    box.innerHTML = `<h3>🏭 Gửi hãng / 🚚 Gửi SC ngoài <span class="sub">${O.length ? `(${O.length} đang gửi${late ? ` · <b style="color:var(--bad)">⚠️ ${late} quá ${VD_DAYS} ngày</b>` : ""})` : ""}</span></h3>
+      <div class="sub" style="margin:-4px 0 6px">Chọn ở <b>Phương án xử lý</b> của phiếu. Gửi quá ${VD_DAYS} ngày chưa nhận về → app cảnh báo.</div>
+      <div class="list">${O.length ? O.map(t => row(t, can ? `<div class="cardbtns"><button class="btn okb" data-vdback="${esc(t.id)}">✅ ${t.vendor.kind === "hang" ? "Hãng đã trả" : "Đã nhận về từ SC"}</button></div>` : "")).join("") : `<div class="empty">Không có hàng đang gửi.</div>`}</div>
+      ${W.length ? `<h4 style="margin:12px 0 6px;font-size:14px">📦 Đã nhận về – theo dõi trả khách (${W.length})</h4><div class="list">${W.map(t => row(t)).join("")}</div>` : ""}`;
+    bindCards(box);
+    box.querySelectorAll("[data-vdback]").forEach(b => b.onclick = () => openVdBack(b.dataset.vdback));
+  }
+  function vdReminder(){
+    if (!(boss || ["kt", "bh"].includes(role)) || $("#app").classList.contains("hide")) return;
+    const L = vdOpen().filter(t => vdDays(t.vendor) > VD_DAYS); if (!L.length) return;
+    let seen = []; try { seen = JSON.parse(localStorage.getItem("bh_vd_rem") || "[]"); } catch(e){}
+    const key = iso(new Date()); if (seen.includes(key)) return;
+    try { localStorage.setItem("bh_vd_rem", JSON.stringify(seen.concat([key]).slice(-60))); } catch(e){}
+    bannerQ.push({id: "vdlate", title: `🏭 ${L.length} máy gửi hãng / SC ngoài QUÁ ${VD_DAYS} NGÀY chưa nhận về`, text: L.slice(0, 3).map(t => `${t.product} (${t.customer}) – ${t.vendor.name}, ${vdDays(t.vendor)} ngày`).join("; ") + (L.length > 3 ? "…" : "") + " – gọi hỏi tiến độ", to: "kt"});
+    if (!bannerOn) nextBanner();
+  }
+  // ghi sổ bảo hành: seri mới thay seri cũ, giữ hạn bảo hành
+  async function vdRegSwap(t, oldSn, newSn, product){
+    if (!newSn) return;
+    const now = new Date().toISOString(), S = wStatus(oldSn), oldR = findReg(oldSn), nr = findReg(newSn);
+    if (oldR && !oldR.fromFile) await put("reg", Object.assign({}, oldR, {replacedBy: newSn, updatedAt: now}));
+    await put("reg", Object.assign({}, nr && !nr.fromFile ? nr : {id: uid(), createdAt: now}, {customer: t.customer, phone: t.phone || "", product, serial: newSn, replacedFrom: oldSn, updatedAt: now,
+      purchaseDate: t.purchaseDate || S.r?.purchaseDate || iso(today()), months: Number(t.months || S.r?.months) || 12}));
+  }
+  const vdUntil = t => { const S = wStatus(t.serial); return t.purchaseDate ? iso(expiry(t.purchaseDate, t.months)) : S.exp ? iso(S.exp) : iso(addMonths(today(), 12)); };
+  function openVdBack(id){
+    const t = tickets.find(x => x.id === id); if (!t || !t.vendor || t.vendor.backAt) return;
+    const v = t.vendor, isH = v.kind === "hang", F = $("#actForm");
+    let res = "sua";
+    F.innerHTML = `<div class="grab"></div><h2>✅ ${isH ? "Hãng đã trả máy" : "Nhận máy về từ SC ngoài"}</h2>
+      <div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
+      ${vdLine(t)}
+      <label>Kết quả *</label>
+      <div class="choice" style="grid-template-columns:repeat(${isH ? 3 : 2},1fr)">${Object.entries(VD_RES).filter(([k]) => isH || k !== "doi").map(([k, l]) => `<button type="button" class="opt" data-vr="${k}"><span class="ic">${k === "sua" ? "🛠️" : k === "doi" ? "🔄" : "✖"}</span>${l}</button>`).join("")}</div>
+      <div id="vbNewW" class="hide"><label id="vbNewLbl">Seri máy hãng đổi *</label><div class="snrow"><input name="vbSn" inputmode="numeric" placeholder="Seri máy mới" autocomplete="off"><button type="button" class="scanbtn" id="vbScan">📷 Quét</button></div></div>
+      ${!isH ? `<label>Chi phí sửa thực tế (đ)</label><input name="vbCost" inputmode="numeric" value="${v.cost ? Number(v.cost).toLocaleString("vi-VN") : ""}" placeholder="Không bắt buộc">` : ""}
+      <label>Ghi chú</label><textarea name="vbNote"></textarea>
+      <div class="sub" id="vbHint" style="margin-top:6px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">✅ Xác nhận đã nhận về</button></div>`;
+    const sync = () => { F.querySelectorAll("[data-vr]").forEach(b => b.classList.toggle("sel", b.dataset.vr === res));
+      $("#vbNewW").classList.toggle("hide", res !== "doi");
+      const tsn = v.swap?.newSerial ? "SN " + esc(v.swap.newSerial) : esc(v.swap?.newProduct || "");
+      $("#vbHint").innerHTML = vdTemp(v) ? (res === "khong" ? `🔁 Hãng không sửa được → <b>khách giữ luôn máy tạm</b> (${tsn}), sổ bảo hành đổi sang máy tạm. Máy lỗi không nhập kho.`
+          : `🔁 Chuyển <b>Vận chuyển đổi lại cho khách</b>: giao máy ${res === "doi" ? "hãng đổi (seri mới)" : "SN " + esc(t.serial)} · <b>thu hồi máy tạm ${tsn}</b> (về kho tự cộng lại).`)
+        : v.swap ? (res === "khong" ? "Khách đã đổi luôn máy mới – máy lỗi hãng trả không nhập kho." : `📦 Khách đã đổi luôn máy mới → máy hãng trả <b>tự động cộng kho</b>${res === "doi" ? " (theo seri hãng đổi)" : ""}.`)
+        : res === "khong" ? "↩ Chuyển <b>Vận chuyển trả lại máy cho khách</b> (không sửa được)."
+        : `🚚 Chuyển <b>Vận chuyển trả máy cho khách</b>${res === "doi" ? " · sổ bảo hành cập nhật seri mới, giữ hạn bảo hành cũ" : ""}.`; };
+    F.querySelectorAll("[data-vr]").forEach(b => b.onclick = () => { res = b.dataset.vr; sync(); if (res === "doi") F.vbSn.focus(); });
+    $("#vbScan").onclick = () => openScanner(sn => { F.vbSn.value = sn; return true; });
+    F.vbCost && F.vbCost.addEventListener("input", () => { const n = Number(F.vbCost.value.replace(/[^\d]/g, "")) || 0; F.vbCost.value = F.vbCost.value.trim() === "" ? "" : n.toLocaleString("vi-VN"); });
+    sync();
+    actCtx = {run: async () => {
+      const now = new Date().toISOString(), sn = F.vbSn.value.trim(), needSn = !findProduct(t.product)?.noSerial;
+      if (res === "doi") {
+        if (needSn && !sn) { toast("Nhập seri máy hãng đổi"); F.vbSn.focus(); throw new Error("x"); }
+        if (sn && keySN(sn) === keySN(t.serial)) { toast("Seri mới phải khác seri cũ"); throw new Error("x"); }
+      }
+      const nv = Object.assign({}, v, {backAt: iso(new Date()), backTime: now, backBy: actor(), result: res, backNote: F.vbNote.value.trim()}, res === "doi" && sn ? {backSerial: sn} : {},
+        F.vbCost ? {cost: Number(F.vbCost.value.replace(/[^\d]/g, "")) || 0} : {});
+      const extra = {vendor: nv};
+      let stage = t.stage, note = `✅ ${isH ? "Hãng" : "SC ngoài"} (${v.name}) đã trả máy – ${VD_RES[res]}${res === "doi" && sn ? ` SN ${sn}` : ""}${nv.cost && !isH ? ` · chi phí ${money(nv.cost)}` : ""}${nv.backNote ? " – " + nv.backNote : ""}`;
+      if (vdTemp(v)) {   // tạm đổi: hãng trả → đổi lại cho khách, thu hồi máy tạm
+        const ex0 = t.exchange;
+        if (res === "khong") {   // khách giữ luôn máy tạm
+          await vdRegSwap(t, t.serial, v.swap.newSerial, v.swap.newProduct);
+          extra.exchange = Object.assign({}, ex0 || {}, {temp: false}); note += ` · khách giữ luôn máy tạm ${v.swap.newSerial ? "SN " + v.swap.newSerial : v.swap.newProduct}`;
+        } else {
+          const give = res === "doi" ? sn : t.serial;
+          if (res === "doi") await vdRegSwap(t, t.serial, sn, t.product);
+          extra.swapBack = {give, giveProduct: t.product, take: v.swap.newSerial, takeProduct: v.swap.newProduct, at: now, done: false};
+          extra.tempEx = ex0 || null; extra.exchange = res === "doi" ? {oldSerial: t.serial, newSerial: sn, newProduct: t.product, mode: "keep", months: null, until: vdUntil(t), viaHang: true} : null; extra.stockOut = true;
+          stage = "xong"; note += ` · 🔁 Chuyển Vận chuyển đổi lại: giao SN ${give || "(không seri)"}, thu hồi máy tạm ${v.swap.newSerial ? "SN " + v.swap.newSerial : v.swap.newProduct}`;
+        }
+      } else if (v.swap) {   // đổi luôn: máy hãng trả tự động cộng kho
+        if (res !== "khong") { await vdStockIn(t.product, res === "doi" ? sn : t.serial, `${isH ? "Hãng" : "SC"} trả – phiếu ${t.code}`); nv.stockIn = true; note += " · 📦 tự động cộng kho"; }
+      } else if (res === "khong") stage = "kt_tra";
+      else {
+        stage = "xong";
+        if (res === "doi") { await vdRegSwap(t, t.serial, sn, t.product);
+          extra.exchange = {oldSerial: t.serial, newSerial: sn, newProduct: t.product, mode: "keep", months: null, until: vdUntil(t), viaHang: true}; extra.stockOut = true; }
+      }
+      await advance(t, stage, note, extra);
+      toast(stage === "xong" && vdTemp(v) ? "Đã chuyển Vận chuyển đổi lại máy cho khách" : v.swap ? (nv.stockIn ? "Đã ghi nhận – máy đã tự cộng kho" : "Đã ghi nhận máy về") : stage === "kt_tra" ? "Đã chuyển Vận chuyển trả lại khách" : "Đã chuyển Vận chuyển trả máy cho khách");
+    }};
+    open("actBg");
   }
   let jobAction = null;
   function exchangeUntil(t, mode, months){
@@ -2668,7 +2811,9 @@ window.APP_BUILD = "2026-11-24.4";
     if (st.length) await putMany("st", st);
     return {kho, thao, ngoai};
   }
-  const KTV_NAMES = ["Danh", "Khang", "Minh", "Thành"];   // kỹ thuật viên nhận sửa
+  const KTV_NAMES = ["Danh", "Khang", "Minh", "Thành"];
+  const SVC_LIST = ["Công sửa chữa", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
+  const svcText = t => (t.services || []).map(v => v.name + (v.amount ? " " + money(v.amount) : "")).join(", ");   // kỹ thuật viên nhận sửa
   /* ---------- Kỹ thuật kiểm tra lỗi: tick lỗi khách báo đúng + chọn thêm lỗi phát hiện ---------- */
   const KT_FAULTS = ["Rè loa", "Mất tiếng", "Không lên nguồn", "Hú / rít", "Lỗi Bluetooth", "Lỗi micro", "Lỗi màn hình", "Chập chờn", "Lỗi sạc / pin", "Lỗi nút / núm", "Lỗi cổng kết nối", "Lỗi bo mạch", "Vỡ / móp vỏ", "Vào nước"];
   const issueItems = t => { const a = String(t.issue || "").split(/[\n,;]+|\s\+\s/).map(x => x.trim()).filter(Boolean); return a.length ? a : []; };
@@ -2700,6 +2845,29 @@ window.APP_BUILD = "2026-11-24.4";
         <button type="button" class="opt" data-a="sua"><span class="ic">🛠️</span>Sửa chữa</button>
         <button type="button" class="opt" data-a="thaymoi"><span class="ic">🔄</span>Thay mới</button>
         <button type="button" class="opt" data-a="doidau" style="grid-column:1/-1"><span class="ic">🔁</span>Đổi đầu thu / đầu phát (bộ HDMI không dây…)</button>
+        ${inWarranty(t) ? `<button type="button" class="opt" data-a="guihang"><span class="ic">🏭</span>Gửi hãng <span class="sub" style="display:block;font-weight:400">(còn bảo hành)</span></button>` : ""}
+        <button type="button" class="opt" data-a="guisc" ${inWarranty(t) ? "" : 'style="grid-column:1/-1"'}><span class="ic">🚚</span>Gửi SC ngoài</button>
+      </div>
+      <div id="vdWrap" class="hide">
+        <div class="reason" id="vdHint" style="margin-top:8px"></div>
+        <label id="vdNameLbl">Gửi hãng nào / nơi nhận *</label><input name="vdName" value="${esc(t.vendor && !t.vendor.backAt ? t.vendor.name : "")}" autocomplete="off" list="vdNames">
+        <datalist id="vdNames">${[...new Set(tickets.map(x => x.vendor?.name).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+        <div class="two"><div><label>Ngày gửi</label><input name="vdDate" type="date" value="${iso(new Date())}"></div><div id="vdPhoneW"><label>SĐT nơi sửa</label><input name="vdPhone" type="tel" inputmode="tel" autocomplete="off"></div></div>
+        <div id="vdCostW"><label>Chi phí sửa dự kiến (đ)</label><input name="vdCost" inputmode="numeric" placeholder="Không bắt buộc" autocomplete="off"></div>
+        <div id="vdSwapW">
+          <label>Đổi máy cho khách? *</label><input type="hidden" name="vdMode" value="">
+          <div class="choice" style="grid-template-columns:1fr;gap:8px">
+            <button type="button" class="opt" data-vm="tam" style="text-align:left"><b>🔁 Tạm đổi máy chờ BH</b><span class="sub" style="display:block;font-weight:400">Hàng mới mua, còn hạn nhiều: khách dùng máy tạm → hãng trả về thì <b>đổi lại cho khách</b>, thu máy tạm về kho</span></button>
+            <button type="button" class="opt" data-vm="luon" style="text-align:left"><b>🔄 Đổi luôn máy mới</b><span class="sub" style="display:block;font-weight:400">Khách ở xa: khách giữ máy mới luôn → hãng trả về <b>tự động cộng kho</b></span></button>
+            <button type="button" class="opt" data-vm="cho" style="text-align:left"><b>⏳ Không đổi – chờ hãng trả</b><span class="sub" style="display:block;font-weight:400">Hãng trả về → Vận chuyển trả máy cho khách</span></button>
+          </div>
+          <div id="vdSwapF" class="hide">
+            <label>Sản phẩm đổi cho khách *</label><div style="position:relative"><input name="vdNewProd" value="${esc(t.product)}" autocomplete="off"><div class="sugg hide" id="vdProdSugg"></div></div>
+            <label id="vdSnLbl">Seri máy mới *</label><div class="snrow"><input name="vdNewSn" inputmode="numeric" placeholder="525xxxxx" autocomplete="off"><button type="button" class="scanbtn" id="vdScan">📷 Quét</button></div>
+            <div class="found" id="vdPreview" style="margin-top:6px"></div>
+          </div>
+        </div>
+        <label>Ghi chú</label><textarea name="vdNote"></textarea>
       </div>
       <div id="ddWrap" class="hide">
         <label>Đổi bộ phận nào? *</label>
@@ -2730,6 +2898,14 @@ window.APP_BUILD = "2026-11-24.4";
         <div class="sub">Gõ tên linh kiện: <b>có trong kho → tự trừ kho</b>; <b>không có tên trong kho → trừ vào danh mục 🧩 Linh kiện ngoài</b>. Kho có tên nhưng hết hàng → chọn 🔩 Tháo từ máy (nhập seri máy bị tháo).</div>
         <div id="prows"></div>
         <button type="button" class="btn sm" id="addPart" style="margin-top:8px">+ Thêm linh kiện</button>
+        <div class="svcbox" style="margin-top:14px;padding:10px 12px;border:1.5px dashed #0891b2;border-radius:14px;background:rgba(8,145,178,.05)">
+          <label style="margin-top:0;color:#0e7490">💼 Phí dịch vụ <span class="sub">(không trừ hàng tồn kho)</span></label>
+          <div class="sub">Công sửa, cập nhật phần mềm, vệ sinh máy… Bấm chọn hoặc gõ tên dịch vụ, ghi số tiền (nếu có).</div>
+          <div class="chips svcchips" style="flex-wrap:wrap;margin-top:6px"></div>
+          <div id="svcrows"></div>
+          <button type="button" class="btn sm" id="addSvc" style="margin-top:8px">+ Thêm phí dịch vụ</button>
+          <div class="sub" id="svcSum" style="margin-top:6px"></div>
+        </div>
         <label>Kỹ thuật viên sửa * <span class="sub">(ai sửa người đó bấm chọn)</span></label><input type="hidden" name="tech" value="${esc(t.tech || "")}">
         <div class="ccppl ktvpick" style="grid-template-columns:repeat(4,1fr)">${[...new Set([...KTV_NAMES, ...(t.tech && !KTV_NAMES.includes(t.tech) ? [t.tech] : [])])].map(n => `<button type="button" class="ccp ${n === t.tech ? "sel" : ""}" data-ktv="${esc(n)}" style="padding:12px 4px;font-size:16px">${esc(n)}</button>`).join("")}</div>
         <label>Ghi chú</label><textarea name="techNote">${esc(t.techNote)}</textarea>
@@ -2740,7 +2916,9 @@ window.APP_BUILD = "2026-11-24.4";
       const isEx = jobAction === "doimoi";
       $("#exWrap").classList.toggle("hide", !isEx);
       $("#ddWrap").classList.toggle("hide", jobAction !== "doidau"); if (jobAction === "doidau") ddSync();
-      $("#partsWrap").classList.toggle("hide", !jobAction);
+      const isVd = jobAction === "guihang" || jobAction === "guisc";
+      $("#partsWrap").classList.toggle("hide", !jobAction || isVd);
+      $("#vdWrap").classList.toggle("hide", !isVd); if (isVd) vdSync();
       $("#partsLbl").textContent = isEx || jobAction === "doidau" ? "Phụ kiện thay kèm (nếu có)" : jobAction === "thaymoi" ? "Linh kiện / sản phẩm thay mới *" : "Linh kiện cần thay *";
       if (isEx) {
         $("#exMonthsW").classList.toggle("hide", F2.exMode.value !== "new");
@@ -2748,7 +2926,52 @@ window.APP_BUILD = "2026-11-24.4";
         $("#exPreview").textContent = `🛡️ Máy mới (SN ${F2.newSerial.value.trim() || "…"}) bảo hành đến ${fmt(iso(until))}`;
       }
       $("#jobOk").disabled = !jobAction;
-      $("#jobOk").textContent = t.stage === "dang_sua" ? "Lưu" : "Bắt đầu xử lý";
+      $("#jobOk").textContent = jobAction === "guihang" ? (F2.vdMode.value === "tam" ? "🏭 Gửi hãng + tạm đổi máy" : F2.vdMode.value === "luon" ? "🏭 Gửi hãng + đổi luôn máy mới" : "🏭 Gửi hãng") : jobAction === "guisc" ? "🚚 Gửi SC ngoài" : t.stage === "dang_sua" ? "Lưu" : "Bắt đầu xử lý";
+    };
+    // ---- gửi hãng / gửi SC ngoài ----
+    const vdNeedSn = () => !findProduct(F2.vdNewProd.value.trim() || t.product)?.noSerial;
+    const vdSync = () => { const isH = jobAction === "guihang", vm = F2.vdMode.value, sw = isH && (vm === "tam" || vm === "luon");
+      F2.querySelectorAll("[data-vm]").forEach(b => b.classList.toggle("sel", b.dataset.vm === vm));
+      $("#vdNameLbl").textContent = isH ? "Gửi hãng nào / nơi nhận *" : "Tên tiệm / nơi sửa bên ngoài *";
+      F2.vdName.placeholder = isH ? "VD: Hãng Tomko, TT bảo hành JBL…" : "VD: Tiệm sửa điện tử Minh Phát";
+      $("#vdPhoneW").classList.add("hide"); $("#vdCostW").classList.add("hide"); $("#vdSwapW").classList.toggle("hide", !isH); $("#vdSwapF").classList.toggle("hide", !sw);
+      $("#vdHint").innerHTML = isH ? (vm === "tam" ? "🏭 Máy lỗi gửi hãng · 🔁 <b>Kho xuất máy tạm → Vận chuyển giao khách</b>. Hãng trả về → bấm “✅ Hãng đã trả” → Vận chuyển <b>đổi lại</b> máy cho khách và thu máy tạm (tự cộng kho)."
+        : vm === "luon" ? "🏭 Máy lỗi gửi hãng · 🔄 <b>Kho xuất máy mới → Vận chuyển giao khách</b> (khách giữ luôn, sổ bảo hành đổi sang seri mới). Hãng trả về → <b>tự động cộng kho</b>." : `🏭 Máy gửi hãng – theo dõi riêng, quá <b>${VD_DAYS} ngày</b> chưa về app cảnh báo. Hãng trả máy → bấm “✅ Hãng đã trả” → Vận chuyển trả khách.`)
+        : `🚚 Máy gửi tiệm sửa bên ngoài – theo dõi riêng, quá <b>${VD_DAYS} ngày</b> app cảnh báo. Nhận máy về → bấm “✅ Đã nhận về từ SC” → Vận chuyển trả khách.`;
+      if (sw) { const n = F2.vdNewSn.value.trim(), st = n && findStock(n), need = vdNeedSn();
+        $("#vdSnLbl").textContent = need ? "Seri máy mới *" : "Seri máy mới (sản phẩm không seri – bỏ trống được)";
+        $("#vdPreview").innerHTML = `🔄 SN <b>${esc(t.serial)}</b> → ${esc(F2.vdNewProd.value.trim() || t.product)} SN <b>${esc(n || "…")}</b>`
+          + (n && !snOk(n) ? `<br><b style="color:var(--bad)">Seri mới sai định dạng (${SN_HINT})</b>` : "")
+          + (st ? (st.status === "in" ? `<br>📦 Có trong kho – Kho sẽ xuất máy này` : `<br><b style="color:var(--bad)">Seri này đã xuất (${esc(st.orderCode || "")})</b>`) : n ? `<br><span class="sub">Seri không có trong kho – Kho xuất theo số lượng</span>` : "")
+          + (vm === "tam" ? `<br>🔁 Máy tạm – sổ bảo hành của khách giữ nguyên SN ${esc(t.serial)}` : `<br>🛡️ Máy mới tiếp tục hạn bảo hành cũ – đến ${fmt(vdUntil(t))}`); }
+      $("#jobOk").textContent = isH ? (F2.vdMode.value === "tam" ? "🏭 Gửi hãng + tạm đổi máy" : F2.vdMode.value === "luon" ? "🏭 Gửi hãng + đổi luôn máy mới" : "🏭 Gửi hãng") : "🚚 Gửi SC ngoài"; };
+    F2.querySelectorAll("[data-vm]").forEach(b => b.onclick = () => { F2.vdMode.value = b.dataset.vm; vdSync(); if (b.dataset.vm !== "cho") setTimeout(() => F2.vdNewSn.focus(), 50); }); F2.vdNewSn.addEventListener("input", vdSync);
+    attachPicker(F2.vdNewProd, $("#vdProdSugg"), vdSync);
+    $("#vdScan").onclick = () => openScanner(sn => { F2.vdNewSn.value = sn; vdSync(); return true; });
+    F2.vdCost.addEventListener("input", () => { const n = Number(F2.vdCost.value.replace(/[^\d]/g, "")) || 0; F2.vdCost.value = F2.vdCost.value.trim() === "" ? "" : n.toLocaleString("vi-VN"); });
+    const vdSubmit = async ktCheck => {
+      const kind = jobAction === "guihang" ? "hang" : "sc", name = F2.vdName.value.trim(), now = new Date().toISOString();
+      if (!name) { toast(kind === "hang" ? "Nhập tên hãng / nơi nhận" : "Nhập tên tiệm / nơi sửa bên ngoài"); F2.vdName.focus(); throw new Error("x"); }
+      const vendor = {kind, name, sentDate: F2.vdDate.value || iso(new Date()), phone: "", cost: 0, note: F2.vdNote.value.trim(), at: now, by: actor()};
+      const extra = {action: jobAction, vendor, ktCheck: Object.assign(ktCheck, {by: actor()})};
+      let stage = kind === "hang" ? "gui_hang" : "gui_sc";
+      let note = `${kind === "hang" ? "🏭 Gửi hãng" : "🚚 Gửi SC ngoài"}: ${name} – ngày ${fmt(vendor.sentDate)}${vendor.phone ? " · ☎ " + vendor.phone : ""}${vendor.cost ? " · chi phí dự kiến " + money(vendor.cost) : ""}${vendor.note ? " – " + vendor.note : ""}`;
+      const vm = F2.vdMode.value;
+      if (kind === "hang" && !vm) { toast("Chọn: Tạm đổi / Đổi luôn / Không đổi – chờ hãng"); F2.querySelector("[data-vm]").scrollIntoView({block: "center"}); throw new Error("x"); }
+      if (kind === "hang" && (vm === "tam" || vm === "luon")) {
+        const np = F2.vdNewProd.value.trim() || t.product, ns = F2.vdNewSn.value.trim();
+        if (vdNeedSn() && !ns) { toast("Nhập seri máy mới đổi cho khách"); F2.vdNewSn.focus(); throw new Error("x"); }
+        if (ns && !snOk(ns)) { toast(`Seri mới sai định dạng – phải ${SN_HINT}`); F2.vdNewSn.focus(); throw new Error("x"); }
+        if (ns && keySN(ns) === keySN(t.serial)) { toast("Seri mới phải khác seri cũ"); throw new Error("x"); }
+        const sx = ns && findStock(ns); if (sx && sx.status !== "in") { toast(`Seri ${ns} đã xuất (${sx.orderCode || "đơn khác"})`); throw new Error("x"); }
+        if (vm === "luon") await vdRegSwap(t, t.serial, ns, np);
+        extra.exchange = Object.assign({oldSerial: t.serial, newSerial: ns, newProduct: np, mode: "keep", months: null, until: vdUntil(t), viaHang: true}, vm === "tam" ? {temp: true} : {});
+        extra.stockOut = false; vendor.swap = {mode: vm, newSerial: ns, newProduct: np, at: now};
+        stage = "cho_kho"; note += vm === "tam" ? ` · 🔁 Tạm đổi máy cho khách: ${np}${ns ? " SN " + ns : ""} – chuyển Kho xuất máy tạm` : ` · 🔄 Đổi luôn máy mới cho khách: ${np}${ns ? " SN " + ns : ""} – chuyển Kho xuất máy mới`;
+      }
+      await advance(t, stage, note, extra);
+      if (stage === "cho_kho") pushTo("wh", `${vm === "tam" ? "🔁 Xuất máy tạm" : "🔄 Xuất máy đổi"} cho khách: ${t.product}`, `${t.customer} – máy lỗi đã gửi hãng`, t.id);
+      toast(stage === "cho_kho" ? `Đã gửi hãng · chuyển Kho xuất ${vm === "tam" ? "máy tạm" : "máy mới"} cho khách` : `Đã ghi ${kind === "hang" ? "gửi hãng" : "gửi SC ngoài"} – theo dõi ở mục 🏭 bên dưới`);
     };
     // ---- đổi đầu thu / đầu phát: chọn bộ phận + seri cũ / seri mới ----
     let ddPart = t.partSwap?.part || "";
@@ -2809,7 +3032,31 @@ window.APP_BUILD = "2026-11-24.4";
     const used0 = t.partsUsed || parseParts(t.parts).map(x => ({name: x.name, qty: x.qty}));
     (used0.length ? used0 : [{}]).forEach(addPart);
     $("#addPart").onclick = () => { addPart(); $("#prows").lastElementChild.querySelector(".pn").focus(); };
-    F2.querySelectorAll(".opt[data-a]").forEach(o => o.onclick = () => { jobAction = o.dataset.a; sync(); setTimeout(() => (jobAction === "doimoi" ? F2.newSerial : $("#prows .pn"))?.focus(), 50); });
+    // ---- phí dịch vụ: không trừ kho ----
+    const svcNum = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
+    const svcRead = () => [...$("#svcrows").children].map(el => ({name: el.querySelector(".svn").value.trim(), amount: svcNum(el.querySelector(".sva"))})).filter(x => x.name);
+    const svcDraw = () => { const cur = svcRead(), used = new Map();
+      tickets.forEach(x => (x.services || []).forEach(v => { const k = norm(v.name); const o = used.get(k) || [v.name, 0]; o[1]++; used.set(k, o); }));
+      const sug = [...new Map([...SVC_LIST.map(a => [norm(a), a]), ...[...used.values()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([a]) => [norm(a), a])]).values()];
+      F2.querySelector(".svcchips").innerHTML = sug.map(a => { const on = cur.some(x => norm(x.name) === norm(a)); return `<button type="button" class="chip ${on ? "sel" : ""}" data-svc="${esc(a)}">${on ? "✔ " : ""}${esc(a)}</button>`; }).join("");
+      F2.querySelectorAll("[data-svc]").forEach(b => b.onclick = () => { const a = b.dataset.svc, row = [...$("#svcrows").children].find(el => norm(el.querySelector(".svn").value) === norm(a));
+        if (row) row.remove(); else { const blank = [...$("#svcrows").children].find(el => !el.querySelector(".svn").value.trim()); if (blank) blank.querySelector(".svn").value = a; else addSvc({name: a}); const r = [...$("#svcrows").children].find(el => norm(el.querySelector(".svn").value) === norm(a)); r && r.querySelector(".sva").focus(); }
+        svcDraw(); });
+      const tot = cur.reduce((a, x) => a + x.amount, 0);
+      $("#svcSum").innerHTML = cur.length ? `${cur.length} dịch vụ${tot ? ` · tổng <b style="color:#0e7490">${money(tot)}</b>` : ""} – <b>không trừ kho</b>` : ""; };
+    const addSvc = v => { v = v || {};
+      $("#svcrows").insertAdjacentHTML("beforeend", `<div class="svrow" style="display:grid;grid-template-columns:1fr 120px 36px;gap:6px;margin-top:6px;align-items:center">
+        <input class="svn" value="${esc(v.name || "")}" placeholder="Tên dịch vụ" autocomplete="off">
+        <input class="sva" inputmode="numeric" value="${v.amount ? Number(v.amount).toLocaleString("vi-VN") : ""}" placeholder="Số tiền" autocomplete="off">
+        <button type="button" class="btn sm svrm" title="Xóa" style="padding:8px 0">✕</button></div>`);
+      const el = $("#svcrows").lastElementChild, a = el.querySelector(".sva");
+      a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : svcNum(a).toLocaleString("vi-VN"); svcDraw(); });
+      el.querySelector(".svn").addEventListener("input", svcDraw);
+      el.querySelector(".svrm").onclick = () => { el.remove(); svcDraw(); }; };
+    (t.services || []).forEach(addSvc);
+    $("#addSvc").onclick = () => { addSvc(); svcDraw(); $("#svcrows").lastElementChild.querySelector(".svn").focus(); };
+    svcDraw();
+    F2.querySelectorAll(".opt[data-a]").forEach(o => o.onclick = () => { jobAction = o.dataset.a; sync(); setTimeout(() => (jobAction === "doimoi" ? F2.newSerial : jobAction === "guihang" || jobAction === "guisc" ? F2.vdName : $("#prows .pn"))?.focus(), 50); });
     ["newSerial","exMode","exMonths"].forEach(n => { F2[n].addEventListener("input", sync); F2[n].addEventListener("change", sync); });
     sync();
     // lỗi thêm: gợi ý = lỗi hay gặp + lỗi Kỹ thuật từng thêm; đã chọn thì tô màu
@@ -2828,11 +3075,13 @@ window.APP_BUILD = "2026-11-24.4";
       if (F2.querySelector(".kiadd").value.trim()) kiAdd();
       if (!ok.length && !kiAdded.length) { toast("Kiểm tra lỗi: tick lỗi khách báo là đúng, hoặc chọn thêm lỗi thực tế"); F2.querySelector(".ktiss").scrollIntoView({block: "center"}); throw new Error("x"); }
       const ktCheck = {confirmed: ok, notConfirmed: its.filter(x => !ok.includes(x)), added: kiAdded.slice(), at: new Date().toISOString()};
+      if (jobAction === "guihang" || jobAction === "guisc") return vdSubmit(ktCheck);
       // đọc & kiểm tra các dòng linh kiện
       const used = [...$("#prows").children].map(el => ({name: el.querySelector(".pn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".pq").value) || 1), src: el.dataset.src || "kho",
         donor: el.querySelector(".pdn").value.trim(), donorSerial: el.querySelector(".pds").value.trim()})).filter(x => x.name);
+      const services = svcRead();
       if (jobAction !== "doimoi") {
-        if (!used.length && jobAction !== "doidau") { toast("Hãy chọn linh kiện cần thay"); $("#prows .pn")?.focus(); throw new Error("x"); }
+        if (!used.length && !services.length && jobAction !== "doidau") { toast("Hãy chọn linh kiện cần thay, hoặc thêm phí dịch vụ"); $("#prows .pn")?.focus(); throw new Error("x"); }
         const need = {};
         used.filter(u => u.src === "kho").forEach(u => { const k = norm(u.name); need[k] = (need[k] || {name: u.name, q: 0}); need[k].q += u.qty; });
         const prevKho = (t.stockApplied && t.stockApplied.kho) || {};
@@ -2846,7 +3095,8 @@ window.APP_BUILD = "2026-11-24.4";
       }
       const parts = used.map(u => `${u.name} x${u.qty}`).join(", ");
       if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên sửa máy này"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
-      const extra = {action: jobAction, parts, partsUsed: used, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
+      const svcTotal = services.reduce((a, v) => a + v.amount, 0), svcNote = services.length ? " · 💼 Dịch vụ: " + services.map(v => v.name + (v.amount ? " " + money(v.amount) : "")).join(", ") : "";
+      const extra = {action: jobAction, parts, partsUsed: used, services, svcTotal, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
       let note;
       if (jobAction === "doimoi") {
         const newSerial = F2.newSerial.value.trim();
@@ -2854,7 +3104,7 @@ window.APP_BUILD = "2026-11-24.4";
         if (keySN(newSerial) === keySN(t.serial)) { toast("Seri mới phải khác seri cũ"); F2.newSerial.focus(); throw new Error("x"); }
         const mode = F2.exMode.value, months = Number(F2.exMonths.value), until = iso(exchangeUntil(t, mode, months));
         extra.exchange = {oldSerial: t.serial, newSerial, mode, months: mode === "new" ? months : null, until};
-        note = `Đổi mới: SN ${t.serial} → SN ${newSerial}, bảo hành đến ${fmt(until)}`;
+        note = `Đổi mới: SN ${t.serial} → SN ${newSerial}, bảo hành đến ${fmt(until)}${svcNote}`;
         // cập nhật sổ sản phẩm: máy mới mang hạn bảo hành tiếp, máy cũ ghi đã đổi
         const now = new Date().toISOString(), oldR = findReg(t.serial), newR = findReg(newSerial);
         const base = {customer: t.customer, phone: t.phone, product: t.product};
@@ -2872,7 +3122,7 @@ window.APP_BUILD = "2026-11-24.4";
         const stN = findStock(n); if (stN && stN.status !== "in" && stN.orderCode !== t.code) { toast(`Seri ${n} đã xuất ở ${stN.orderCode || "đơn khác"}`); throw new Error("x"); }
         const now = new Date().toISOString(), lb = ddPart === "phat" ? "Đầu phát" : "Đầu thu";
         extra.exchange = null; extra.partSwap = {part: ddPart, label: lb, oldSerial: o, newSerial: n, at: now};
-        note = `🔁 Đổi ${lb.toLowerCase()}: SN ${o} → SN ${n}${parts ? " · " + parts : ""}`;
+        note = `🔁 Đổi ${lb.toLowerCase()}: SN ${o} → SN ${n}${parts ? " · " + parts : ""}${svcNote}`;
         // sổ bảo hành: thay seri cũ bằng seri mới trong bộ của khách (giữ hạn bảo hành)
         const r = findReg(o) || rg0, base = r && reg.some(x => x.id === r.id) ? r : Object.assign({id: uid(), createdAt: now}, r || {customer: t.customer, phone: t.phone, product: t.product, purchaseDate: t.purchaseDate || "", months: Number(t.months) || 12});
         const rec = Object.assign({}, base, {updatedAt: now, swaps: (base.swaps || []).concat([{part: lb, old: o, new: n, at: now, ticket: t.code}])});
@@ -2881,7 +3131,7 @@ window.APP_BUILD = "2026-11-24.4";
         if (stN && stN.status === "in") await put("st", Object.assign({}, stN, {status: "out", orderCode: t.code, customer: t.customer, outAt: now, outKind: "doidau"}));
       } else {
         extra.exchange = null;
-        note = `${ACTION[jobAction]} – ${parts}`;
+        note = `${ACTION[jobAction]} – ${parts || "không thay linh kiện"}${svcNote}`;
         note += ` · KT kiểm tra: ${ktCheck.confirmed.length ? "đúng lỗi " + ktCheck.confirmed.join(", ") : "lỗi khách báo không đúng"}${ktCheck.added.length ? " · thêm lỗi: " + ktCheck.added.join(", ") : ""}`;
       }
       try { localStorage.setItem("bh_tech", extra.tech); } catch(e){}
@@ -3638,6 +3888,7 @@ window.APP_BUILD = "2026-11-24.4";
         <div class="sub">Bán hàng chọn: ${OSHIP[t.ship?.method] || "—"} ${esc(t.ship?.carrier || "")}</div>`
       : `<div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)}</span></div>
         <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""} · ${esc(STAGES[t.stage].label)}</div>
+        ${!isOd && t.swapBack && !t.swapBack.done ? `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:2px solid #b45309;border-radius:12px;margin-top:8px;cursor:pointer;background:rgba(180,83,9,.07)"><input type="checkbox" name="sbChk" style="width:20px;height:20px;margin:0"> <span>🔁 <b>Đổi lại cho khách:</b> đã giao máy SN <b>${esc(t.swapBack.give || "")}</b> và <b>thu hồi máy tạm ${t.swapBack.take ? "SN " + esc(t.swapBack.take) : esc(t.swapBack.takeProduct || "")}</b> <span class="sub">(máy tạm tự cộng lại kho)</span></span></label>` : ""}
         ${t.accessories ? `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:2px solid #7c3aed;border-radius:12px;margin-top:8px;cursor:pointer;background:rgba(124,58,237,.06)"><input type="checkbox" name="accChk" style="width:20px;height:20px;margin:0"> <span>📦 Đã gửi kèm phụ kiện: <b>${esc(t.accessories)}</b></span></label>` : ""}`}
       <label>Hình thức gửi *</label>
       <div class="choice">
@@ -3696,6 +3947,7 @@ window.APP_BUILD = "2026-11-24.4";
       const g = isGrab(shipMethod);
       const date = F3.date.value, carrier = (shipMethod === "chanh" ? F3.carrier.value : g ? F3.gDriver.value : F3.post.value).trim();
       if (shipMethod === "chanh" && !carrier) { toast("Hãy nhập tên chành xe"); F3.carrier.focus(); throw new Error("x"); }
+      if (F3.sbChk && !F3.sbChk.checked) { toast("Tick “Đổi lại cho khách – đã thu hồi máy tạm”"); F3.sbChk.scrollIntoView({block: "center"}); throw new Error("x"); }
       if (F3.accChk && !F3.accChk.checked) { toast(`Kiểm tra & tick “Đã gửi kèm phụ kiện: ${t.accessories}”`); F3.accChk.scrollIntoView({block: "center"}); throw new Error("x"); }
       if (shipMethod === "chanh" && !fpay.ship) { toast("Phí ship: chọn 🏢 Công ty trả hoặc 👤 Khách trả"); F3.querySelector('.fpay[data-f="ship"]').scrollIntoView({block: "center"}); throw new Error("x"); }
       if (shipMethod === "chanh" && !feeNum(F3.feeShip)) { toast("Hãy nhập số tiền phí ship (bắt buộc khi gửi chành xe)"); F3.feeShip.focus(); throw new Error("x"); }
@@ -3707,7 +3959,10 @@ window.APP_BUILD = "2026-11-24.4";
       const note = `${shipText({ship:{method:shipMethod, carrier}}, true)} · ${isOd ? "gửi" : "trả"} ngày ${fmt(date)}${!isOd && t.accessories ? ` · 📦 kèm phụ kiện: ${t.accessories}` : ""}`;
       let c;
       if (isOd) c = await advanceOrder(t, "cho_tt", note, {ship});
-      else { c = push(t, "cho_tt", note, {ship}); await put("tk", c); sendPush(c); }
+      else {
+        const sbx = t.swapBack && !t.swapBack.done ? {swapBack: Object.assign({}, t.swapBack, {done: true, doneAt: new Date().toISOString()})} : {};
+        if (sbx.swapBack) await vdStockIn(t.swapBack.takeProduct, t.swapBack.take, `Thu hồi máy tạm – phiếu ${t.code}`);
+        c = push(t, "cho_tt", note + (sbx.swapBack ? ` · 🔁 đổi lại cho khách SN ${t.swapBack.give || ""}, thu hồi máy tạm về kho` : ""), Object.assign({ship}, sbx)); await put("tk", c); sendPush(c); }
       if (fee) try { await put("ex", {id: "ex_" + uid(), kind: "ship", date, amount: fee.total, ref: t.code, customer: t.customer, saleDate: t.saleDate || (t.createdAt || "").slice(0, 10), payer: "cty", charge: false,
         custPart: fee.khach, note: `🚚 ${carrier}: phí ship ${money(fee.ship)} (${PAYER[fee.shipPayer]})${fee.send ? ` + phí gửi hàng ${money(fee.send)} (${PAYER[fee.sendPayer]})` : ""}`, by: actor(), at: new Date().toISOString()}); } catch(e){}
       toast("Đã lưu – đang tạo file Excel…");
@@ -6213,6 +6468,7 @@ window.APP_BUILD = "2026-11-24.4";
             style="border:1px solid var(--line);text-align:center;cursor:pointer;height:34px;font-weight:700;${wd(i + 1) === 0 ? "background:var(--line);" : ""}${r.src === "nv" ? "background:#dcfce7;color:#16a34a;" : ""}${r.c === "K" ? "color:var(--bad);" : "PLR".includes(r.c) && r.c ? "color:var(--warn);" : ""}">${r.src === "nv" && r.c === "X" ? "✔" : CC_SHOW[r.c] || ""}</td>`; }).join("")}
           <td style="text-align:center;font-weight:700;padding:4px">${s.work}</td><td style="text-align:center;padding:4px" title="${s.mins ? hm(s.mins) : ""}">${s.mins ? hDec(s.mins) : ""}</td><td style="text-align:center;padding:4px">${s.leave}</td><td style="text-align:center;padding:4px;color:var(--bad)">${s.unpaid || ""}</td></tr>`; }).join("")}</table></div>`
         : `<div class="empty">Chưa có nhân viên.</div>`}
+      ${(() => { const O = ccLogs(ccYm).filter(lg => !emps.some(e => e.id === lg.nvId)); return O.length ? `<div class="reason" style="margin:8px 0;background:var(--badbg);color:var(--bad)">⚠️ <b>${O.length} lượt chấm công không khớp tên nhân viên nào trong bảng</b> (tên trong danh mục nhân viên bị đổi / xóa):${O.sort((a, b) => a.date.localeCompare(b.date)).map(lg => `<br>• <b>${esc(lg.name || lg.nvId)}</b> ngày ${fmt(lg.date)}: vào ${lg.in ? tm(lg.in) : "?"}${lg.out ? ` · tan ${tm(lg.out)} · ${hm(ccMin(lg))}` : ""}`).join("")}</div>` : ""; })()}
       <div class="btns" style="flex-wrap:wrap"><button type="button" class="btn" id="ccXls">📊 Xuất Excel bảng chấm công</button><label class="btn" style="text-align:center">📥 Nhập lại Excel đã sửa<input type="file" id="ccXlsIn" accept=".xlsx,.xls" hidden></label></div>
       <div class="sub" id="ccLocTxt"></div>
 `;
@@ -6292,6 +6548,18 @@ window.APP_BUILD = "2026-11-24.4";
   // ① nhân viên tự chấm công: nút 🕘 trên đầu màn hình
   const ccMe = () => { try { return localStorage.getItem("bh_ccme") || ""; } catch(e){ return ""; } };
   function distM(a, b){ const R = 6371000, r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng), h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h))); }
+  // chấm công lỡ lưu trên máy (lúc chưa kết nối máy chủ) → gửi bù lên máy chủ khi có mạng
+  async function ccRescue(){
+    if (mode !== "cloud") return;
+    let loc = []; try { loc = JSON.parse(localStorage.getItem("baohanh_ex") || "[]").filter(x => x && x.kind === "cclog" && x.id && x.in); } catch(e){ return; }
+    let n = 0;
+    for (const l of loc) { const c = expenses.find(x => x.id === l.id);
+      if (c && (c.in || !l.in) && (c.out || !l.out)) continue;
+      const doc = Object.assign({}, l, c || {}, {in: c?.in || l.in, inLoc: c?.inLoc || l.inLoc || null, out: c?.out || l.out || null, outLoc: c?.outLoc || l.outLoc || null, rescued: new Date().toISOString()});
+      if (!doc.out) delete doc.out; if (doc.out) { doc.mins = ccMin(doc); doc.hours = hDec(doc.mins); }
+      try { await put("ex", doc); n++; } catch(e){} }
+    if (n) toast(`☁️ Đã gửi bù ${n} lượt chấm công lưu trên máy lên máy chủ`);
+  }
   function drawSelf(F, sheet){
     const emps = ccPeople(), me = emps.some(x => x.id === ccMe()) ? ccMe() : "", d = iso(new Date()), q = x => F.querySelector(x);
     const myLog = id => expenses.find(x => x.kind === "cclog" && x.nvId === id && x.date === d);
@@ -6320,6 +6588,8 @@ window.APP_BUILD = "2026-11-24.4";
       const btn = q(kind === "in" ? ".ccIn" : ".ccOut"); btn.disabled = true; const t0 = btn.textContent; btn.textContent = "📍 Đang lấy vị trí…";
       const e = emps.find(x => x.id === id), sh = ccShort(e.name), loc = await getLoc(), now = new Date().toISOString(), old = myLog(id); btn.textContent = t0; draw();
       const cfg = ccCfg();
+      if (mode !== "cloud") { for (let i = 0; i < 16 && mode !== "cloud"; i++) await new Promise(r => setTimeout(r, 500)); }
+      if (mode !== "cloud") { toast("⚠️ Chưa kết nối máy chủ – CHƯA chấm được. Kiểm tra mạng (wifi / 4G) rồi bấm lại."); draw(); return; }
       if (!cfg?.lat) { toast("Công ty chưa đặt vị trí chấm công – báo Kế toán / Giám đốc đặt vị trí trước"); return; }
       if (cfg?.lat) { const rad = ccRadius();
         if (!loc || loc.err) { toast("Không lấy được vị trí – bật định vị (GPS) và cho phép trình duyệt dùng vị trí rồi thử lại"); return; }
@@ -6470,6 +6740,7 @@ window.APP_BUILD = "2026-11-24.4";
         : `<div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)}</span></div>`}
       <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div>
       ${t.action ? `<div class="sub">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · " + esc(t.parts) : ""}</div>` : ""}
+      ${t.services?.length ? `<div class="sub">💼 Phí dịch vụ: ${esc(svcText(t))}${t.svcTotal ? ` · tổng <b>${money(t.svcTotal)}</b>` : ""}</div>` : ""}
       ${t.ship ? `<div class="sub">🚚 ${shipText(t)}${t.ship.date ? ` · ${isOd ? "gửi" : "trả"} ${fmt(t.ship.date)}` : ""}</div>` : ""}
       ${t.tradeIn ? `<div class="reason" style="margin-top:6px">♻️ <b>Thu cũ đổi mới:</b> ${t.tradeIn.newQty} × ${money(t.tradeIn.newPrice)} − thu cũ ${t.tradeIn.oldQty} ${esc(t.tradeIn.oldProduct)} × ${money(t.tradeIn.oldPrice)} = khách bù <b>${money(t.tradeIn.diff)}</b>${t.tradeIn.received ? " · ✅ đã nhận hàng cũ" : " · ⏳ chưa nhận hàng cũ"}</div>` : ""}
       <label>Tình trạng thanh toán *</label>
