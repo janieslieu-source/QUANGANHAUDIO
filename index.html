@@ -262,6 +262,8 @@
   .opt{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;color:var(--ink);font-weight:650;font-size:15px}
   .opt .ic{display:block;font-size:24px;margin-bottom:2px}
   .opt.sel{border-color:var(--brand);background:rgba(29,78,216,.1)}
+  .latebell{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:21px;cursor:pointer;box-shadow:0 0 0 0 rgba(220,38,38,.6);animation:lbBlink 1s infinite}
+  @keyframes lbBlink{0%{box-shadow:0 0 0 0 rgba(220,38,38,.65);opacity:1}50%{box-shadow:0 0 0 12px rgba(220,38,38,0);opacity:.55}100%{box-shadow:0 0 0 0 rgba(220,38,38,0);opacity:1}}
   .gdrepg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
   .gdrep{position:relative;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 8px;font-weight:650;font-size:14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
   .gdrep .ic{font-size:22px}
@@ -501,7 +503,8 @@
         <div id="gdStockBody" style="margin-top:8px"></div>
         <div class="btns"><button class="btn pri" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button></div></div>
       <div class="panel hide" id="kkPanel"><h3>📦 Kho xin sửa số lượng tồn <span class="sub" id="kkCnt"></span></h3><div class="list" id="kkList"></div></div>
-      <div class="panel"><h3>🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span></h3><div class="list" id="gdList"></div></div>
+      <div class="panel"><h3 style="display:flex;align-items:center;gap:10px"><span style="flex:1">🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span></span><span id="gdLateSlot"></span></h3>
+        <div class="panel latebox hide" id="gdLateBox" style="margin:0 0 10px"></div><div class="list" id="gdList"></div></div>
       <div class="panel hide" id="gdPayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Thanh toán / công nợ chờ Giám đốc duyệt <span class="sub" id="gdPayCnt"></span></h3><button class="btn sm pri hide" id="gdPayAll" type="button">✓ Duyệt tất cả</button></div>
         <div class="sub" style="margin:4px 0 8px">Kế toán ghi nhận xong → Giám đốc kiểm tra lại số tiền. Sai thì bấm “Yêu cầu xem lại” để Kế toán sửa.</div>
         <div class="list" id="gdPayList"></div></div>
@@ -860,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.5";
+window.APP_BUILD = "2026-11-30.8";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1001,6 +1004,7 @@ window.APP_BUILD = "2026-11-30.5";
   let reg = [], tickets = [], orders = [], stock = [], products = [], moves = [], photosLocal = [], expenses = [], colEx = null, regImp = [], colRi = null, mode = "local", colReg = null, colTk = null, colDev = null, colOd = null, colSt = null, colPr = null, colMv = null, colPh = null;
   let prevOStage = null;
   let prevStage = null;        // Map id -> stage, để phát hiện chuyển giai đoạn
+  let gdLateOpen = false;   // khung cảnh báo hàng tồn lâu (GĐ): mặc định thu gọn
   let gdMonth = null;   // tháng đang xem ở báo cáo (YYYY-MM)
   let bhMode = "sua";   // hàng còn bảo hành: "sua" = gửi kỹ thuật, "doimoi" = đổi máy mới tại quầy
   let recvType = null, ktFilter = "cho", pendingTab = null, actCtx = null, detailId = null, ccView = false;
@@ -2506,7 +2510,7 @@ window.APP_BUILD = "2026-11-30.5";
         <div class="stat c-info"><b>${inM.length}</b><span>Hàng nhận trong tháng</span><div class="sub" style="font-size:11px">BH ${inM.filter(t => t.type==="bh").length} · SC ${inM.filter(t => t.type==="sc").length}</div></div>
         <div class="stat ${late.length ? "late" : ""} c-bad"><b>${late.length}</b><span>Tồn quá ${LATE_DAYS} ngày</span></div>
         <div class="stat c-warn"><b>${openT.length}</b><span>Chưa trả khách</span></div></div></div>
-      ${late.length ? `<div class="panel latebox"><h3>🚨 Cảnh báo: ${late.length} hàng tồn quá ${LATE_DAYS} ngày</h3><div class="list" id="gdLate">${late.map(t => tkCard(t)).join("")}</div></div>` : ""}
+
       <div class="panel"><h3>📦 Hàng chưa trả khách (${openT.length})</h3><div class="list" id="gdOpen">${openT.length ? openT.slice().sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||"")).map(t => tkCard(t)).join("") : `<div class="empty">Không có.</div>`}</div></div>
       ${monthReport()}
       <div class="panel"><h3>Hàng theo giai đoạn</h3>${hbars(Object.keys(STAGES).map(k => [STAGES[k].label, c(k)]))}</div>
@@ -2514,7 +2518,11 @@ window.APP_BUILD = "2026-11-30.5";
       ${Object.keys(parts).length ? `<div class="panel"><h3>Linh kiện thay nhiều nhất</h3>${hbars(Object.entries(parts).sort((a,b) => b[1]-a[1]).slice(0,5))}</div>` : ""}`;
     $("#gdMonth").onchange = e => { gdMonth = e.target.value || iso(new Date()).slice(0,7); renderGD(); };
     $("#fileBH").onclick = () => exportParts("bh");
-    $("#fileSC").onclick = () => exportParts("sc"); if ($("#gdLate")) bindCards($("#gdLate")); bindCards($("#gdOpen"));
+    $("#fileSC").onclick = () => exportParts("sc"); $("#gdLateSlot").innerHTML = late.length ? `<button type="button" id="gdLateBtn" class="latebell" title="Cảnh báo: ${late.length} hàng tồn quá ${LATE_DAYS} ngày – bấm để xem">🔔<b class="gdbadge" style="top:-6px;right:-8px;background:#fff;color:#dc2626;border:2px solid #dc2626">${late.length}</b></button>` : "";
+    $("#gdLateBox").innerHTML = late.length ? `<h3>🚨 ${late.length} hàng tồn quá ${LATE_DAYS} ngày</h3><div class="list" id="gdLate">${late.map(t => tkCard(t)).join("")}</div>` : "";
+    $("#gdLateBox").classList.toggle("hide", !late.length || !gdLateOpen);
+    if ($("#gdLate")) bindCards($("#gdLate"));
+    if ($("#gdLateBtn")) $("#gdLateBtn").onclick = () => { gdLateOpen = !gdLateOpen; $("#gdLateBox").classList.toggle("hide", !gdLateOpen); }; bindCards($("#gdOpen"));
     if ($("#gdPdf")) $("#gdPdf").onclick = () => { const L = tickets.slice().sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""));
       exportReportPdf({file: "Danh-sach-phieu_" + iso(new Date()), landscape: true, title: "Danh sách phiếu bảo hành – sửa chữa", period: "Tính đến " + fmt(iso(new Date())),
         summary: [["Tổng phiếu", L.length], ["Bảo hành", L.filter(t => t.type === "bh").length], ["Sửa chữa", L.filter(t => t.type === "sc").length], ["Chưa trả khách", L.filter(t => !CLOSED.includes(t.stage)).length]],
