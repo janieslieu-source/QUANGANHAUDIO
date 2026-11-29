@@ -488,6 +488,7 @@
     <section id="v-gd" class="hide">
       <div class="panel" style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="flex:1;min-width:180px">📥 Nhập sổ / lịch sử bảo hành từ file Excel</b><label class="btn pri" for="riFile" style="flex:0 0 auto;width:auto;padding:10px 16px;margin:0">📥 Chọn file Excel</label></div>
       <div class="panel" id="gdRepBar" style="padding:10px 12px"><div class="gdrepg">
+        <button type="button" class="gdrep" data-rep="gdPayBox"><span class="ic">💵</span>Thanh toán chờ duyệt<b class="gdbadge hide" id="gdPayBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDebtBox"><span class="ic">📒</span>Báo cáo công nợ<b class="gdbadge hide" id="gdDebtBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDayBox"><span class="ic">💰</span>Báo cáo doanh thu</button>
         <button type="button" class="gdrep" data-rep="gdStockBox"><span class="ic">📦</span>Báo cáo tồn kho</button>
@@ -501,7 +502,7 @@
         <div class="btns"><button class="btn pri" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button></div></div>
       <div class="panel hide" id="kkPanel"><h3>📦 Kho xin sửa số lượng tồn <span class="sub" id="kkCnt"></span></h3><div class="list" id="kkList"></div></div>
       <div class="panel"><h3>🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span></h3><div class="list" id="gdList"></div></div>
-      <div class="panel" id="gdPayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Thanh toán / công nợ chờ Giám đốc duyệt <span class="sub" id="gdPayCnt"></span></h3><button class="btn sm pri hide" id="gdPayAll" type="button">✓ Duyệt tất cả</button></div>
+      <div class="panel hide" id="gdPayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Thanh toán / công nợ chờ Giám đốc duyệt <span class="sub" id="gdPayCnt"></span></h3><button class="btn sm pri hide" id="gdPayAll" type="button">✓ Duyệt tất cả</button></div>
         <div class="sub" style="margin:4px 0 8px">Kế toán ghi nhận xong → Giám đốc kiểm tra lại số tiền. Sai thì bấm “Yêu cầu xem lại” để Kế toán sửa.</div>
         <div class="list" id="gdPayList"></div></div>
       <div class="panel hide" id="gdDebtBox"><div class="row" style="align-items:center"><h3 style="margin:0">📒 Công nợ còn sót</h3><b id="gdDebtSum" style="color:var(--bad)"></b></div>
@@ -859,7 +860,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.2";
+window.APP_BUILD = "2026-11-30.4";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2116,6 +2117,7 @@ window.APP_BUILD = "2026-11-30.2";
   function drawGdPay(){
     const L = gdPayWait().sort((a,b) => (a.pay.at || "").localeCompare(b.pay.at || ""));
     $("#gdPayCnt").textContent = L.length ? `(${L.length})` : "";
+    if ($("#gdPayBadge")) { $("#gdPayBadge").textContent = L.length; $("#gdPayBadge").classList.toggle("hide", !L.length); }
     $("#gdPayAll").classList.toggle("hide", L.length < 2);
     $("#gdPayList").innerHTML = L.length ? L.map(x => card(x, `<div class="sub" style="margin-top:6px">💰 Kế toán ghi: <b>${PAY[x.stage]} – ${money(x.pay.amount)}</b>${x.pay.method ? " · " + esc(x.pay.method) : ""}${x.pay.editedBy ? " · ✏️ đã sửa" : ""}${x.pay.note ? "<br>📝 " + esc(x.pay.note) : ""}</div>
       <div class="cardbtns"><button class="btn danger" data-gdno="${esc(x.id)}">↩ Yêu cầu xem lại</button><button class="btn pri" data-gdok="${esc(x.id)}">✓ Duyệt</button></div>`)).join("")
@@ -2127,6 +2129,7 @@ window.APP_BUILD = "2026-11-30.2";
     $("#gdPayAll").onclick = async () => { const b = $("#gdPayAll"); b.disabled = true;
       try { for (const x of gdPayWait()) await gdDecide(x, true); toast("Đã duyệt tất cả"); } catch(e){} finally { b.disabled = false; } };
   }
+  let gdDebtOpen = false;
   function drawGdDebt(){
     const D = debtNow(), total = D.reduce((a,x) => a + (Number(x.pay?.amount) || 0), 0);
     const ws = new Date(today()); ws.setDate(ws.getDate() - (ws.getDay() + 6) % 7);
@@ -2140,11 +2143,14 @@ window.APP_BUILD = "2026-11-30.2";
         <div class="stat c-bad"><b>${rows.length}</b><span>Khách còn nợ</span></div>
         <div class="stat c-warn"><b>${newW.length}</b><span>Nợ mới tuần này (từ ${fmt(iso(ws))})</span></div>
         <div class="stat ${D.some(x => debtAge(x) >= DEBT_DAYS) ? "late" : ""} c-bad"><b>${D.filter(x => debtAge(x) >= DEBT_DAYS).length}</b><span>Quá ${DEBT_DAYS} ngày</span></div></div>
+      <button type="button" class="btn sm" id="gdDebtMore" style="width:100%">📋 ${gdDebtOpen ? "Ẩn" : "Xem"} danh sách ${rows.length} khách còn nợ</button>
+      <div id="gdDebtList" class="${gdDebtOpen ? "" : "hide"}" style="margin-top:8px">
       <table class="ptable"><tr><th style="text-align:left;width:auto">Khách hàng</th><th>Số phiếu</th><th style="width:110px">Còn nợ</th></tr>
       ${rows.map(([k,v]) => `<tr class="gdcus" data-c="${esc(k)}" style="cursor:pointer"><td><b>${esc(k)}</b>${v.oldest >= DEBT_DAYS ? ` <span class="sub" style="color:var(--bad)">⏰ ${v.oldest} ngày</span>` : ` <span class="sub">${v.oldest} ngày</span>`}
         <div class="sub">${v.items.map(x => `${esc(x.code)}${hasPayReq(x) ? " 💵" : x.pay?.gd === "cho" ? " ⏳" : x.pay?.gd === "tra" ? " ↩️" : ""}`).join(", ")}</div></td><td>${v.n}</td><td><b>${money(v.amt)}</b></td></tr>`).join("")}</table>
-      <div class="sub" style="margin-top:6px">Bấm vào tên khách để xem từng phiếu. ⏳ = chờ Giám đốc duyệt · ↩️ = đã trả Kế toán xem lại · 💵 = đã báo khách trả, chờ Kế toán.</div>`
+      <div class="sub" style="margin-top:6px">Bấm vào tên khách để xem từng phiếu. ⏳ = chờ Giám đốc duyệt · ↩️ = đã trả Kế toán xem lại · 💵 = đã báo khách trả, chờ Kế toán.</div></div>`
       : `<div class="empty">✅ Không còn công nợ.</div>`;
+    if ($("#gdDebtMore")) $("#gdDebtMore").onclick = () => { gdDebtOpen = !gdDebtOpen; $("#gdDebtList").classList.toggle("hide", !gdDebtOpen); $("#gdDebtMore").textContent = `📋 ${gdDebtOpen ? "Ẩn" : "Xem"} danh sách ${rows.length} khách còn nợ`; };
     $("#gdDebtBody").querySelectorAll(".gdcus").forEach(tr => tr.onclick = () => { const it = by[tr.dataset.c]?.items || []; if (it.length === 1) { it[0].lines ? showOrder(it[0].id) : showDetail(it[0].id); return; }
       $("#detail").innerHTML = `<div class="grab"></div><h2>📒 ${esc(tr.dataset.c)}</h2><div class="list" id="gdCusList">${it.map(x => card(x)).join("")}</div><div class="btns"><button class="btn" data-close="detailBg">Đóng</button></div>`;
       bindAny($("#gdCusList")); open("detailBg"); });
