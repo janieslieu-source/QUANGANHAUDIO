@@ -833,7 +833,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.6";
+window.APP_BUILD = "2026-11-29.7";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2827,8 +2827,8 @@ window.APP_BUILD = "2026-11-29.6";
     return {kho, thao, ngoai};
   }
   const KTV_NAMES = ["Danh", "Khang", "Minh", "Thành"];
-  const SVC_LIST = ["Công sửa chữa", "🔑 Mua mã kích hoạt", "💿 Cài đặt lại phần mềm", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
-  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài (đặt )?(lại )?phần mềm/i.test(n || "") ? "sw" : /chép ổ cứng|chép ổ/i.test(n || "") ? "hdd" : "";
+  const SVC_LIST = ["Công sửa chữa", "🔑 Mua mã kích hoạt", "💿 Cài đặt lại phần mềm", "🔄 Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
+  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài (đặt )?(lại )?phần mềm/i.test(n || "") ? "sw" : /chép ổ cứng|chép ổ/i.test(n || "") ? "hdd" : /cập nhật (phần mềm|pm)\b|update/i.test(n || "") ? "upd" : "";
   const svcText = t => (t.services || []).map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ");   // kỹ thuật viên nhận sửa
   /* ---------- Kỹ thuật kiểm tra lỗi: tick lỗi khách báo đúng + chọn thêm lỗi phát hiện ---------- */
   const KT_FAULTS = ["Rè loa", "Mất tiếng", "Không lên nguồn", "Hú / rít", "Lỗi Bluetooth", "Lỗi micro", "Lỗi màn hình", "Chập chờn", "Lỗi sạc / pin", "Lỗi nút / núm", "Lỗi cổng kết nối", "Lỗi bo mạch", "Vỡ / móp vỏ", "Vào nước"];
@@ -3069,7 +3069,7 @@ window.APP_BUILD = "2026-11-29.6";
         <div class="svxw hide" style="grid-column:1/-1"><input class="svx" value="${esc(v.code || v.soft || "")}" autocomplete="off"></div></div>`);
       const el = $("#svcrows").lastElementChild, a = el.querySelector(".sva");
       const xSync = () => { const k = svcKind(el.querySelector(".svn").value), w = el.querySelector(".svxw"), x = el.querySelector(".svx"); w.classList.toggle("hide", !k);
-        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : k === "hdd" ? "💾 Nội dung chép (VD: ổ 2TB – nhạc karaoke mới nhất)" : "💿 Tên phần mềm cài lại cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
+        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : k === "upd" ? "🔄 Tên phần mềm / phiên bản cập nhật (VD: Hát Hay 2026, cập nhật bài mới)" : k === "hdd" ? "💾 Nội dung chép (VD: ổ 2TB – nhạc karaoke mới nhất)" : "💿 Tên phần mềm cài lại cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
       el.querySelector(".svn").addEventListener("input", xSync); el._xSync = xSync; xSync();
       a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : svcNum(a).toLocaleString("vi-VN"); svcDraw(); });
       el.querySelector(".svn").addEventListener("input", svcDraw);
@@ -3195,7 +3195,7 @@ window.APP_BUILD = "2026-11-29.6";
     orders.filter(o => o.stage !== "huy").forEach(o => (o.services || []).forEach((v, i) => { if (svcKind(v.name) !== "act") return;
       L.push({src: "ods", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: "Mã kích hoạt – bán kèm đơn", qty: 1, term: "vv", key: v.code || "", start: o.saleDate || (o.createdAt || "").slice(0, 10), until: "", price: v.amount || null, renewals: [], note: `Dịch vụ đơn bán ${o.code}`, ref: o.code}); }));
     tickets.forEach(t => (t.services || []).forEach((v, i) => { const k = svcKind(v.name); if (!k || k === "hdd") return;
-      L.push({src: "tk", id: t.id, idx: i, customer: t.customer, phone: t.phone || "", name: `${k === "act" ? "Mã kích hoạt" : "Cài đặt lại phần mềm" + (v.soft ? " " + v.soft : "")} – ${t.product}`, qty: 1, term: "vv", key: v.code || "", sn: t.serial || "",
+      L.push({src: "tk", id: t.id, idx: i, customer: t.customer, phone: t.phone || "", name: `${k === "act" ? "Mã kích hoạt" : (k === "upd" ? "Cập nhật phần mềm" : "Cài đặt lại phần mềm") + (v.soft ? " " + v.soft : "")} – ${t.product}`, qty: 1, term: "vv", key: v.code || "", sn: t.serial || "",
         start: (t.updatedAt || t.createdAt || "").slice(0, 10), until: "", price: v.amount || null, renewals: [], note: `Dịch vụ sửa chữa · phiếu ${t.code}${t.serial ? " · SN " + t.serial : ""}`, ref: t.code}); }));
     orders.forEach(o => (o.software || []).forEach((w, i) => L.push({src: "od", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: w.name, qty: w.qty || 1, term: w.term, key: w.key, start: w.start, until: w.until, price: null, renewals: w.renewals || [], note: "", ref: o.code})));
     return L.sort((a,b) => (a.term === "vv") - (b.term === "vv") || (a.until || "").localeCompare(b.until || "") || (b.start || "").localeCompare(a.start || ""));
@@ -4295,7 +4295,7 @@ window.APP_BUILD = "2026-11-29.6";
   if ($("#addSw")) $("#addSw").onclick = () => { addSw(); $("#swLines").lastElementChild.querySelector(".swn").focus(); };
   const swLine = o => (o.software || []).length ? `<div class="sub" style="margin-top:4px;color:var(--ink)">${o.software.map(x => `💿 <b>${esc(x.name)}</b> × ${x.qty} · ${x.term === "vv" ? "♾️ Vĩnh viễn" : `📅 1 năm – hết hạn <b style="color:${x.until < iso(new Date()) ? "var(--bad)" : "inherit"}">${fmt(x.until)}</b>`}${x.key ? ` · mã ${esc(x.key)}` : ""}`).join("<br>")}</div>` : "";
   // ---- 💼 Dịch vụ trong đơn bán: chép ổ cứng, mua mã kích hoạt… (không trừ kho) ----
-  const OSVC_LIST = ["💾 Chép ổ cứng", "🔑 Mua mã kích hoạt"];
+  const OSVC_LIST = ["💾 Chép ổ cứng", "🔑 Mua mã kích hoạt", "🔄 Cập nhật phần mềm"];
   const osNum = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
   const osvcRead = () => [...($("#osvcRows")?.children || [])].map(el => { const name = el.querySelector(".osn").value.trim(), k = svcKind(name), x = el.querySelector(".osx").value.trim();
     return Object.assign({name, amount: osNum(el.querySelector(".osa"))}, k && x ? (k === "act" ? {code: x} : {soft: x}) : {}); }).filter(x => x.name);
@@ -4312,7 +4312,7 @@ window.APP_BUILD = "2026-11-29.6";
       <button type="button" class="btn sm osrm" title="Xóa" style="padding:8px 0">✕</button>
       <input class="osx" style="grid-column:1/-1" value="${esc(v.code || v.soft || "")}" autocomplete="off"></div>`);
     const el = $("#osvcRows").lastElementChild, a = el.querySelector(".osa"), n = el.querySelector(".osn"), x = el.querySelector(".osx");
-    const xs = () => { const k = svcKind(n.value); x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : k === "hdd" ? "💾 Nội dung chép (VD: ổ 2TB – nhạc karaoke mới nhất)" : "Ghi chú dịch vụ (nếu có)"; };
+    const xs = () => { const k = svcKind(n.value); x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : k === "upd" ? "🔄 Tên phần mềm / phiên bản cập nhật (VD: Hát Hay 2026, cập nhật bài mới)" : k === "hdd" ? "💾 Nội dung chép (VD: ổ 2TB – nhạc karaoke mới nhất)" : "Ghi chú dịch vụ (nếu có)"; };
     a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : osNum(a).toLocaleString("vi-VN"); osvcDraw(); });
     n.addEventListener("input", () => { xs(); osvcDraw(); }); xs();
     el.querySelector(".osrm").onclick = () => { el.remove(); osvcDraw(); }; }
