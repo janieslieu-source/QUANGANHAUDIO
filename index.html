@@ -617,8 +617,8 @@
       <div class="panel" data-w="xuat"><div class="row" style="align-items:center"><h3 style="margin:0">📊 Tổng hợp xuất kho</h3>
         <input type="date" id="whDay" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div id="whSum" style="margin-top:10px"></div>
-        <div class="btns" style="flex-wrap:wrap"><button class="btn okb" id="xlsWh">📊 Excel xuất kho trong ngày</button></div>
-        <div class="sub" style="margin-top:6px">File Excel: mỗi số seri 1 dòng – ngày giờ xuất, mã đơn, khách hàng, SĐT, sản phẩm, số seri, số tháng bảo hành, <b>hạn bảo hành đến ngày</b>, cách gửi hàng.</div></div>
+        <div class="btns" style="flex-wrap:wrap"><button class="btn okb" id="xlsWh">📊 Excel xuất kho trong ngày</button><button class="btn pri" id="xlsTon" type="button">📦 Excel tồn kho cuối ngày</button></div>
+        <div class="sub" style="margin-top:6px">File Excel: mỗi số seri 1 dòng – ngày giờ xuất, mã đơn, khách hàng, SĐT, sản phẩm, số seri, số tháng bảo hành, <b>hạn bảo hành đến ngày</b>, cách gửi hàng.<br>📦 <b>Tồn kho cuối ngày</b> (theo ngày chọn ở trên): tồn đầu ngày, nhập, xuất trong ngày, tồn cuối ngày từng sản phẩm + seri còn trong kho + chi tiết hàng xuất.</div></div>
       <div class="panel" data-w="ton" id="nhapBox"><h3>➕ Nhập hàng mới</h3>
         <div class="sub" style="margin-bottom:6px">Mỗi dòng có thể mở <b>💰 Giá vốn đợt nhập</b>: điền tổng tiền + số SP có VAT → app tự tính giá 1 sản phẩm có / không VAT. Mỗi dòng chọn <b>📦 Có sẵn trong kho</b> hoặc <b>🆕 Sản phẩm mới</b>, rồi chọn <b>Có seri</b> / <b>Không có seri</b>. Hàng có seri: <b>chụp ảnh tem seri – app tự đọc số seri</b> (không cần gõ), hoặc gõ từng seri – số lượng tự đếm. Hàng nhỏ: chọn Không có seri, chỉ nhập số lượng. Bấm Nhập kho → tồn kho <b>tự cộng</b>.</div>
         <div id="nhRows"></div>
@@ -834,7 +834,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.9";
+window.APP_BUILD = "2026-11-29.10";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4414,6 +4414,24 @@ window.APP_BUILD = "2026-11-29.9";
         await saveBlob(`Bao-gia_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá ${code} – ${money(t.tot)}`);
       } catch(e){ toast("Không tạo được file báo giá, kiểm tra mạng và thử lại"); throw e; } finally { pdfBusy = false; } }};
     open("actBg"); };
+  // file Excel có định dạng: logo + tên công ty + tiêu đề + bảng kẻ ô (mỗi sheet: {name, title, sub, head, rows, foot, widths, num: [cột số]})
+  async function prettyXlsx(file, sheets, okMsg){
+    await loadScript(EXCELJS_URL); const wb = new window.ExcelJS.Workbook(), FN = "Times New Roman", thin = {style: "thin"}, box = {top: thin, left: thin, bottom: thin, right: thin};
+    let logo = null; try { logo = wb.addImage({base64: QUOTE_LOGO, extension: "png"}); } catch(e){}
+    sheets.forEach(sh => { const n = sh.head.length, ws = wb.addWorksheet(sh.name, {pageSetup: {paperSize: 9, orientation: n > 6 ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2}}, views: [{state: "frozen", ySplit: 8}]});
+      ws.columns = sh.widths.map(w => ({width: w}));
+      const line = (r, text, o = {}) => { ws.mergeCells(r, 1, r, n); const c = ws.getCell(r, 1); c.value = text; c.font = {name: FN, size: o.size || 12, bold: !!o.bold, italic: !!o.italic}; c.alignment = {horizontal: "center", vertical: "middle", wrapText: true}; ws.getRow(r).height = o.h || 20; };
+      line(1, QUOTE_CO.name, {bold: true, size: 13, h: 22}); line(2, QUOTE_CO.addr); line(3, QUOTE_CO.tel);
+      if (logo != null) ws.addImage(logo, {tl: {col: 0.15, row: 0.1}, ext: {width: 82, height: 60}});
+      line(5, sh.title, {bold: true, size: 16, h: 28}); line(6, sh.sub, {italic: true, size: 11});
+      sh.head.forEach((h, k) => { const c = ws.getCell(8, k + 1); c.value = h; c.font = {name: FN, size: 12, bold: true}; c.alignment = {horizontal: "center", vertical: "middle", wrapText: true}; c.border = box; c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFF2F2F2"}}; });
+      ws.getRow(8).height = 32;
+      const put = (r, vals, bold) => { vals.forEach((v, k) => { const c = ws.getCell(r, k + 1); c.value = v === "" ? null : v; c.font = {name: FN, size: 12, bold: !!bold}; c.border = box;
+        const isN = (sh.num || []).includes(k); c.alignment = {horizontal: k === 0 || isN ? "center" : "left", vertical: "middle", wrapText: true, indent: k === 0 || isN ? 0 : 1}; if (isN && typeof v === "number") c.numFmt = "#,##0"; }); ws.getRow(r).height = 22; };
+      sh.rows.forEach((v, i) => put(9 + i, v)); if (sh.foot) put(9 + sh.rows.length, sh.foot, true);
+      if (!sh.rows.length) line(9, "(Không có dữ liệu)", {italic: true}); });
+    const buf = await wb.xlsx.writeBuffer(); await saveBlob(file, new Blob([buf], {type: XLSX_MIME}), okMsg);
+  }
   const odDraftDone = async () => { if (!odDraft) return; const id = odDraft.id; odDraft = null; odDraftInfo(); try { await delDoc("ex", id); } catch(e){} drawOdDrafts(); };
   SF.onsubmit = async e => {
     e.preventDefault();
@@ -5427,6 +5445,7 @@ window.APP_BUILD = "2026-11-29.9";
   }
   // 📊 Excel tồn kho cuối ngày (đã tự trừ kho): tồn đầu · nhập · xuất trong ngày · tồn cuối + seri còn trong kho + chi tiết xuất
   $("#stXlsDay").value = iso(new Date());
+  $("#xlsTon").onclick = () => { $("#stXlsDay").value = $("#whDay").value || iso(new Date()); $("#stXls").click(); };
   $("#stXls").onclick = async () => { try { await loadScript(XLSX_URL); const X = window.XLSX, D = $("#stXlsDay").value || iso(new Date());
     const dayOfT = t => t ? iso(new Date(t)) : "", names = new Map(), add = n => { const k = norm(n); if (n && !names.has(k)) names.set(k, n); };
     stock.forEach(x => add(x.product)); products.forEach(p => add(p.name)); moves.forEach(m => { if (m.kind !== "seed" && !m.ext) add(m.product); });
@@ -5450,6 +5469,15 @@ window.APP_BUILD = "2026-11-29.9";
     const s3 = X.utils.aoa_to_sheet([...head.slice(0, 2), [`Hàng xuất trong ngày (${outs.reduce((a, e) => a - e.q, 0)})`], [], ["STT", "Sản phẩm", "SL", "Seri", "Loại", "Mã đơn / phiếu", "Khách"],
       ...outs.map((e, i) => { const doc = e.ref ? (orders.find(o => o.code === e.ref) || tickets.find(t => t.code === e.ref)) : null; return [i + 1, nm(e.k), -e.q, e.sn || "", MV_KIND[e.kind] || e.kind || "", e.ref || "", e.cus || doc?.customer || ""]; })]);
     s3["!cols"] = [{wch: 5}, {wch: 40}, {wch: 5}, {wch: 12}, {wch: 20}, {wch: 16}, {wch: 24}];
+    const sub = `Ngày ${fmt(D)} · xuất lúc ${fmtTime(new Date().toISOString())} – tồn kho đã tự trừ hàng xuất bán, linh kiện sửa chữa, đổi bảo hành`;
+    try { await prettyXlsx(`Ton-kho_${D}.xlsx`, [
+      {name: "Tồn kho", title: `BÁO CÁO TỒN KHO CUỐI NGÀY ${fmt(D)}`, sub, head: ["STT", "Sản phẩm", "Mã hàng", "BH (tháng)", "Tồn đầu ngày", "Nhập trong ngày", "Xuất trong ngày", "Tồn cuối ngày"], widths: [6, 44, 12, 9, 12, 12, 12, 12], num: [3, 4, 5, 6, 7],
+        rows: rows.map((r, i) => [i + 1, r.n, r.code, r.m, r.start, r.inD, r.outD, r.end]), foot: ["", "TỔNG CỘNG", "", "", T.start, T.inD, T.outD, T.end]},
+      {name: "Seri trong kho", title: `SERI CÒN TRONG KHO – ${inSn.length} máy`, sub, head: ["STT", "Sản phẩm", "Số seri", "Seri kèm (hàng bộ)", "Ngày nhập", "Lô / NCC"], widths: [6, 40, 14, 24, 12, 30], num: [4],
+        rows: inSn.map((x, i) => [i + 1, x.product, x.serial, (x.subSerials || []).join(", "), fmt(dayOfT(x.importedAt)), x.ref || ""])},
+      {name: "Xuất trong ngày", title: `HÀNG XUẤT TRONG NGÀY ${fmt(D)} – ${outs.reduce((a, e) => a - e.q, 0)} sản phẩm`, sub, head: ["STT", "Sản phẩm", "SL", "Seri", "Loại", "Mã đơn / phiếu", "Khách"], widths: [6, 40, 6, 14, 20, 16, 26], num: [2],
+        rows: outs.map((e, i) => { const doc = e.ref ? (orders.find(o => o.code === e.ref) || tickets.find(t => t.code === e.ref)) : null; return [i + 1, nm(e.k), -e.q, e.sn || "", MV_KIND[e.kind] || e.kind || "", e.ref || "", e.cus || doc?.customer || ""]; })}],
+      `Đã lưu file tồn kho ngày ${fmt(D)}`); return; } catch(e){}
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, s1, "Ton kho"); X.utils.book_append_sheet(wb, s2, "Seri trong kho"); X.utils.book_append_sheet(wb, s3, "Xuat trong ngay");
     await saveBlob(`Ton-kho_${D}.xlsx`, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), `Đã lưu file tồn kho ngày ${fmt(D)}`);
   } catch(e){ toast("Không tạo được file Excel"); } };
