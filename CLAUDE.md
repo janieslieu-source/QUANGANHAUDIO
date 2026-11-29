@@ -23,7 +23,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 
 ## Dữ liệu Firestore (collection)
 `tk` phiếu bảo hành/sửa chữa · `od` đơn hàng · `st` hàng có seri trong kho · `mv` biến động tồn kho (nhập/xuất) · `ex` chi phí + nhiều loại bản ghi khác (theo `kind`) · `reg` sổ bảo hành theo seri · `ri` nhập sổ bảo hành từ file · `ph` ảnh.
-- `mv.kind`: nhap, xuat, kiemke, linhkien (KT thay cho khách), lk_test (KT mượn test), lk_test_tra (trả lại), doimoi, lammoi, muon…
+- `mv.kind`: nhap, xuat, kiemke, linhkien (KT thay cho khách), lk_test (KT mượn test), lk_test_tra (trả lại), doimoi, lammoi, tang (công ty tặng), muon…
 - `ex.kind`: nhap (nhập hàng NCC – cũng là nợ NCC), tranoncc (trả nợ NCC), ship, dodung, luong, khac, và các loại KHÔNG tính chi phí: nhanvien, bangluong, chamcong, cclog, cc_cfg, muon, fw, fw_cfg, swsale, kkreq, lkmuon, lmreq, upreq, ctreq, oddraft.
 
 ## Quy trình chính
@@ -50,6 +50,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 - **Kỹ thuật – Nâng cấp sản phẩm:** sản phẩm cũ + linh kiện → trừ kho ngay (mv `nangcap`) → Kho duyệt nhập sản phẩm mới (mv `nangcap_nhap`, tạo sản phẩm nếu chưa có); từ chối thì hoàn kho (`nangcap_huy`). Bản ghi ex kind `upreq`.
 - **Kho – Bổ sung seri (mục Tồn kho):** hàng tồn theo số lượng → ghi seri (gõ / quét / ảnh) → tạo bản ghi `st` + mv `gan_seri` âm cùng số lượng, tổng tồn không đổi.
 - **Kế toán – Nhập hàng NCC:** nhiều dòng (tối đa 10) có số lượng, đơn giá, VAT; mỗi dòng 1 bản ghi `nhap` chờ Kho duyệt nhập.
+- **Kho – Xuất tặng (công ty tặng):** khung 🎁 Xuất tặng ở mục Xuất kho (`#tgBox`): chọn hàng (lmAddRow "tg"), người nhận, lý do / dịp tặng → trừ kho ngay (mv kind `tang`, ref TGyymmdd-xxx), có trong Tổng hợp xuất kho (WH_TYPES `tang`) + danh sách "Đã xuất tặng gần đây" (`drawTang`).
 - **Kho – Sửa tên sản phẩm:** bút ✏️ cạnh tên sản phẩm trong Tồn kho (Kho / GĐ) → `renameProduct` → dùng `mergeName` đổi tên ở mọi nơi (pr, st, mv, od, tk, reg); trùng tên sản phẩm khác thì cảnh báo + gộp (cộng tồn). Nút 🗑️ cạnh bút: `deleteProduct` → tồn về 0 (mv kiemke) + pr.hidden (ẩn khỏi tồn kho / danh sách chọn khi tồn 0); còn seri trong kho thì không cho xóa.
 - **Kho – Excel tồn kho cuối ngày:** nút 📦 Excel tồn kho cuối ngày ở mục Tổng hợp xuất kho (theo ngày chọn) và ở mục Tồn kho → 3 trang: Tồn kho (tồn đầu / nhập / xuất / tồn cuối + TỔNG CỘNG), Seri còn trong kho, Xuất trong ngày; có định dạng logo + tên công ty + kẻ ô qua hàm `prettyXlsx` (ExcelJS), lỗi tải thư viện thì xuất file thường.
 - **Giám đốc – Báo cáo cuối ngày:** tồn kho + doanh thu ngày, tải Excel.
