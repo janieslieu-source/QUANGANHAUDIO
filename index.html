@@ -524,7 +524,11 @@
       <div class="panel"><h3>🗂️ Đã gửi – lưu trữ</h3>
         <div class="seg" id="vcSeg"><button data-g="tk">🛠️ Bảo hành & Sửa chữa</button><button data-g="od" class="yel">🛒 Đơn bán</button></div>
         <div style="margin-bottom:10px"><input id="vcQ" type="search" placeholder="Tìm seri, khách, chành xe, mã vận đơn…" autocomplete="off"></div>
-        <div class="list" id="vcDone"></div></div>
+        <div class="list" id="vcDone"></div>
+        <div style="margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px"><b>📊 Xuất Excel lịch sử vận chuyển</b> <span class="sub">(cả hàng BH/SC và đơn bán)</span>
+          <div class="two"><div style="min-width:0"><label>Từ ngày</label><input type="date" id="vcxFrom" style="width:100%;min-width:0;box-sizing:border-box"></div><div style="min-width:0"><label>Đến ngày</label><input type="date" id="vcxTo" style="width:100%;min-width:0;box-sizing:border-box"></div></div>
+          <div class="sub" id="vcxInfo" style="margin-top:6px"></div>
+          <div class="btns"><button type="button" class="btn pri" id="vcxFile">📊 Excel lịch sử vận chuyển</button></div></div></div>
       <div class="panel exbox" id="exVc"></div>
     </section>
 
@@ -822,7 +826,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.3";
+window.APP_BUILD = "2026-11-29.4";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3896,7 +3900,29 @@ window.APP_BUILD = "2026-11-29.3";
     const cs = new Set(); [...tickets, ...orders].forEach(t => t.ship && t.ship.method === "chanh" && t.ship.carrier && cs.add(t.ship.carrier));
     $("#carrierList").innerHTML = [...cs].map(c => `<option value="${esc(c)}">`).join("");
   }
-  function drawVcDone(){
+  // 📊 Excel lịch sử vận chuyển (phiếu BH/SC trả khách + đơn bán đã gửi)
+  const vcxRows = () => { const f = $("#vcxFrom").value, t = $("#vcxTo").value;
+    return [...tickets.filter(x => x.ship?.date), ...orders.filter(o => o.ship?.date && o.ship.method !== "congtrinh")].filter(x => (!f || x.ship.date >= f) && (!t || x.ship.date <= t))
+      .sort((a, b) => (a.ship.date || "").localeCompare(b.ship.date || "") || (a.ship.at || "").localeCompare(b.ship.at || "")); };
+  const vcxPayer = v => v === "khach" ? "Khách trả" : v === "cty" ? "Công ty trả" : v ? v : "";
+  const vcxInfo = () => { if (!$("#vcxInfo")) return; const L = vcxRows(); $("#vcxInfo").innerHTML = `Có <b>${L.length}</b> lần gửi${L.length ? ` (${L.filter(x => x.lines).length} đơn bán · ${L.filter(x => !x.lines).length} phiếu BH/SC)` : ""} trong khoảng đã chọn.`; };
+  if ($("#vcxFile")) {
+    { const d = new Date(); $("#vcxTo").value = iso(d); d.setDate(1); $("#vcxFrom").value = iso(d); }
+    ["vcxFrom", "vcxTo"].forEach(id => $("#" + id).addEventListener("change", vcxInfo));
+    $("#vcxFile").onclick = () => { const L = vcxRows(); if (!L.length) { toast("Không có lần gửi nào trong khoảng đã chọn"); return; }
+      const f = $("#vcxFrom").value, t = $("#vcxTo").value, fee = x => x.ship.fee || {};
+      const rows = L.map((x, i) => [i + 1, fmt(x.ship.date), x.lines ? "Đơn bán" : TYPE[x.type] || "BH/SC", x.code || "", x.customer || "", x.phone || "", x.address || "",
+        x.lines ? orderSummary(x) : x.product || "", x.lines ? (x.lines || []).flatMap(l => l.serials || []).join(", ") : x.serial || "",
+        (SHIP[x.ship.method] || OSHIP[x.ship.method] || x.ship.method || "").replace(/^🚨\s*/, ""), x.ship.carrier || "", x.ship.carrierPhone || "", x.ship.tracking || "",
+        fee(x).ship || "", vcxPayer(fee(x).shipPayer), fee(x).send || "", vcxPayer(fee(x).sendPayer), (fee(x).ship || 0) + (fee(x).send || 0) || "",
+        !x.lines && x.accessories ? x.accessories : "", x.ship.note || "", ((x.history || []).filter(h => h.stage === "cho_tt" || /gửi|trả ngày/i.test(h.note || "")).pop() || {}).by || ""]);
+      const tot = k => L.reduce((a, x) => a + (Number(fee(x)[k]) || 0), 0);
+      exportSheets(`Lich-su-van-chuyen_${f || "dau"}_${t || iso(new Date())}`, "Lịch sử vận chuyển", `${f ? fmt(f) : "từ đầu"} – ${t ? fmt(t) : "nay"}`, [
+        {name: "Vận chuyển", pre: [["Tổng số lần gửi", L.length], ["Đơn bán", L.filter(x => x.lines).length], ["Phiếu BH/SC trả khách", L.filter(x => !x.lines).length], ["Tổng phí ship (đ)", tot("ship")], ["Tổng phí gửi hàng (đ)", tot("send")]],
+          head: ["STT", "Ngày gửi", "Loại", "Mã đơn / phiếu", "Khách hàng", "SĐT", "Địa chỉ", "Hàng gửi", "Số seri", "Cách gửi", "Chành xe / nhà xe / tài xế", "SĐT nhà xe", "Mã vận đơn", "Phí ship (đ)", "Ai trả phí ship", "Phí gửi hàng (đ)", "Ai trả phí gửi", "Tổng phí (đ)", "Phụ kiện kèm", "Ghi chú", "Người gửi"],
+          rows, foot: ["TỔNG", "", "", "", "", "", "", "", "", "", "", "", "", tot("ship"), "", tot("send"), "", tot("ship") + tot("send"), "", "", ""]}]); };
+  }
+  function drawVcDone(){ vcxInfo();
     const q = norm($("#vcQ").value);
     $("#vcSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.g === vcGroup));
     let rows = vcGroup === "od" ? orders.filter(o => o.ship?.date) : tickets.filter(t => t.ship);
