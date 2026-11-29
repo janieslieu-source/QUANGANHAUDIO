@@ -822,7 +822,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.2";
+window.APP_BUILD = "2026-11-29.3";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2816,8 +2816,8 @@ window.APP_BUILD = "2026-11-29.2";
     return {kho, thao, ngoai};
   }
   const KTV_NAMES = ["Danh", "Khang", "Minh", "Thành"];
-  const SVC_LIST = ["Công sửa chữa", "🔑 Mua mã kích hoạt", "💿 Cài đặt phần mềm", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
-  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài đặt phần mềm|cài phần mềm/i.test(n || "") ? "sw" : "";
+  const SVC_LIST = ["Công sửa chữa", "🔑 Mua mã kích hoạt", "💿 Cài đặt lại phần mềm", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
+  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài (đặt )?(lại )?phần mềm/i.test(n || "") ? "sw" : "";
   const svcText = t => (t.services || []).map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ");   // kỹ thuật viên nhận sửa
   /* ---------- Kỹ thuật kiểm tra lỗi: tick lỗi khách báo đúng + chọn thêm lỗi phát hiện ---------- */
   const KT_FAULTS = ["Rè loa", "Mất tiếng", "Không lên nguồn", "Hú / rít", "Lỗi Bluetooth", "Lỗi micro", "Lỗi màn hình", "Chập chờn", "Lỗi sạc / pin", "Lỗi nút / núm", "Lỗi cổng kết nối", "Lỗi bo mạch", "Vỡ / móp vỏ", "Vào nước"];
@@ -3058,7 +3058,7 @@ window.APP_BUILD = "2026-11-29.2";
         <div class="svxw hide" style="grid-column:1/-1"><input class="svx" value="${esc(v.code || v.soft || "")}" autocomplete="off"></div></div>`);
       const el = $("#svcrows").lastElementChild, a = el.querySelector(".sva");
       const xSync = () => { const k = svcKind(el.querySelector(".svn").value), w = el.querySelector(".svxw"), x = el.querySelector(".svx"); w.classList.toggle("hide", !k);
-        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : "💿 Tên phần mềm cài cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
+        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : "💿 Tên phần mềm cài lại cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
       el.querySelector(".svn").addEventListener("input", xSync); el._xSync = xSync; xSync();
       a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : svcNum(a).toLocaleString("vi-VN"); svcDraw(); });
       el.querySelector(".svn").addEventListener("input", svcDraw);
@@ -3182,7 +3182,7 @@ window.APP_BUILD = "2026-11-29.2";
       else if (box || (l.actCodes || []).length) (l.actCodes || []).forEach(ac => L.push(Object.assign({}, base, {qty: 1, key: ac, note: "Mã kích hoạt box Android (không seri)"})));
       else L.push(Object.assign({}, base, {qty: l.qty || 1, key: "", note: "Kích hoạt sẵn khi mua đầu · chờ Kho xuất (chưa có seri)"})); }));
     tickets.forEach(t => (t.services || []).forEach((v, i) => { const k = svcKind(v.name); if (!k) return;
-      L.push({src: "tk", id: t.id, idx: i, customer: t.customer, phone: t.phone || "", name: `${k === "act" ? "Mã kích hoạt" : "Cài đặt phần mềm" + (v.soft ? " " + v.soft : "")} – ${t.product}`, qty: 1, term: "vv", key: v.code || "", sn: t.serial || "",
+      L.push({src: "tk", id: t.id, idx: i, customer: t.customer, phone: t.phone || "", name: `${k === "act" ? "Mã kích hoạt" : "Cài đặt lại phần mềm" + (v.soft ? " " + v.soft : "")} – ${t.product}`, qty: 1, term: "vv", key: v.code || "", sn: t.serial || "",
         start: (t.updatedAt || t.createdAt || "").slice(0, 10), until: "", price: v.amount || null, renewals: [], note: `Dịch vụ sửa chữa · phiếu ${t.code}${t.serial ? " · SN " + t.serial : ""}`, ref: t.code}); }));
     orders.forEach(o => (o.software || []).forEach((w, i) => L.push({src: "od", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: w.name, qty: w.qty || 1, term: w.term, key: w.key, start: w.start, until: w.until, price: null, renewals: w.renewals || [], note: "", ref: o.code})));
     return L.sort((a,b) => (a.term === "vv") - (b.term === "vv") || (a.until || "").localeCompare(b.until || "") || (b.start || "").localeCompare(a.start || ""));
@@ -6761,7 +6761,7 @@ window.APP_BUILD = "2026-11-29.2";
     const req = !edit && hasPayReq(t) ? t.payReq : null, debt0 = Number(t.pay?.amount) || 0;
     // Giám đốc đã báo khách trả: điền sẵn – trả đủ = Đã thanh toán; trả một phần = Công nợ với số còn lại
     const p = req ? Object.assign({}, t.pay, preset === "cong_no" ? {amount: Math.max(0, debt0 - Number(req.amount)), note: `Khách trả ${money(req.amount)} ngày ${fmt(req.date)} (${req.method})${req.note ? " – " + req.note : ""}`}
-      : {amount: Number(req.amount), paidDate: req.date, method: req.method, note: req.note || ""}) : t.pay?.gd === "tra" && t.pay.gdFix ? Object.assign({}, t.pay, t.pay.gdFix, {total: t.pay.gdFix.total, advance: t.pay.gdFix.advance}) : (t.pay || (t.loanTotal ? {amount: t.loanTotal, total: t.loanTotal, advance: 0} : t.ctTotal ? {amount: t.ctTotal, total: t.ctTotal, advance: 0} : t.tradeIn?.diff > 0 ? {amount: t.tradeIn.diff, total: t.tradeIn.diff, advance: 0} : {}));
+      : {amount: Number(req.amount), paidDate: req.date, method: req.method, note: req.note || ""}) : t.pay?.gd === "tra" && t.pay.gdFix ? Object.assign({}, t.pay, t.pay.gdFix, {total: t.pay.gdFix.total, advance: t.pay.gdFix.advance}) : (t.pay || (t.loanTotal ? {amount: t.loanTotal, total: t.loanTotal, advance: 0} : t.ctTotal ? {amount: t.ctTotal, total: t.ctTotal, advance: 0} : t.svcTotal ? {amount: t.svcTotal, total: t.svcTotal, advance: 0} : t.tradeIn?.diff > 0 ? {amount: t.tradeIn.diff, total: t.tradeIn.diff, advance: 0} : {}));
     payStatus = preset || p.status || null;
     const F4 = $("#actForm");
     F4.innerHTML = `<div class="grab"></div>
@@ -6777,7 +6777,10 @@ window.APP_BUILD = "2026-11-29.2";
         : `<div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)}</span></div>`}
       <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div>
       ${t.action ? `<div class="sub">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · " + esc(t.parts) : ""}</div>` : ""}
-      ${t.services?.length ? `<div class="sub">💼 Phí dịch vụ: ${esc(svcText(t))}${t.svcTotal ? ` · tổng <b>${money(t.svcTotal)}</b>` : ""}</div>` : ""}
+      ${t.services?.length ? `<div class="reason" style="margin-top:6px;background:rgba(8,145,178,.07);color:var(--ink);border:1.5px solid #0891b2"><b style="color:#0e7490">💼 Phí dịch vụ Kỹ thuật báo</b>
+        ${t.services.map(v => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:14px"><span>${esc(v.name)}${v.code ? ` <span class="sub">(mã ${esc(v.code)})</span>` : v.soft ? ` <span class="sub">(${esc(v.soft)})</span>` : ""}</span><b style="white-space:nowrap">${v.amount ? money(v.amount) : "—"}</b></div>`).join("")}
+        ${t.svcTotal ? `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:6px;border-top:1px dashed #0891b2"><b>Tổng tiền dịch vụ</b><b style="color:#0e7490;white-space:nowrap">${money(t.svcTotal)}</b></div>` : ""}
+        ${t.svcTotal && !t.pay ? `<div class="sub" style="margin-top:4px">Đã điền sẵn vào ô số tiền bên dưới – cộng thêm tiền linh kiện / phí khác nếu có.</div>` : ""}</div>` : ""}
       ${t.ship ? `<div class="sub">🚚 ${shipText(t)}${t.ship.date ? ` · ${isOd ? "gửi" : "trả"} ${fmt(t.ship.date)}` : ""}</div>` : ""}
       ${t.tradeIn ? `<div class="reason" style="margin-top:6px">♻️ <b>Thu cũ đổi mới:</b> ${t.tradeIn.newQty} × ${money(t.tradeIn.newPrice)} − thu cũ ${t.tradeIn.oldQty} ${esc(t.tradeIn.oldProduct)} × ${money(t.tradeIn.oldPrice)} = khách bù <b>${money(t.tradeIn.diff)}</b>${t.tradeIn.received ? " · ✅ đã nhận hàng cũ" : " · ⏳ chưa nhận hàng cũ"}</div>` : ""}
       <label>Tình trạng thanh toán *</label>
