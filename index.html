@@ -262,6 +262,11 @@
   .opt{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;color:var(--ink);font-weight:650;font-size:15px}
   .opt .ic{display:block;font-size:24px;margin-bottom:2px}
   .opt.sel{border-color:var(--brand);background:rgba(29,78,216,.1)}
+  .gdrepg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .gdrep{position:relative;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 8px;font-weight:650;font-size:14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .gdrep .ic{font-size:22px}
+  .gdrep.on{border-color:var(--brand);background:rgba(29,78,216,.1)}
+  .gdbadge{position:absolute;top:-8px;right:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#dc2626;color:#fff;font-size:13px;line-height:24px;text-align:center;box-shadow:0 2px 6px rgba(220,38,38,.4)}
   .jachoice{display:flex;flex-wrap:wrap;gap:8px}
   .jachoice .opt{flex:1 1 104px;padding:10px 6px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:78px}
   .jachoice .opt .ic{font-size:22px}
@@ -482,28 +487,40 @@
     <!-- ===== GIÁM ĐỐC ===== -->
     <section id="v-gd" class="hide">
       <div class="panel" style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="flex:1;min-width:180px">📥 Nhập sổ / lịch sử bảo hành từ file Excel</b><label class="btn pri" for="riFile" style="flex:0 0 auto;width:auto;padding:10px 16px;margin:0">📥 Chọn file Excel</label></div>
+      <div class="panel" id="gdRepBar" style="padding:10px 12px"><div class="gdrepg">
+        <button type="button" class="gdrep" data-rep="gdDebtBox"><span class="ic">📒</span>Báo cáo công nợ<b class="gdbadge hide" id="gdDebtBadge"></b></button>
+        <button type="button" class="gdrep" data-rep="gdDayBox"><span class="ic">💰</span>Báo cáo doanh thu</button>
+        <button type="button" class="gdrep" data-rep="gdStockBox"><span class="ic">📦</span>Báo cáo tồn kho</button>
+        <button type="button" class="gdrep" data-rep="gdOpenBox"><span class="ic">🛠️</span>Hàng SC / BH cần xử lý<b class="gdbadge hide" id="gdOpenBadge"></b></button>
+        <button type="button" class="gdrep" data-rep="gdWeekBox"><span class="ic">📅</span>Báo cáo tuần / tháng</button></div></div>
+      <div class="panel hide" id="gdOpenBox"><div class="row" style="align-items:center"><h3 style="margin:0">🛠️ Hàng sửa chữa / bảo hành cần xử lý</h3><b id="gdOpenSum" style="color:var(--bad)"></b></div>
+        <div class="chips" id="gdOpenChips" style="flex-wrap:wrap;margin:8px 0"></div><div class="list" id="gdOpenList"></div></div>
+      <div class="panel hide" id="gdStockBox"><div class="row" style="align-items:center"><h3 style="margin:0">📦 Báo cáo tồn kho</h3><b id="gdStockSum" style="color:var(--brand)"></b></div>
+        <input id="gdStockQ" type="search" placeholder="Tìm sản phẩm…" autocomplete="off" style="margin-top:8px">
+        <div id="gdStockBody" style="margin-top:8px"></div>
+        <div class="btns"><button class="btn pri" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button></div></div>
       <div class="panel hide" id="kkPanel"><h3>📦 Kho xin sửa số lượng tồn <span class="sub" id="kkCnt"></span></h3><div class="list" id="kkList"></div></div>
       <div class="panel"><h3>🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span></h3><div class="list" id="gdList"></div></div>
       <div class="panel" id="gdPayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Thanh toán / công nợ chờ Giám đốc duyệt <span class="sub" id="gdPayCnt"></span></h3><button class="btn sm pri hide" id="gdPayAll" type="button">✓ Duyệt tất cả</button></div>
         <div class="sub" style="margin:4px 0 8px">Kế toán ghi nhận xong → Giám đốc kiểm tra lại số tiền. Sai thì bấm “Yêu cầu xem lại” để Kế toán sửa.</div>
         <div class="list" id="gdPayList"></div></div>
-      <div class="panel" id="gdDebtBox"><div class="row" style="align-items:center"><h3 style="margin:0">📒 Công nợ còn sót</h3><b id="gdDebtSum" style="color:var(--bad)"></b></div>
+      <div class="panel hide" id="gdDebtBox"><div class="row" style="align-items:center"><h3 style="margin:0">📒 Công nợ còn sót</h3><b id="gdDebtSum" style="color:var(--bad)"></b></div>
         <div id="gdDebtBody" style="margin-top:10px"></div>
         <div class="btns"><button class="btn" id="gdDebtPdf" type="button">📊 Excel công nợ còn sót</button></div>
         <div class="row" style="align-items:center;margin-top:12px;gap:8px"><b style="font-size:14px">📊 Công nợ trong tuần</b><input type="date" id="gdWkDate" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div class="sub" style="margin-top:4px">Chọn 1 ngày bất kỳ trong tuần (Thứ 2 → Chủ nhật): nợ mới, đã thu, còn nợ cuối tuần theo từng khách.</div>
         <div class="btns"><button class="btn pri" id="gdWkFile" type="button">📊 Lưu file Excel công nợ tuần</button></div></div>
-      <div class="panel" id="gdWeekBox"><div class="row" style="align-items:center"><h3 style="margin:0" id="gwTitle">📊 Báo cáo tuần</h3><input type="date" id="gwDate" style="width:auto;padding:7px 9px;font-size:14px"></div>
+      <div class="panel hide" id="gdWeekBox"><div class="row" style="align-items:center"><h3 style="margin:0" id="gwTitle">📊 Báo cáo tuần</h3><input type="date" id="gwDate" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div class="seg" id="gwMode" style="margin:8px 0 4px"><button data-m="week">📅 Theo tuần</button><button data-m="month">🗓️ Theo tháng</button></div>
         <div class="sub" id="gwLabel" style="margin:4px 0 8px"></div>
         <div class="seg" id="gwSeg" style="flex-wrap:wrap"><button data-k="debt">📒 Công nợ</button><button data-k="sale">🛒 Bán hàng</button><button data-k="top">🏆 Hàng xuất nhiều</button><button data-k="cus">👥 Khách mua nhiều</button><button data-k="old">⏰ Khách nợ lâu</button><button data-k="exp">🧾 Chi phí</button></div>
         <div id="gwBody"></div>
         <div class="btns"><button class="btn pri" id="gwFile" type="button">📊 Excel báo cáo (đủ các mục)</button></div></div>
-      <div class="panel" id="gdDayBox"><div class="row" style="align-items:center"><h3 style="margin:0">📑 Báo cáo cuối ngày</h3></div>
+      <div class="panel hide" id="gdDayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Báo cáo doanh thu</h3></div>
         <div class="two" style="margin-top:6px"><div><label style="margin-top:0">Từ ngày</label><input type="date" id="gdDay"></div><div><label style="margin-top:0">Đến ngày</label><input type="date" id="gdDay2"></div></div>
         <div class="chips" id="gdDayQ" style="flex-wrap:wrap;margin-top:6px"><button type="button" class="chip" data-q="0">Hôm nay</button><button type="button" class="chip" data-q="1">Hôm qua</button><button type="button" class="chip" data-q="7">7 ngày</button><button type="button" class="chip" data-q="m">Tháng này</button></div>
         <div id="gdDayBody" style="margin-top:10px"></div>
-        <div class="btns"><button class="btn" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button><button class="btn pri" id="gdRevXls" type="button">💰 Tải Excel doanh thu ngày</button></div></div>
+        <div class="btns"><button class="btn pri" id="gdRevXls" type="button">💰 Tải Excel doanh thu</button></div></div>
       <div class="panel hide" id="gdLkBox"><h3>🔩 Kỹ thuật chờ linh kiện <span class="sub" id="gdLkCnt"></span></h3><div class="list" id="gdLkList"></div></div>
       <div class="panel" id="testBox"></div>
       <div class="panel" id="bkBox"><h3>💾 Sao lưu & khôi phục dữ liệu</h3>
@@ -842,7 +859,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.1";
+window.APP_BUILD = "2026-11-30.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2117,6 +2134,7 @@ window.APP_BUILD = "2026-11-30.1";
     const by = {}; D.forEach(x => { const k = x.customer || "?"; by[k] = by[k] || {n: 0, amt: 0, oldest: 0, items: []}; by[k].n++; by[k].amt += Number(x.pay?.amount) || 0; by[k].oldest = Math.max(by[k].oldest, debtAge(x)); by[k].items.push(x); });
     const rows = Object.entries(by).sort((a,b) => b[1].oldest - a[1].oldest || b[1].amt - a[1].amt);
     $("#gdDebtSum").textContent = D.length ? money(total) : "";
+    if ($("#gdDebtBadge")) { $("#gdDebtBadge").textContent = rows.length; $("#gdDebtBadge").classList.toggle("hide", !rows.length); }
     $("#gdDebtBox").classList.toggle("latebox", D.some(x => debtAge(x) >= DEBT_DAYS));
     $("#gdDebtBody").innerHTML = D.length ? `<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">
         <div class="stat c-bad"><b>${rows.length}</b><span>Khách còn nợ</span></div>
@@ -2410,8 +2428,27 @@ window.APP_BUILD = "2026-11-30.1";
     open("actBg");
   });
 
+  // 📊 thanh báo cáo Giám đốc: bấm nút mới hiện khung
+  let gdOpenF = "all";
+  function drawGdOpen(){ const box = $("#gdOpenList"); if (!box) return;
+    const all = tickets.filter(t => !CLOSED.includes(t.stage)).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    $("#gdOpenBadge").textContent = all.length; $("#gdOpenBadge").classList.toggle("hide", !all.length);
+    if ($("#gdOpenBox").classList.contains("hide")) return;
+    const cnt = {}; all.forEach(t => cnt[t.stage] = (cnt[t.stage] || 0) + 1);
+    $("#gdOpenSum").textContent = all.length ? `${all.length} phiếu` : "";
+    $("#gdOpenChips").innerHTML = [["all", "Tất cả", all.length], ...Object.keys(cnt).map(k => [k, STAGES[k]?.label || k, cnt[k]])].map(([k, l, n]) => `<button type="button" class="chip ${gdOpenF === k ? "sel" : ""}" data-of="${esc(k)}">${esc(l)} (${n})</button>`).join("");
+    $("#gdOpenChips").querySelectorAll("[data-of]").forEach(b => b.onclick = () => { gdOpenF = b.dataset.of; drawGdOpen(); });
+    const L = all.filter(t => gdOpenF === "all" || t.stage === gdOpenF);
+    box.innerHTML = L.length ? L.slice(0, 60).map(t => card(t)).join("") : `<div class="empty">Không có hàng sửa chữa / bảo hành cần xử lý.</div>`; bindAny(box); }
+  function drawGdStock(){ const box = $("#gdStockBody"); if (!box || $("#gdStockBox").classList.contains("hide")) return;
+    const d = iso(new Date()), q = norm($("#gdStockQ").value || ""), S = stockReport(d, d).filter(r => !q || norm(r.name).includes(q));
+    $("#gdStockSum").textContent = `${S.filter(r => r.ton > 0).length} mặt hàng · ${S.reduce((a, r) => a + Math.max(0, r.ton), 0).toLocaleString("vi-VN")} cái`;
+    box.innerHTML = S.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Nhập hôm nay</th><th>Xuất hôm nay</th><th>Tồn</th></tr>${S.slice(0, 200).map(r => `<tr><td>${esc(r.name)}</td><td>${r.nhap || ""}</td><td>${r.xuat || ""}</td><td><b style="color:${r.ton > 0 ? "var(--ok)" : "var(--bad)"}">${r.ton}</b></td></tr>`).join("")}</table>${S.length > 200 ? `<div class="sub">… còn ${S.length - 200} mặt hàng – gõ tên để tìm</div>` : ""}` : `<div class="empty">Không có sản phẩm.</div>`; }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-rep]"); if (!b) return; const box = $("#" + b.dataset.rep); if (!box) return;
+    const show = box.classList.contains("hide"); box.classList.toggle("hide", !show); b.classList.toggle("on", show);
+    if (show) { try { drawGdOpen(); drawGdStock(); drawGdDay(); drawGdDebt(); } catch(err){} box.scrollIntoView({behavior: "smooth", block: "start"}); } });
   function renderGD(){
-    drawKkReq();
+    drawKkReq(); try { drawGdOpen(); drawGdStock(); } catch(e){}
     drawGdLk(); drawGdWeek(); try { drawGdDay(); } catch(e){} drawBackup(); drawRiBatches(); drawTestBox();
     drawGdPay(); drawGdDebt(); if (!$("#gdWkDate").value) $("#gdWkDate").value = iso(new Date());
     const wait = tickets.filter(t => t.stage === "cho_gd").sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||""));
@@ -7223,7 +7260,15 @@ window.APP_BUILD = "2026-11-30.1";
       <div class="stat c-warn"><b style="font-size:15px">${money(R.debt)}</b><span>📒 Công nợ mới</span></div>
       <div class="stat c-bad"><b style="font-size:15px">${money(R.exVal)}</b><span>🧾 Chi phí trong ngày</span></div>
       <div class="stat"><b style="font-size:15px">${S.filter(r => r.ton > 0).length} mặt hàng · ${S.reduce((a, r) => a + Math.max(0, r.ton), 0).toLocaleString("vi-VN")} cái</b><span>📦 Tồn kho hiện tại (nhập ${S.reduce((a, r) => a + r.nhap, 0)} · xuất ${S.reduce((a, r) => a + r.xuat, 0)} trong ngày)</span></div></div>`;
+    // chi tiết: mặt hàng đã bán + bảo hành / sửa chữa
+    const it = new Map(); R.sold.forEach(o => { (o.lines || []).forEach(l => { const k = norm(l.product) + (l.gift ? "|g" : ""); const r = it.get(k) || {name: l.product, gift: !!l.gift, qty: 0, val: 0}; r.qty += Number(l.qty) || 0; r.val += l.gift ? 0 : (Number(l.price) || 0) * (Number(l.qty) || 0); it.set(k, r); });
+      (o.services || []).forEach(v => { const k = "sv|" + norm(v.name); const r = it.get(k) || {name: "💼 " + v.name.replace(/^[^\p{L}\d]+/u, ""), qty: 0, val: 0}; r.qty++; r.val += Number(v.amount) || 0; it.set(k, r); }); });
+    const IT = [...it.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, "vi"));
+    const TK = tickets.filter(t => (t.pay && dayOf(t.pay.at) >= d && dayOf(t.pay.at) <= gdDayTo()) || (dayOf(t.createdAt) >= d && dayOf(t.createdAt) <= gdDayTo()));
+    box.insertAdjacentHTML("beforeend", `<h4 style="margin:14px 0 6px;font-size:15px">🛒 Mặt hàng đã bán (${IT.reduce((a, r) => a + r.qty, 0)})</h4>${IT.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>SL</th><th>Thành tiền</th></tr>${IT.map(r => `<tr><td>${r.gift ? "🎁 " : ""}${esc(r.name)}${r.gift ? ' <span class="sub">(tặng)</span>' : ""}</td><td><b>${r.qty}</b></td><td>${r.val ? money(r.val) : '<span class="sub">—</span>'}</td></tr>`).join("")}</table>` : `<div class="empty">Không có hàng bán trong khoảng này.</div>`}
+      <h4 style="margin:14px 0 6px;font-size:15px">🔧 Bảo hành / sửa chữa (${TK.length})</h4>${TK.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Phiếu</th><th>Tình trạng</th><th>Số tiền</th></tr>${TK.map(t => `<tr><td><b>${esc(TYPE[t.type] || "")}</b> ${esc(t.product)}<div class="sub">${esc(t.code)} · ${esc(t.customer || "")}</div></td><td style="font-size:12px">${esc(STAGES[t.stage]?.label || t.stage)}</td><td>${t.pay ? money(t.pay.total ?? t.pay.amount) : t.svcTotal ? money(t.svcTotal) : '<span class="sub">—</span>'}</td></tr>`).join("")}</table>` : `<div class="empty">Không có phiếu bảo hành / sửa chữa trong khoảng này.</div>`}`);
   }
+  if ($("#gdStockQ")) $("#gdStockQ").addEventListener("input", drawGdStock);
   if ($("#gdDay")) {
     $("#gdDay").addEventListener("change", drawGdDay); $("#gdDay2").addEventListener("change", drawGdDay);
     $("#gdDayQ").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const t = new Date(), q = b.dataset.q;
