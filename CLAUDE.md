@@ -54,7 +54,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 - **Kho – Excel tồn kho cuối ngày:** nút 📦 Excel tồn kho cuối ngày ở mục Tổng hợp xuất kho (theo ngày chọn) và ở mục Tồn kho → 3 trang: Tồn kho (tồn đầu / nhập / xuất / tồn cuối + TỔNG CỘNG), Seri còn trong kho, Xuất trong ngày; có định dạng logo + tên công ty + kẻ ô qua hàm `prettyXlsx` (ExcelJS), lỗi tải thư viện thì xuất file thường.
 - **Giám đốc – Báo cáo cuối ngày:** tồn kho + doanh thu ngày, tải Excel.
 - **Số seri chỉ ở Kho / Bán hàng / Bảo hành** (nhập kho, xuất kho, bán, bảo hành) – KHÔNG hiện trong Chi phí / Nhập hàng NCC của Kế toán. Tồn kho: mỗi dòng tick Có seri / Không seri, sản phẩm có seri hiện "Seri x/tồn" và nút Bổ sung seri khi thiếu.
-- **Quy định seri (SN_RULE):** 525 + 5 số (hàng công ty) HOẶC seri hãng Tomko bắt đầu 900 / 1845 (6–20 ký tự). Đọc ảnh / mã vạch cũng nhận seri Tomko.
+- **Quy định seri (SN_RULE):** 525 + 5 số (hàng công ty) HOẶC seri hãng Tomko bắt đầu 900 / 1845 (4–25 ký tự, có thể có chữ và dấu gạch; "900" đơn lẻ vẫn báo sai). Đọc ảnh / mã vạch cũng nhận seri Tomko.
 - **Thông báo:** tất cả gom vào nút chuông đỏ góc dưới phải, bấm mới hiện; ẩn khi đang gõ.
 - **Tự cập nhật:** app kiểm tra `APP_BUILD` trên máy chủ mỗi phút / khi mở lại → có bản mới thì tự tải lại.
 
