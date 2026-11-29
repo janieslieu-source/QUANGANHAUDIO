@@ -503,8 +503,8 @@
         <div id="gdStockBody" style="margin-top:8px"></div>
         <div class="btns"><button class="btn pri" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button></div></div>
       <div class="panel hide" id="kkPanel"><h3>📦 Kho xin sửa số lượng tồn <span class="sub" id="kkCnt"></span></h3><div class="list" id="kkList"></div></div>
-      <div class="panel"><h3 style="display:flex;align-items:center;gap:10px"><span style="flex:1">🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span></span><span id="gdLateSlot"></span></h3>
-        <div class="panel latebox hide" id="gdLateBox" style="margin:0 0 10px"></div><div class="list" id="gdList"></div></div>
+      <div class="panel"><h3 style="display:flex;align-items:center;gap:10px"><span id="gdListTg" style="flex:1;cursor:pointer">🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span> <span class="sub" id="gdListArr" style="font-weight:600;color:var(--brand)">▼ Xem</span></span><span id="gdLateSlot"></span></h3>
+        <div class="panel latebox hide" id="gdLateBox" style="margin:0 0 10px"></div><div class="list hide" id="gdList"></div></div>
       <div class="panel hide" id="gdPayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Thanh toán / công nợ chờ Giám đốc duyệt <span class="sub" id="gdPayCnt"></span></h3><button class="btn sm pri hide" id="gdPayAll" type="button">✓ Duyệt tất cả</button></div>
         <div class="sub" style="margin:4px 0 8px">Kế toán ghi nhận xong → Giám đốc kiểm tra lại số tiền. Sai thì bấm “Yêu cầu xem lại” để Kế toán sửa.</div>
         <div class="list" id="gdPayList"></div></div>
@@ -863,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.8";
+window.APP_BUILD = "2026-11-30.9";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1004,7 +1004,9 @@ window.APP_BUILD = "2026-11-30.8";
   let reg = [], tickets = [], orders = [], stock = [], products = [], moves = [], photosLocal = [], expenses = [], colEx = null, regImp = [], colRi = null, mode = "local", colReg = null, colTk = null, colDev = null, colOd = null, colSt = null, colPr = null, colMv = null, colPh = null;
   let prevOStage = null;
   let prevStage = null;        // Map id -> stage, để phát hiện chuyển giai đoạn
-  let gdLateOpen = false;   // khung cảnh báo hàng tồn lâu (GĐ): mặc định thu gọn
+  let gdLateOpen = false;
+  document.addEventListener("click", e => { if (!e.target.closest("#gdListTg")) return; const L = $("#gdList"), show = L.classList.contains("hide");
+    L.classList.toggle("hide", !show); $("#gdListArr").textContent = show ? "▲ Ẩn" : "▼ Xem"; });   // khung cảnh báo hàng tồn lâu (GĐ): mặc định thu gọn
   let gdMonth = null;   // tháng đang xem ở báo cáo (YYYY-MM)
   let bhMode = "sua";   // hàng còn bảo hành: "sua" = gửi kỹ thuật, "doimoi" = đổi máy mới tại quầy
   let recvType = null, ktFilter = "cho", pendingTab = null, actCtx = null, detailId = null, ccView = false;
