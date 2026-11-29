@@ -24,7 +24,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 ## Dữ liệu Firestore (collection)
 `tk` phiếu bảo hành/sửa chữa · `od` đơn hàng · `st` hàng có seri trong kho · `mv` biến động tồn kho (nhập/xuất) · `ex` chi phí + nhiều loại bản ghi khác (theo `kind`) · `reg` sổ bảo hành theo seri · `ri` nhập sổ bảo hành từ file · `ph` ảnh.
 - `mv.kind`: nhap, xuat, kiemke, linhkien (KT thay cho khách), lk_test (KT mượn test), lk_test_tra (trả lại), doimoi, lammoi, muon…
-- `ex.kind`: nhap (nhập hàng NCC – cũng là nợ NCC), tranoncc (trả nợ NCC), ship, dodung, luong, khac, và các loại KHÔNG tính chi phí: nhanvien, bangluong, chamcong, cclog, cc_cfg, muon, fw, fw_cfg, swsale, kkreq, lkmuon, lmreq, upreq, ctreq.
+- `ex.kind`: nhap (nhập hàng NCC – cũng là nợ NCC), tranoncc (trả nợ NCC), ship, dodung, luong, khac, và các loại KHÔNG tính chi phí: nhanvien, bangluong, chamcong, cclog, cc_cfg, muon, fw, fw_cfg, swsale, kkreq, lkmuon, lmreq, upreq, ctreq, oddraft.
 
 ## Quy trình chính
 - **Phiếu sửa chữa / bảo hành:** Bảo hành nhận → Giám đốc duyệt (nếu "liên hệ khách sau" thì GĐ điền lỗi) → Kho nhận hàng → Kỹ thuật kiểm tra lỗi, xử lý → Vận chuyển gửi trả → Kế toán thu tiền / công nợ.
@@ -33,6 +33,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 - **Đơn hàng (Bán hàng):** Bán hàng tạo đơn → Kho xuất (seri) → Vận chuyển gửi → Kế toán.
   - Có thu cũ đổi mới (nhắc sau 5 ngày nếu khách chưa gửi hàng cũ), phần mềm, hàng tặng.
   - Dòng **🚚 Giao thẳng từ nhà cung cấp**: không qua kho; có ô giá nhập (không bắt buộc) → tự ghi nợ NCC; chưa có giá thì mục Chi phí nhắc, 17h chuông nhắc Kế toán/GĐ. Đơn toàn hàng giao thẳng → chuyển thẳng Kế toán.
+- **Bán hàng – Đơn nháp:** nút 💾 Lưu nháp cạnh Xác nhận đơn → ex kind `oddraft` (khách, SĐT, địa chỉ, hàng bán, hàng tặng, dịch vụ, cách gửi, ghi chú; KHÔNG lưu thu cũ đổi mới / phần mềm) → mục "Đơn nháp đã lưu" có ✏️ Làm tiếp / 🗑️ Xóa nháp; Xác nhận đơn xong tự xóa nháp.
 - **Bán hàng – Dịch vụ:** mục 💼 Dịch vụ trong đơn (💾 Chép ổ cứng – ô nội dung chép; 🔑 Mua mã kích hoạt – bắt buộc ô mã) + số tiền → `od.services`, `od.svcTotal`; không trừ kho. Đơn CHỈ có dịch vụ → chuyển thẳng Kế toán (cho_tt, không cần cách gửi). Kế toán điền sẵn số tiền; mã kích hoạt hiện tab 💿 Phần mềm (src `ods`).
 - **Box Android – mã kích hoạt:** Kho xuất kho dòng box Android (isBox) có ô mã kích hoạt theo thứ tự seri → ghi reg.actCode + line.actCodes → tự hiện ở tab 💿 Phần mềm (pmLicenses) và tra cứu bảo hành.
 - **Vận chuyển gửi chành xe:** phí ship (bắt buộc) + phí gửi hàng (không bắt buộc), mỗi phí chọn Công ty trả / Khách trả; tổng ghi vào Chi phí – Ship hàng.

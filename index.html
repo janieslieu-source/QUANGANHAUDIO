@@ -584,7 +584,9 @@
         <div id="oGap" class="hide reason" style="background:var(--badbg);color:var(--bad);margin-top:10px">🚨 Đơn GẤP: Kho và Vận chuyển sẽ bị báo động đỏ liên tục cho đến khi đơn được gửi đi.</div>
         <label>Ghi chú</label><textarea name="onote"></textarea>
 <input type="hidden" name="otest" value="">
-        <div class="btns"><button type="submit" class="btn pri" id="saleOk">✅ Xác nhận đơn</button></div>
+        <div class="sub" id="odDraftInfo" style="margin-top:8px"></div>
+        <div class="btns"><button type="button" class="btn" id="odSave">💾 Lưu nháp</button><button type="submit" class="btn pri" id="saleOk">✅ Xác nhận đơn</button></div>
+        <div id="odDrafts" style="margin-top:8px"></div>
       </form>
       <div class="panel hide" id="tiPanel"><h3>♻️ Thu cũ đổi mới – chờ khách gửi hàng cũ <span class="sub" id="tiCnt"></span></h3><div class="list" id="tiList"></div></div>
       <div class="panel"><h3>📋 Đơn hàng gần đây</h3>
@@ -831,7 +833,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.5";
+window.APP_BUILD = "2026-11-29.6";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1519,7 +1521,7 @@ window.APP_BUILD = "2026-11-29.5";
   function renderAll(){
     dropIdx();
     if (bulk) return;
-    updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); pmReminder(); lkTestReminder(); vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
+    updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); try { drawOdDrafts(); } catch(e){} pmReminder(); lkTestReminder(); vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
     clearTimeout(renderAll._m); renderAll._m = setTimeout(autoMerge, 1200);
     const n = {bh: 0,
                gd: tickets.filter(t => t.stage==="cho_gd").length + gdPayWait().length + expenses.filter(x => x.kind === "kkreq" && x.status === "cho").length,
@@ -1656,7 +1658,7 @@ window.APP_BUILD = "2026-11-29.5";
     }
     const phIds = new Set([...(x.photos || []), ...(x.lines || []).flatMap(l => l.photos || []), ...(x.pay?.photos || []), ...(x.ship?.photos || [])].filter(Boolean));
     P.ph = [...phIds];
-    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq"].includes(e.kind));
+    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft"].includes(e.kind));
     return P;
   }
   function openPurge(kind, id){
@@ -4315,6 +4317,36 @@ window.APP_BUILD = "2026-11-29.5";
     n.addEventListener("input", () => { xs(); osvcDraw(); }); xs();
     el.querySelector(".osrm").onclick = () => { el.remove(); osvcDraw(); }; }
   if ($("#addOsvc")) { $("#addOsvc").onclick = () => { addOsvc(); osvcDraw(); $("#osvcRows").lastElementChild.querySelector(".osn").focus(); }; osvcDraw(); }
+  // ---- 💾 Đơn nháp: lưu lại đơn đang soạn, vào lại bấm Làm tiếp ----
+  let odDraft = null;
+  const odDrafts = () => expenses.filter(x => x.kind === "oddraft").sort((a, b) => (b.savedAt || "").localeCompare(a.savedAt || ""));
+  const odReadForm = () => { const rd = (box, gift) => [...$(box).children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1)},
+      gift ? {gift: true} : {months: Number(el.querySelector(".lm").value)}, !gift && el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {})).filter(l => l.product);
+    return {customer: SF.customer.value.trim(), phone: SF.phone.value.trim(), address: SF.address.value.trim(), saleDate: SF.saleDate.value, ocode: SF.ocode.value, test: !!SF.otest.value, note: SF.onote.value.trim(),
+      shipMethod: saleShip || "", carrier: SF.carrier.value.trim(), post: SF.post.value.trim(), lines: rd("#olines"), gifts: rd("#glines", true), services: osvcRead()}; };
+  const odDraftInfo = () => { $("#odDraftInfo").innerHTML = odDraft ? `📝 Đang làm tiếp đơn nháp <b>${esc(odDraft.customer || "chưa có tên khách")}</b> – lưu lúc ${fmtTime(odDraft.savedAt)} · <a href="#" id="odNew">bắt đầu đơn mới</a>` : "";
+    const a = $("#odNew"); if (a) a.onclick = e => { e.preventDefault(); odDraft = null; resetSale(); odDraftInfo(); }; };
+  function drawOdDrafts(){ const box = $("#odDrafts"); if (!box) return; const L = odDrafts();
+    box.innerHTML = L.length ? `<div class="sub" style="font-weight:600;margin:4px 0">📝 Đơn nháp đã lưu (${L.length}) – bấm Làm tiếp để hoàn thành</div>` + L.map(x => `<div class="item" style="cursor:default;border:2px dashed var(--line)"><div class="row"><div class="pname">📝 ${esc(x.customer || "Chưa có tên khách")}${x.phone ? ` <span class="sub">· ${esc(x.phone)}</span>` : ""}</div><b style="color:var(--muted);font-size:13px;white-space:nowrap">nháp</b></div>
+      <div class="sub">Lưu lúc ${fmtTime(x.savedAt)} · ${esc(x.by || "")}</div>
+      <div style="margin-top:4px;font-size:14px">${[...(x.lines || []).map(l => `• <b>${esc(l.product)}</b> × ${l.qty}`), ...(x.gifts || []).map(l => `• 🎁 ${esc(l.product)} × ${l.qty}`), ...(x.services || []).map(v => `• 💼 ${esc(v.name)}${v.amount ? " – " + money(v.amount) : ""}`)].join("<br>") || '<span class="sub">Chưa có hàng</span>'}</div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-oddedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-odddel="${esc(x.id)}">🗑️ Xóa nháp</button></div></div>`).join("") : ""; }
+  $("#odSave").onclick = async () => { const d = odReadForm();
+    if (!d.customer && !d.lines.length && !d.gifts.length && !d.services.length) { toast("Chưa có gì để lưu – nhập tên khách hoặc chọn hàng"); return; }
+    const now = new Date().toISOString(), b = $("#odSave"); b.disabled = true;
+    try { const x = Object.assign({id: odDraft ? odDraft.id : "odd_" + uid(), kind: "oddraft", at: odDraft?.at || now, date: iso(new Date()), amount: 0}, d, {savedAt: now, by: actor()});
+      await put("ex", x); odDraft = x; odDraftInfo(); drawOdDrafts(); toast(`💾 Đã lưu đơn nháp${d.customer ? ": " + d.customer : ""} – vào lại bấm Làm tiếp`); } catch(e){} finally { b.disabled = false; } };
+  document.addEventListener("click", async e => { const el = e.target.closest("[data-oddedit],[data-odddel]"); if (!el) return; e.preventDefault(); e.stopPropagation();
+    const x = odDrafts().find(r => r.id === (el.dataset.oddedit || el.dataset.odddel)); if (!x) return;
+    if (el.dataset.odddel) { if (!confirm(`Xóa đơn nháp "${x.customer || "chưa có tên khách"}"?`)) return; try { await delDoc("ex", x.id); if (odDraft?.id === x.id) { odDraft = null; odDraftInfo(); } toast("Đã xóa đơn nháp"); drawOdDrafts(); } catch(err){} return; }
+    resetSale(); $("#olines").innerHTML = "";
+    (x.lines || []).forEach(l => addLine(l)); if (!(x.lines || []).length) addLine();
+    (x.gifts || []).forEach(l => addLine(l, true)); (x.services || []).forEach(v => addOsvc(v)); osvcDraw();
+    SF.customer.value = x.customer || ""; SF.phone.value = x.phone || ""; SF.address.value = x.address || ""; if (x.saleDate) SF.saleDate.value = x.saleDate; if (x.ocode) SF.ocode.value = x.ocode;
+    SF.onote.value = x.note || ""; SF.carrier.value = x.carrier || ""; SF.post.value = x.post || ""; setOKind(x.test ? "1" : ""); saleShip = x.shipMethod || null; syncSale();
+    try { refreshAllLineStock(); } catch(err){}
+    odDraft = x; odDraftInfo(); SF.scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở đơn nháp – bổ sung rồi Xác nhận đơn hoặc Lưu nháp tiếp"); }, true);
+  const odDraftDone = async () => { if (!odDraft) return; const id = odDraft.id; odDraft = null; odDraftInfo(); try { await delDoc("ex", id); } catch(e){} drawOdDrafts(); };
   SF.onsubmit = async e => {
     e.preventDefault();
     const sold = [...$("#olines").children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: Number(el.querySelector(".lm").value)},
@@ -4355,12 +4387,12 @@ window.APP_BUILD = "2026-11-29.5";
     const allDirect = lines.every(l => l.direct);   // cả đơn giao thẳng từ NCC → không qua Kho / Vận chuyển, chuyển Kế toán
     if (svcOnly) { o.stage = "cho_tt"; o.ship = {method: "", carrier: ""}; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `💼 Đơn dịch vụ: ${svcText(o)} – không qua kho`}];
       try { await put("od", o); } catch(err){ return; }
-      lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn dịch vụ ${o.code} – ${o.customer}`, svcText(o), o.id); resetSale(); toast("Đã lưu đơn dịch vụ – chuyển Kế toán"); return; }
+      await odDraftDone(); lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn dịch vụ ${o.code} – ${o.customer}`, svcText(o), o.id); resetSale(); toast("Đã lưu đơn dịch vụ – chuyển Kế toán"); return; }
     if (allDirect) { o.stage = "cho_tt"; o.directAt = now; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `${orderSummary({lines})} · 🚚 Giao thẳng từ NCC ${[...new Set(lines.map(l => l.direct.ncc))].join(", ")} – không qua kho`}]; }
     try { await put("od", o); } catch(err){ return; }
     for (const l of lines.filter(l => l.direct?.cost)) await dirPayable(o, l);
-    if (allDirect) { lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn ${o.code} – ${o.customer} (giao thẳng từ NCC)`, orderSummary(o), o.id); resetSale(); toast("Đã lưu đơn giao thẳng từ NCC – chuyển Kế toán"); return; }
-    lastOrderId = o.id;
+    if (allDirect) { await odDraftDone(); lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn ${o.code} – ${o.customer} (giao thẳng từ NCC)`, orderSummary(o), o.id); resetSale(); toast("Đã lưu đơn giao thẳng từ NCC – chuyển Kế toán"); return; }
+    await odDraftDone(); lastOrderId = o.id;
     pushTo("wh", `${o.ship.method === "grabgap" ? "🚨 GẤP – GRAB GẤP! " : "🔔 "}Kho: đơn ${o.code} – ${o.customer}`, orderSummary(o), o.id);
     resetSale(); toast("Đã xác nhận đơn – chuyển Kho");
     goTo("wh", `Đơn mới ${o.code} (${o.customer}): ${orderSummary(o)}. Kho nhập mật mã để xuất kho.`);
@@ -6074,7 +6106,7 @@ window.APP_BUILD = "2026-11-29.5";
     if (mode === "week") { const s = new Date(d); s.setDate(d.getDate() - (d.getDay() + 6) % 7); const e = new Date(s); e.setDate(s.getDate() + 7); const l = new Date(e); l.setDate(e.getDate() - 1); return {s, e, label: `Tuần ${fmt(iso(s))} – ${fmt(iso(l))}`}; }
     const s = new Date(d.getFullYear(), d.getMonth(), 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 1); return {s, e, label: `Tháng ${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`};
   }
-  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
+  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
   function exSum(L){
     const cat = {}; let cty = 0, nCty = 0, kh = 0, nKh = 0, goods = 0, goodsDebt = 0, shipCharge = 0;
     L.forEach(x => { const c = exCash(x), k = exKind(x);
@@ -6984,7 +7016,7 @@ window.APP_BUILD = "2026-11-29.5";
   const miniTable = (head, rows, numFrom = 1) => rows.length ? `<table class="ptable"><tr>${head.map((h, j) => `<th style="${j ? "" : "text-align:left;width:auto"}">${esc(h)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((v, j) => `<td>${j === 0 ? v : `<b>${typeof v === "number" ? v.toLocaleString("vi-VN") : esc(v)}</b>`}</td>`).join("")}</tr>`).join("")}</table>` : `<div class="empty">Không có dữ liệu trong kỳ.</div>`;
 
   /* ================= 📑 BÁO CÁO CUỐI NGÀY (Giám đốc): tồn kho + doanh thu, tải Excel ================= */
-  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq"];
+  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft"];
   const gdDayVal = () => $("#gdDay")?.value || iso(new Date());
   const gdDayTo = () => { const a = gdDayVal(), b = $("#gdDay2")?.value || a; return b < a ? a : b; };
   const gdLbl = () => { const a = gdDayVal(), b = gdDayTo(); return a === b ? `Ngày ${fmt(a)}` : `Từ ${fmt(a)} đến ${fmt(b)}`; };
