@@ -822,7 +822,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.1";
+window.APP_BUILD = "2026-11-29.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1569,7 +1569,7 @@ window.APP_BUILD = "2026-11-29.1";
         ${t.exchange ? `<dt>Seri cũ</dt><dd>${esc(t.exchange.oldSerial)}</dd><dt>Seri mới đổi</dt><dd><b>${esc(t.exchange.newSerial)}</b>${t.exchange.newProduct && t.exchange.newProduct !== t.product ? ` – ${esc(t.exchange.newProduct)}` : ""}</dd><dt>BH tiếp đến</dt><dd><b>${fmt(t.exchange.until)}</b> ${t.exchange.mode === "new" ? `(BH mới ${t.exchange.months} tháng)` : "(tiếp tục hạn cũ)"}</dd>` : ""}
         ${t.partsUsed?.length ? `<dt>Linh kiện thay</dt><dd>${t.partsUsed.map(u => `${esc(u.name)} × ${u.qty} – ${u.src === "thao" ? `🔩 tháo từ ${esc(u.donor)} (SN ${esc(u.donorSerial)})` : u.src === "ngoai" ? "🧩 linh kiện ngoài" : "📦 lấy từ kho"}`).join("<br>")}</dd>` : t.parts ? `<dt>Linh kiện thay</dt><dd>${esc(t.parts)}</dd>` : ""}
         ${t.vendor ? `<dt>${t.vendor.kind === "hang" ? "Gửi hãng" : "Gửi SC ngoài"}</dt><dd>${vdLine(t, true)}</dd>` : ""}
-        ${t.services?.length ? `<dt>Phí dịch vụ</dt><dd>${t.services.map(v => `💼 ${esc(v.name)}${v.amount ? ` – <b>${money(v.amount)}</b>` : ""}`).join("<br>")}${t.svcTotal && t.services.length > 1 ? `<br>Tổng: <b>${money(t.svcTotal)}</b>` : ""} <span class="sub">(không trừ kho)</span></dd>` : ""}
+        ${t.services?.length ? `<dt>Phí dịch vụ</dt><dd>${t.services.map(v => `💼 ${esc(v.name)}${v.code ? ` – 🔑 <b>${esc(v.code)}</b> ${copyBtn(v.code)}` : v.soft ? ` – 💿 ${esc(v.soft)}` : ""}${v.amount ? ` – <b>${money(v.amount)}</b>` : ""}`).join("<br>")}${t.svcTotal && t.services.length > 1 ? `<br>Tổng: <b>${money(t.svcTotal)}</b>` : ""} <span class="sub">(không trừ kho)</span></dd>` : ""}
         ${t.tech ? `<dt>KTV</dt><dd>${esc(t.tech)}</dd>` : ""}
         ${t.techNote ? `<dt>Ghi chú KT</dt><dd>${esc(t.techNote)}</dd>` : ""}
         ${t.pay && !hidePrice() ? `<dt>Thanh toán</dt><dd><b>${PAY[t.pay.status]}</b> – ${money(t.pay.amount)}${t.pay.paidDate ? ` (ngày ${fmt(t.pay.paidDate)})` : ""}${t.pay.method ? " · " + esc(t.pay.method) : ""}</dd>${t.pay.note ? `<dt>Ghi chú KT</dt><dd>${esc(t.pay.note)}</dd>` : ""}` : ""}
@@ -2816,8 +2816,9 @@ window.APP_BUILD = "2026-11-29.1";
     return {kho, thao, ngoai};
   }
   const KTV_NAMES = ["Danh", "Khang", "Minh", "Thành"];
-  const SVC_LIST = ["Công sửa chữa", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
-  const svcText = t => (t.services || []).map(v => v.name + (v.amount ? " " + money(v.amount) : "")).join(", ");   // kỹ thuật viên nhận sửa
+  const SVC_LIST = ["Công sửa chữa", "🔑 Mua mã kích hoạt", "💿 Cài đặt phần mềm", "Cập nhật phần mềm", "Vệ sinh máy", "Kiểm tra / test máy", "Cài đặt / cân chỉnh"];   // phí dịch vụ: không trừ kho
+  const svcKind = n => /mã kích hoạt/i.test(n || "") ? "act" : /cài đặt phần mềm|cài phần mềm/i.test(n || "") ? "sw" : "";
+  const svcText = t => (t.services || []).map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ");   // kỹ thuật viên nhận sửa
   /* ---------- Kỹ thuật kiểm tra lỗi: tick lỗi khách báo đúng + chọn thêm lỗi phát hiện ---------- */
   const KT_FAULTS = ["Rè loa", "Mất tiếng", "Không lên nguồn", "Hú / rít", "Lỗi Bluetooth", "Lỗi micro", "Lỗi màn hình", "Chập chờn", "Lỗi sạc / pin", "Lỗi nút / núm", "Lỗi cổng kết nối", "Lỗi bo mạch", "Vỡ / móp vỏ", "Vào nước"];
   const issueItems = t => { const a = String(t.issue || "").split(/[\n,;]+|\s\+\s/).map(x => x.trim()).filter(Boolean); return a.length ? a : []; };
@@ -3038,13 +3039,14 @@ window.APP_BUILD = "2026-11-29.1";
     $("#addPart").onclick = () => { addPart(); $("#prows").lastElementChild.querySelector(".pn").focus(); };
     // ---- phí dịch vụ: không trừ kho ----
     const svcNum = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
-    const svcRead = () => [...$("#svcrows").children].map(el => ({name: el.querySelector(".svn").value.trim(), amount: svcNum(el.querySelector(".sva"))})).filter(x => x.name);
+    const svcRead = () => [...$("#svcrows").children].map(el => { const name = el.querySelector(".svn").value.trim(), k = svcKind(name), x = el.querySelector(".svx").value.trim();
+      return Object.assign({name, amount: svcNum(el.querySelector(".sva"))}, k && x ? (k === "act" ? {code: x} : {soft: x}) : {}); }).filter(x => x.name);
     const svcDraw = () => { const cur = svcRead(), used = new Map();
       tickets.forEach(x => (x.services || []).forEach(v => { const k = norm(v.name); const o = used.get(k) || [v.name, 0]; o[1]++; used.set(k, o); }));
       const sug = [...new Map([...SVC_LIST.map(a => [norm(a), a]), ...[...used.values()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([a]) => [norm(a), a])]).values()];
       F2.querySelector(".svcchips").innerHTML = sug.map(a => { const on = cur.some(x => norm(x.name) === norm(a)); return `<button type="button" class="chip ${on ? "sel" : ""}" data-svc="${esc(a)}">${on ? "✔ " : ""}${esc(a)}</button>`; }).join("");
       F2.querySelectorAll("[data-svc]").forEach(b => b.onclick = () => { const a = b.dataset.svc, row = [...$("#svcrows").children].find(el => norm(el.querySelector(".svn").value) === norm(a));
-        if (row) row.remove(); else { const blank = [...$("#svcrows").children].find(el => !el.querySelector(".svn").value.trim()); if (blank) blank.querySelector(".svn").value = a; else addSvc({name: a}); const r = [...$("#svcrows").children].find(el => norm(el.querySelector(".svn").value) === norm(a)); r && r.querySelector(".sva").focus(); }
+        if (row) row.remove(); else { const blank = [...$("#svcrows").children].find(el => !el.querySelector(".svn").value.trim()); if (blank) { blank.querySelector(".svn").value = a; blank._xSync(); } else addSvc({name: a}); const r = [...$("#svcrows").children].find(el => norm(el.querySelector(".svn").value) === norm(a)); r && (svcKind(a) ? r.querySelector(".svx") : r.querySelector(".sva")).focus(); }
         svcDraw(); });
       const tot = cur.reduce((a, x) => a + x.amount, 0);
       $("#svcSum").innerHTML = cur.length ? `${cur.length} dịch vụ${tot ? ` · tổng <b style="color:#0e7490">${money(tot)}</b>` : ""} – <b>không trừ kho</b>` : ""; };
@@ -3052,8 +3054,12 @@ window.APP_BUILD = "2026-11-29.1";
       $("#svcrows").insertAdjacentHTML("beforeend", `<div class="svrow" style="display:grid;grid-template-columns:1fr 120px 36px;gap:6px;margin-top:6px;align-items:center">
         <input class="svn" value="${esc(v.name || "")}" placeholder="Tên dịch vụ" autocomplete="off">
         <input class="sva" inputmode="numeric" value="${v.amount ? Number(v.amount).toLocaleString("vi-VN") : ""}" placeholder="Số tiền" autocomplete="off">
-        <button type="button" class="btn sm svrm" title="Xóa" style="padding:8px 0">✕</button></div>`);
+        <button type="button" class="btn sm svrm" title="Xóa" style="padding:8px 0">✕</button>
+        <div class="svxw hide" style="grid-column:1/-1"><input class="svx" value="${esc(v.code || v.soft || "")}" autocomplete="off"></div></div>`);
       const el = $("#svcrows").lastElementChild, a = el.querySelector(".sva");
+      const xSync = () => { const k = svcKind(el.querySelector(".svn").value), w = el.querySelector(".svxw"), x = el.querySelector(".svx"); w.classList.toggle("hide", !k);
+        x.placeholder = k === "act" ? "🔑 Mã kích hoạt bán cho khách (gõ hoặc dán)" : "💿 Tên phần mềm cài cho khách (VD: Karaoke Hát Hay, Vietkara…)"; };
+      el.querySelector(".svn").addEventListener("input", xSync); el._xSync = xSync; xSync();
       a.addEventListener("input", () => { a.value = a.value.trim() === "" ? "" : svcNum(a).toLocaleString("vi-VN"); svcDraw(); });
       el.querySelector(".svn").addEventListener("input", svcDraw);
       el.querySelector(".svrm").onclick = () => { el.remove(); svcDraw(); }; };
@@ -3099,7 +3105,7 @@ window.APP_BUILD = "2026-11-29.1";
       }
       const parts = used.map(u => `${u.name} x${u.qty}`).join(", ");
       if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên sửa máy này"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
-      const svcTotal = services.reduce((a, v) => a + v.amount, 0), svcNote = services.length ? " · 💼 Dịch vụ: " + services.map(v => v.name + (v.amount ? " " + money(v.amount) : "")).join(", ") : "";
+      const svcTotal = services.reduce((a, v) => a + v.amount, 0), svcNote = services.length ? " · 💼 Dịch vụ: " + services.map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ") : "";
       const extra = {action: jobAction, parts, partsUsed: used, services, svcTotal, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
       let note;
       if (jobAction === "doimoi") {
@@ -3175,6 +3181,9 @@ window.APP_BUILD = "2026-11-29.1";
       if (sns.length) sns.forEach((sn, k) => { const r = findReg(sn) || {}; L.push(Object.assign({}, base, {qty: 1, key: r.actCodeNew || r.actCode || r.codes || (l.actCodes || [])[k] || "", sn, note: `${box ? "Mã kích hoạt box Android" : "Kích hoạt sẵn khi mua đầu"} · SN ${sn}`})); });
       else if (box || (l.actCodes || []).length) (l.actCodes || []).forEach(ac => L.push(Object.assign({}, base, {qty: 1, key: ac, note: "Mã kích hoạt box Android (không seri)"})));
       else L.push(Object.assign({}, base, {qty: l.qty || 1, key: "", note: "Kích hoạt sẵn khi mua đầu · chờ Kho xuất (chưa có seri)"})); }));
+    tickets.forEach(t => (t.services || []).forEach((v, i) => { const k = svcKind(v.name); if (!k) return;
+      L.push({src: "tk", id: t.id, idx: i, customer: t.customer, phone: t.phone || "", name: `${k === "act" ? "Mã kích hoạt" : "Cài đặt phần mềm" + (v.soft ? " " + v.soft : "")} – ${t.product}`, qty: 1, term: "vv", key: v.code || "", sn: t.serial || "",
+        start: (t.updatedAt || t.createdAt || "").slice(0, 10), until: "", price: v.amount || null, renewals: [], note: `Dịch vụ sửa chữa · phiếu ${t.code}${t.serial ? " · SN " + t.serial : ""}`, ref: t.code}); }));
     orders.forEach(o => (o.software || []).forEach((w, i) => L.push({src: "od", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: w.name, qty: w.qty || 1, term: w.term, key: w.key, start: w.start, until: w.until, price: null, renewals: w.renewals || [], note: "", ref: o.code})));
     return L.sort((a,b) => (a.term === "vv") - (b.term === "vv") || (a.until || "").localeCompare(b.until || "") || (b.start || "").localeCompare(a.start || ""));
   }
