@@ -834,7 +834,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-29.10";
+window.APP_BUILD = "2026-11-29.11";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4363,53 +4363,59 @@ window.APP_BUILD = "2026-11-29.10";
       <label style="margin-top:0">Tên khách hàng *</label><input name="qCus" value="${esc(d.customer)}" autocomplete="off">
       <label>Địa chỉ</label><input name="qAddr" value="${esc(d.address)}" autocomplete="off">
       <div class="two"><div><label>Người liên hệ</label><input name="qContact" autocomplete="off" placeholder="VD: Anh Ken"></div><div><label>Điện thoại</label><input name="qPhone" value="${esc(d.phone)}" inputmode="tel"></div></div>
-      <div class="sub" style="margin-top:8px">Mỗi dòng: <b>diễn giải</b>, đơn vị tính, <b>đơn giá</b> (app gợi ý giá bán gần nhất), ghi chú.</div>
+      <div class="two"><div><label>Thuế suất VAT</label><select name="qVat"><option value="10">10%</option><option value="8">8%</option><option value="5">5%</option></select></div><div><label>&nbsp;</label><button type="button" class="btn sm" id="qVatAll" style="width:100%">☑️ Tick VAT tất cả</button></div></div>
+      <div class="sub" style="margin-top:8px">Mỗi dòng: <b>diễn giải</b>, đơn vị tính, <b>đơn giá</b> (app gợi ý giá bán gần nhất), ghi chú. Sản phẩm có thuế → tick <b>Có VAT</b>: app tự cộng tiền VAT vào tổng.</div>
       ${items.map((it, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i + 1}. ${it.gift ? "🎁 " : it.svc ? "💼 " : ""}${esc(it.name)}</b><span>× <b>${it.qty}</b></span></div>
         <div style="display:grid;grid-template-columns:1fr 80px;gap:6px;margin-top:6px"><input class="qds" data-i="${i}" value="${esc(it.desc)}" placeholder="Diễn giải"><input class="qun" data-i="${i}" value="${esc(it.unit)}" placeholder="ĐVT"></div>
         <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input class="qpu" data-i="${i}" inputmode="numeric" placeholder="Đơn giá" value="${it.price ? it.price.toLocaleString("vi-VN") : ""}" style="flex:1;min-width:0"><b class="qpt" data-i="${i}" style="white-space:nowrap;min-width:100px;text-align:right"></b></div>
+        <label style="display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:14px;color:var(--ink)"><input type="checkbox" class="qvt" data-i="${i}" style="width:20px;height:20px;margin:0"> Có VAT <span class="sub qvv" data-i="${i}"></span></label>
         <input class="qnt" data-i="${i}" value="${esc(it.note)}" placeholder="Ghi chú" style="margin-top:6px"></div>`).join("")}
-      <div class="two"><div><label>Giảm giá (đ)</label><input name="qDisc" inputmode="numeric" placeholder="0"></div><div><label>VAT (%)</label><select name="qVat"><option value="0">Không VAT</option><option value="8">8%</option><option value="10">10%</option></select></div></div>
+      <label>Giảm giá (đ)</label><input name="qDisc" inputmode="numeric" placeholder="0">
       <div class="two"><div><label>Báo giá có hiệu lực (ngày)</label><input name="qDays" type="number" min="1" value="7" inputmode="numeric"></div><div><label>Người báo giá</label><input name="qBy" value="${esc(role ? actor() : "")}"></div></div>
       <label>Ghi chú báo giá</label><textarea name="qNote" placeholder="VD: Giá đã gồm lắp đặt tại TP.HCM, bảo hành chính hãng…"></textarea>
       <div class="found" id="qSum" style="margin-top:8px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📄 Xuất file Excel</button></div>`;
-    const calc = () => { let sub = 0; F.querySelectorAll(".qpu").forEach(el => { const i = +el.dataset.i, v = num(el) * items[i].qty; sub += v; F.querySelector(`.qpt[data-i="${i}"]`).textContent = v ? money(v) : ""; });
-      const disc = Math.min(sub, num(F.qDisc)), vat = Math.round((sub - disc) * Number(F.qVat.value) / 100), tot = sub - disc + vat;
-      $("#qSum").innerHTML = `Cộng tiền hàng: <b>${money(sub)}</b>${disc ? `<br>Giảm giá: <b>−${money(disc)}</b>` : ""}${vat ? `<br>VAT ${F.qVat.value}%: <b>${money(vat)}</b>` : ""}<br>🧮 <b>Tổng cộng: ${money(tot)}</b>`; return {sub, disc, vat, tot}; };
+    const rate = () => Number(F.qVat.value) || 0, lineVat = i => F.querySelector(`.qvt[data-i="${i}"]`).checked ? Math.round(num(F.querySelector(`.qpu[data-i="${i}"]`)) * items[i].qty * rate() / 100) : 0;
+    const calc = () => { let sub = 0, vat = 0; F.querySelectorAll(".qpu").forEach(el => { const i = +el.dataset.i, v = num(el) * items[i].qty, tv = lineVat(i); sub += v; vat += tv;
+        F.querySelector(`.qpt[data-i="${i}"]`).textContent = v ? money(v) : ""; F.querySelector(`.qvv[data-i="${i}"]`).innerHTML = tv ? `+ VAT ${rate()}% <b>${money(tv)}</b> = <b>${money(v + tv)}</b>` : ""; });
+      const disc = Math.min(sub + vat, num(F.qDisc)), tot = sub + vat - disc;
+      $("#qSum").innerHTML = `Cộng tiền hàng (chưa VAT): <b>${money(sub)}</b>${vat ? `<br>Thuế VAT ${rate()}%: <b>${money(vat)}</b>` : ""}${disc ? `<br>Giảm giá: <b>−${money(disc)}</b>` : ""}<br>🧮 <b>Tổng cộng: ${money(tot)}</b>`; return {sub, disc, vat, tot}; };
+    F.querySelectorAll(".qvt").forEach(c => c.onchange = calc);
+    $("#qVatAll").onclick = () => { const all = [...F.querySelectorAll(".qvt")], on = !all.every(c => c.checked); all.forEach(c => c.checked = on); $("#qVatAll").textContent = on ? "☐ Bỏ VAT tất cả" : "☑️ Tick VAT tất cả"; calc(); };
     F.querySelectorAll(".qpu").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); }));
     F.qDisc.addEventListener("input", () => { F.qDisc.value = F.qDisc.value.trim() === "" ? "" : num(F.qDisc).toLocaleString("vi-VN"); calc(); }); F.qVat.onchange = calc; calc();
     actCtx = {run: async () => { const cus = F.qCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.qCus.focus(); throw new Error("x"); }
       const t = calc(), today = new Date(), until = new Date(today.getTime() + Math.max(1, parseInt(F.qDays.value) || 7) * 864e5), code = "BG" + iso(today).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase();
       const val = (c, i) => F.querySelector(`.${c}[data-i="${i}"]`).value.trim();
-      const rows = items.map((it, i) => ({desc: val("qds", i), name: it.name, unit: val("qun", i), qty: it.qty, pu: num(F.querySelector(`.qpu[data-i="${i}"]`)), note: val("qnt", i)}));
+      const rows = items.map((it, i) => ({desc: val("qds", i), name: it.name, unit: val("qun", i), qty: it.qty, pu: num(F.querySelector(`.qpu[data-i="${i}"]`)), vat: lineVat(i), note: val("qnt", i)}));
       if (pdfBusy) throw new Error("x"); pdfBusy = true;
       try { toast("Đang tạo file báo giá…"); await loadScript(EXCELJS_URL);
         const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Bảng báo giá", {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2}}});
         const FN = "Times New Roman", thin = {style: "thin"}, box = {top: thin, left: thin, bottom: thin, right: thin};
-        ws.columns = [{width: 6}, {width: 22}, {width: 34}, {width: 8}, {width: 7}, {width: 14}, {width: 16}, {width: 18}];
-        const line = (r, text, o = {}) => { ws.mergeCells(r, o.c1 || 1, r, o.c2 || 8); const c = ws.getCell(r, o.c1 || 1); c.value = text; c.font = {name: FN, size: o.size || 12, bold: !!o.bold, italic: !!o.italic}; c.alignment = {horizontal: o.align || "center", vertical: "middle", wrapText: true}; if (o.h) ws.getRow(r).height = o.h; return c; };
+        ws.columns = [{width: 6}, {width: 20}, {width: 32}, {width: 7}, {width: 6}, {width: 14}, {width: 15}, {width: 13}, {width: 16}];
+        const line = (r, text, o = {}) => { ws.mergeCells(r, o.c1 || 1, r, o.c2 || 9); const c = ws.getCell(r, o.c1 || 1); c.value = text; c.font = {name: FN, size: o.size || 12, bold: !!o.bold, italic: !!o.italic}; c.alignment = {horizontal: o.align || "center", vertical: "middle", wrapText: true}; if (o.h) ws.getRow(r).height = o.h; return c; };
         line(1, QUOTE_CO.name, {bold: true, size: 13, h: 22}); line(2, QUOTE_CO.addr, {h: 20}); line(3, QUOTE_CO.tel, {h: 20});
         try { const img = wb.addImage({base64: QUOTE_LOGO, extension: "png"}); ws.addImage(img, {tl: {col: 0.15, row: 0.1}, ext: {width: 82, height: 60}}); } catch(e){}
         line(5, "BẢNG BÁO GIÁ", {bold: true, size: 18, h: 30});
         line(6, `Ngày .${today.getDate()}..... tháng ${today.getMonth() + 1}...... năm ....${today.getFullYear()}....`, {italic: true, h: 20});
         line(7, `Số báo giá: ${code} · Hiệu lực đến ${fmt(iso(until))}`, {italic: true, size: 10, h: 16});
-        const rt = (r, label, v, o = {}) => { ws.mergeCells(r, o.c1 || 1, r, o.c2 || 8); const c = ws.getCell(r, o.c1 || 1); c.value = {richText: [{text: label, font: {name: FN, size: 12, bold: !!o.bold}}, {text: v, font: {name: FN, size: 12, bold: !!o.bold}}]}; c.alignment = {vertical: "middle", wrapText: true}; ws.getRow(r).height = 20; };
+        const rt = (r, label, v, o = {}) => { ws.mergeCells(r, o.c1 || 1, r, o.c2 || 9); const c = ws.getCell(r, o.c1 || 1); c.value = {richText: [{text: label, font: {name: FN, size: 12, bold: !!o.bold}}, {text: v, font: {name: FN, size: 12, bold: !!o.bold}}]}; c.alignment = {vertical: "middle", wrapText: true}; ws.getRow(r).height = 20; };
         rt(9, "Tên khách hàng: ", cus, {bold: true}); rt(10, "Địa chỉ: ", F.qAddr.value.trim());
-        rt(11, "Người liên hệ: ", F.qContact.value.trim(), {c2: 5}); rt(11, "Điện thoại: ", F.qPhone.value.trim(), {c1: 6, c2: 8});
-        const H = 13, head = ["STT", "DIỄN GIẢI", "SẢN PHẨM", "ĐVT", "SL", "ĐƠN GIÁ", "THÀNH TIỀN", "GHI CHÚ"];
-        head.forEach((h, k) => { const c = ws.getCell(H, k + 1); c.value = h; c.font = {name: FN, size: 12, bold: true}; c.alignment = {horizontal: "center", vertical: "middle"}; c.border = box; c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFF2F2F2"}}; });
+        rt(11, "Người liên hệ: ", F.qContact.value.trim(), {c2: 5}); rt(11, "Điện thoại: ", F.qPhone.value.trim(), {c1: 6, c2: 9});
+        const H = 13, head = ["STT", "DIỄN GIẢI", "SẢN PHẨM", "ĐVT", "SL", "ĐƠN GIÁ", "THÀNH TIỀN", `VAT ${rate()}%`, "GHI CHÚ"];
+        head.forEach((h, k) => { const c = ws.getCell(H, k + 1); c.value = h; c.font = {name: FN, size: 12, bold: true}; c.alignment = {horizontal: "center", vertical: "middle", wrapText: true}; c.border = box; c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFF2F2F2"}}; });
         ws.getRow(H).height = 24;
-        rows.forEach((x, i) => { const r = H + 1 + i, v = [i + 1, x.desc, x.name, x.unit, x.qty, x.pu || "", x.pu * x.qty || "", x.note];
-          v.forEach((val, k) => { const c = ws.getCell(r, k + 1); c.value = val; c.font = {name: FN, size: 12}; c.border = box; c.alignment = {horizontal: [0, 3, 4].includes(k) ? "center" : [5, 6].includes(k) ? "right" : "left", vertical: "middle", wrapText: true, indent: [0, 3, 4].includes(k) ? 0 : 1}; if ([5, 6].includes(k)) c.numFmt = "#,##0"; });
+        rows.forEach((x, i) => { const r = H + 1 + i, v = [i + 1, x.desc, x.name, x.unit, x.qty, x.pu || "", x.pu * x.qty || "", x.vat || "", x.note];
+          v.forEach((val, k) => { const c = ws.getCell(r, k + 1); c.value = val; c.font = {name: FN, size: 12}; c.border = box; c.alignment = {horizontal: [0, 3, 4].includes(k) ? "center" : [5, 6, 7].includes(k) ? "right" : "left", vertical: "middle", wrapText: true, indent: [0, 3, 4].includes(k) ? 0 : 1}; if ([5, 6, 7].includes(k)) c.numFmt = "#,##0"; });
           ws.getRow(r).height = 28; });
         let r = H + 1 + rows.length;
         const tl = (label, v, bold) => { ws.mergeCells(r, 1, r, 6); const a = ws.getCell(r, 1); a.value = label; a.font = {name: FN, size: 12, bold: !!bold}; a.alignment = {horizontal: "right", vertical: "middle", indent: 1};
           const c = ws.getCell(r, 7); c.value = v; c.numFmt = "#,##0"; c.font = {name: FN, size: 12, bold: !!bold}; c.alignment = {horizontal: "right", vertical: "middle", indent: 1};
-          for (let k = 1; k <= 8; k++) ws.getCell(r, k).border = box; ws.getRow(r).height = 22; r++; };
-        tl("Cộng tiền hàng", t.sub); if (t.disc) tl("Giảm giá", -t.disc); if (t.vat) tl(`Thuế VAT ${F.qVat.value}%`, t.vat); tl("TỔNG CỘNG", t.tot, true);
+          for (let k = 1; k <= 9; k++) ws.getCell(r, k).border = box; ws.getRow(r).height = 22; r++; };
+        tl("Cộng tiền hàng (chưa VAT)", t.sub); if (t.vat) tl(`Thuế VAT ${rate()}%`, t.vat); if (t.disc) tl("Giảm giá", -t.disc); tl("TỔNG CỘNG", t.tot, true);
         r++; const nt = F.qNote.value.trim(); if (nt) { line(r, "Ghi chú: " + nt, {align: "left", h: 20}); r++; }
         line(r, `Báo giá có hiệu lực đến ngày ${fmt(iso(until))}.`, {align: "left", italic: true, h: 20}); r += 2;
-        line(r, "NGƯỜI BÁO GIÁ", {bold: true, c1: 6, c2: 8}); line(r + 1, "(Ký, ghi rõ họ tên)", {italic: true, size: 10, c1: 6, c2: 8}); line(r + 4, F.qBy.value.trim(), {bold: true, c1: 6, c2: 8});
+        line(r, "NGƯỜI BÁO GIÁ", {bold: true, c1: 6, c2: 9}); line(r + 1, "(Ký, ghi rõ họ tên)", {italic: true, size: 10, c1: 6, c2: 9}); line(r + 4, F.qBy.value.trim(), {bold: true, c1: 6, c2: 9});
         const buf = await wb.xlsx.writeBuffer();
         await saveBlob(`Bao-gia_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá ${code} – ${money(t.tot)}`);
       } catch(e){ toast("Không tạo được file báo giá, kiểm tra mạng và thử lại"); throw e; } finally { pdfBusy = false; } }};
