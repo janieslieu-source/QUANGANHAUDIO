@@ -860,7 +860,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.4";
+window.APP_BUILD = "2026-11-30.5";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2511,15 +2511,11 @@ window.APP_BUILD = "2026-11-30.4";
       ${monthReport()}
       <div class="panel"><h3>Hàng theo giai đoạn</h3>${hbars(Object.keys(STAGES).map(k => [STAGES[k].label, c(k)]))}</div>
       ${Object.keys(prod).length ? `<div class="panel"><h3>Sản phẩm nhận nhiều nhất</h3>${hbars(Object.entries(prod).sort((a,b) => b[1]-a[1]).slice(0,5))}</div>` : ""}
-      ${Object.keys(parts).length ? `<div class="panel"><h3>Linh kiện thay nhiều nhất</h3>${hbars(Object.entries(parts).sort((a,b) => b[1]-a[1]).slice(0,5))}</div>` : ""}
-      <div class="panel"><div class="row"><h3>Tất cả phiếu gần đây</h3><span><button class="link" id="gdPdf">📊 Excel</button> <button class="link" id="copyCsv">Sao chép CSV</button></span></div>
-        <div class="list" id="gdAll">${all.length ? all.map(t => tkCard(t)).join("") : `<div class="empty">Chưa có phiếu.</div>`}</div></div>`;
-    bindCards($("#gdAll"));
+      ${Object.keys(parts).length ? `<div class="panel"><h3>Linh kiện thay nhiều nhất</h3>${hbars(Object.entries(parts).sort((a,b) => b[1]-a[1]).slice(0,5))}</div>` : ""}`;
     $("#gdMonth").onchange = e => { gdMonth = e.target.value || iso(new Date()).slice(0,7); renderGD(); };
     $("#fileBH").onclick = () => exportParts("bh");
     $("#fileSC").onclick = () => exportParts("sc"); if ($("#gdLate")) bindCards($("#gdLate")); bindCards($("#gdOpen"));
-    $("#copyCsv").onclick = copyCsv;
-    $("#gdPdf").onclick = () => { const L = tickets.slice().sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""));
+    if ($("#gdPdf")) $("#gdPdf").onclick = () => { const L = tickets.slice().sort((a,b) => (b.createdAt||"").localeCompare(a.createdAt||""));
       exportReportPdf({file: "Danh-sach-phieu_" + iso(new Date()), landscape: true, title: "Danh sách phiếu bảo hành – sửa chữa", period: "Tính đến " + fmt(iso(new Date())),
         summary: [["Tổng phiếu", L.length], ["Bảo hành", L.filter(t => t.type === "bh").length], ["Sửa chữa", L.filter(t => t.type === "sc").length], ["Chưa trả khách", L.filter(t => !CLOSED.includes(t.stage)).length]],
         head: [{t:"Mã phiếu"},{t:"Ngày nhận"},{t:"Loại"},{t:"Khách hàng"},{t:"Sản phẩm"},{t:"Số seri"},{t:"Lỗi"},{t:"Phương án"},{t:"Giai đoạn"}],
