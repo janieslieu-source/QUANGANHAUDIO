@@ -863,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.14";
+window.APP_BUILD = "2026-11-30.15";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4227,7 +4227,7 @@ window.APP_BUILD = "2026-11-30.14";
       if (!list.length) { sg.innerHTML = bar + `<div class="sub" style="padding:10px">Không có ${f === "lk" ? "linh kiện" : "sản phẩm"} khớp.</div>`; sg.classList.remove("hide"); sg.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { lp._f = b.dataset.of; showSugg(); lp.focus(); }); return; }
       // thứ tự cột: Tên sản phẩm · Tồn kho · Link tham khảo
       sg.innerHTML = bar + `<div class="sgh"><span>Tên sản phẩm <b style="color:var(--brand)">(${list.length}${hits.length > list.length ? "+" : ""})</b>${q ? " · Model → Hãng → Tên" : list.length > 5 ? " · vuốt ↕ xem thêm" : ""}</span><span>Tồn kho</span><span>Link</span></div>` + list.map(n => { const k = stockOf(n), u = linkOf(n);
-        return `<div class="sg" data-n="${esc(n)}"><span class="sgn">${esc(n)}${kindTags(kindOf[n] || [])}</span><b style="color:${k == null ? "var(--muted)" : k > 0 ? "var(--ok)" : "var(--bad)"}">${k == null ? "—" : k}</b>${u ? `<span class="sgl"><a href="${esc(u)}" target="_blank" rel="noopener">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button></span>` : `<span class="sgl sub">—</span>`}</div>`; }).join("");
+        return `<div class="sg" data-n="${esc(n)}"><span class="sgn">${prThumb(n, 30)}${esc(n)}${kindTags(kindOf[n] || [])}</span><b style="color:${k == null ? "var(--muted)" : k > 0 ? "var(--ok)" : "var(--bad)"}">${k == null ? "—" : k}</b>${u ? `<span class="sgl"><a href="${esc(u)}" target="_blank" rel="noopener">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button></span>` : `<span class="sgl sub">—</span>`}</div>`; }).join("");
       sg.classList.remove("hide");
       // chọn bằng "chạm" (click) – kéo để cuộn danh sách không bị chọn nhầm
       sg.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { lp._f = b.dataset.of; showSugg(); lp.focus(); });
@@ -4294,7 +4294,7 @@ window.APP_BUILD = "2026-11-30.14";
       const list = hits.slice(0, 40).map(x => x.n);
       if (!list.length) { sg.classList.add("hide"); return; }
       sg.innerHTML = `<div class="sgh"><span>Tên sản phẩm <b style="color:var(--brand)">(${list.length}${hits.length > list.length ? "+" : ""})</b>${q ? (parts ? " · Linh kiện → Model → Hãng → Tên" : " · Model → Hãng → Tên") : list.length > 5 ? " · vuốt ↕ xem thêm" : ""}</span><span>Tồn kho</span><span>Link</span></div>` + list.map(n => { const k0 = stockOf(n), ex = parts && k0 == null ? extOf(n) : null, k = k0 != null ? k0 : ex, u = linkOf(n);
-        return `<div class="sg" data-n="${esc(n)}"><span class="sgn">${esc(n)}${ex != null ? ' <span class="sub">🧩 LK ngoài</span>' : ""}${kindTags(kindOf[n] || [])}</span><b style="color:${k == null ? "var(--muted)" : k > 0 ? "var(--ok)" : "var(--bad)"}">${k == null ? "—" : k}</b>${u ? `<span class="sgl"><a href="${esc(u)}" target="_blank" rel="noopener">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button></span>` : `<span class="sgl sub">—</span>`}</div>`; }).join("");
+        return `<div class="sg" data-n="${esc(n)}"><span class="sgn">${prThumb(n, 30)}${esc(n)}${ex != null ? ' <span class="sub">🧩 LK ngoài</span>' : ""}${kindTags(kindOf[n] || [])}</span><b style="color:${k == null ? "var(--muted)" : k > 0 ? "var(--ok)" : "var(--bad)"}">${k == null ? "—" : k}</b>${u ? `<span class="sgl"><a href="${esc(u)}" target="_blank" rel="noopener">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button></span>` : `<span class="sgl sub">—</span>`}</div>`; }).join("");
       sg.classList.remove("hide");
       sg.querySelectorAll(".sg").forEach(b => b.addEventListener("click", e => { if (e.target.closest("a,.cpy")) return; inp.value = b.dataset.n; sg.classList.add("hide"); onPick && onPick(); }));
       sg.querySelectorAll(".sgl a").forEach(a => a.addEventListener("click", e => { e.stopPropagation(); }));
@@ -5458,6 +5458,32 @@ window.APP_BUILD = "2026-11-30.14";
       else await put("pr", {id: prId(name), name, hidden: true, hiddenAt: now, updatedAt: now});
       toast(`Đã xóa “${name}” khỏi tồn kho`); drawStock(); } catch(e){}
   }
+  // 📷 ảnh sản phẩm (pr.imgs – tối đa 4 ảnh nhỏ), hiện ở Tồn kho, chi tiết sản phẩm, danh sách chọn hàng
+  const prImgs = name => (findProduct(name)?.imgs || []).filter(Boolean);
+  const prThumb = (name, sz) => { const u = prImgs(name)[0]; return u ? `<img src="${u}" alt="" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px;border:1px solid var(--line)">` : ""; };
+  async function smallImg(file){ const url = URL.createObjectURL(file);
+    try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const sc = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); let d = ""; for (let q = 0.75; q >= 0.4; q -= 0.1) { d = c.toDataURL("image/jpeg", q); if (d.length < 90000) break; } return d; } finally { URL.revokeObjectURL(url); } }
+  function openProdImg(name){ const F = $("#actForm"); let L = prImgs(name).slice();
+    const draw = () => { F.querySelector("#piList").innerHTML = L.length ? L.map((u, i) => `<div style="position:relative"><img src="${u}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><button type="button" class="btn sm" data-pirm="${i}" style="position:absolute;top:-6px;right:-6px;width:auto;padding:2px 8px">✕</button></div>`).join("") : `<div class="sub">Chưa có ảnh.</div>`;
+      F.querySelectorAll("[data-pirm]").forEach(b => b.onclick = () => { L.splice(+b.dataset.pirm, 1); draw(); }); F.querySelector("#piAdd").classList.toggle("hide", L.length >= 4); };
+    F.innerHTML = `<div class="grab"></div><h2>📷 Ảnh sản phẩm</h2><div class="sub" style="margin-bottom:8px"><b>${esc(name)}</b> – tối đa 4 ảnh (ảnh thật của hàng, phụ kiện kèm theo…). Ảnh hiện ở Tồn kho và lúc chọn hàng khi bán.</div>
+      <div id="piList" style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0"></div>
+      <label class="btn" id="piAdd" style="text-align:center;margin-top:6px">➕ Chụp / chọn ảnh<input type="file" id="piFile" accept="image/*" multiple hidden></label>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu ảnh</button></div>`;
+    F.querySelector("#piFile").onchange = async e => { for (const f of [...e.target.files].slice(0, 4 - L.length)) { try { L.push(await smallImg(f)); } catch(err){ toast("Không đọc được ảnh"); } } e.target.value = ""; draw(); };
+    draw();
+    actCtx = {run: async () => { const now = new Date().toISOString(), ps = products.filter(p => norm(p.name) === norm(name));
+      if (ps.length) await putMany("pr", ps.map(p => Object.assign({}, p, {imgs: L, updatedAt: now}))); else await put("pr", {id: prId(name), name, imgs: L, updatedAt: now});
+      toast(L.length ? `Đã lưu ${L.length} ảnh cho ${name}` : `Đã xóa ảnh của ${name}`); try { drawStock(); } catch(e){} }};
+    open("actBg"); }
+  document.addEventListener("click", e => { const im = e.target.closest("[data-imgv]"); if (!im) return; e.preventDefault(); e.stopPropagation();
+    const L = prImgs(im.dataset.imgv); let i = +im.dataset.i || 0; const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px";
+    const show = () => { box.innerHTML = `<img src="${L[i]}" alt="" style="max-width:100%;max-height:80vh;border-radius:10px"><div style="color:#fff;font-size:15px">${esc(im.dataset.imgv)} · ${i + 1}/${L.length} – chạm để đóng${L.length > 1 ? ", vuốt / chạm ảnh để xem tiếp" : ""}</div>`;
+      box.querySelector("img").onclick = ev => { ev.stopPropagation(); if (L.length > 1) { i = (i + 1) % L.length; show(); } else box.remove(); }; };
+    box.onclick = () => box.remove(); show(); document.body.appendChild(box); }, true);
   // ✏️ sửa tên sản phẩm trong tồn kho: đổi tên ở mọi nơi (tồn kho, seri, lịch sử nhập xuất, đơn hàng, phiếu, sổ bảo hành)
   function renameProduct(old){
     const F = $("#actForm"), cnt = {st: stock.filter(x => norm(x.product) === norm(old)).length, mv: moves.filter(m => norm(m.product) === norm(old)).length, od: orders.filter(o => (o.lines || []).some(l => norm(l.product) === norm(old))).length};
@@ -5543,10 +5569,11 @@ window.APP_BUILD = "2026-11-30.14";
     $("#stockSum").textContent = stock.length || products.length ? `Tồn ${totalIn} · ${g.size} mặt hàng` : "";
     const more = rows.length - 100; rows = rows.slice(0, 100);
     $("#stockTable").innerHTML = rows.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Tồn</th><th>Đã xuất</th></tr>
-      ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button> <button type="button" class="cpy" data-stdel="${esc(r.name)}" title="Xóa sản phẩm khỏi tồn kho" style="padding:2px 6px">🗑️</button>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn);
+      ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button> <button type="button" class="cpy" data-stdel="${esc(r.name)}" title="Xóa sản phẩm khỏi tồn kho" style="padding:2px 6px">🗑️</button> <button type="button" class="cpy" data-stimg="${esc(r.name)}" title="Thêm / đổi ảnh sản phẩm" style="padding:2px 6px">📷</button>` : ""}${prImgs(r.name).length ? `<div style="display:flex;gap:4px;margin-top:4px">${prImgs(r.name).map((u, i) => `<img src="${u}" data-imgv="${esc(r.name)}" data-i="${i}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn);
         return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 Seri ${sn}/${r.inn} – thiếu ${miss} seri</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung seri</button>` : ""}` : `<b style="color:var(--ok)">🔢 Seri ${sn}/${r.inn} – đủ seri</b>`}</div>`; })()}</td><td style="white-space:nowrap"><b style="color:${r.inn ? "var(--ok)" : "var(--bad)"}">${r.inn}</b>${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn (Giám đốc duyệt)" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
       : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có hàng tồn. Bấm “Nhập hàng từ file Excel” để tải danh sách lên."}</div>`;
-    $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel]")) return; showStockOf(tr.dataset.p); });
+    $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel],[data-stimg],[data-imgv]")) return; showStockOf(tr.dataset.p); });
+    $("#stockTable").querySelectorAll("[data-stimg]").forEach(b => b.onclick = e => { e.stopPropagation(); openProdImg(b.dataset.stimg); });
     $("#stockTable").querySelectorAll("[data-stdel]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteProduct(b.dataset.stdel); });
     $("#stockTable").querySelectorAll("[data-strn]").forEach(b => b.onclick = e => { e.stopPropagation(); renameProduct(b.dataset.strn); });
     $("#stockTable").querySelectorAll("[data-snfix]").forEach(b => b.onclick = e => { e.stopPropagation(); const P = $("#saP"); if (!P) return; P.value = b.dataset.snfix; P.dispatchEvent(new Event("input")); document.querySelectorAll(".sugg").forEach(x => x.classList.add("hide"));
@@ -5585,7 +5612,7 @@ window.APP_BUILD = "2026-11-30.14";
   function showStockOf(name){
     const list = inStock(name), out = stock.filter(x => x.status !== "in" && norm(x.product) === norm(name)).sort((a,b) => (b.outAt||"").localeCompare(a.outAt||""));
     const n = stockOf(name), cur = linkOf(name);
-    $("#detail").innerHTML = `<div class="grab"></div><h2>🏷️ ${esc(name)}</h2>
+    $("#detail").innerHTML = `<div class="grab"></div><h2>🏷️ ${esc(name)}</h2>${prImgs(name).length ? `<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 0">${prImgs(name).map((u, i) => `<img src="${u}" data-imgv="${esc(name)}" data-i="${i}" alt="" style="height:140px;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : ""}
       <div class="sub">Tồn kho: <b>${n ?? 0}</b>${list.length ? ` (trong đó ${list.length} có seri)` : ""} · đã xuất ${out.length} seri${(boss || role === "wh") ? ` <button type="button" class="btn sm" data-kkedit="${esc(name)}" style="margin-left:6px">✏️ Sửa số lượng</button>` : ""}</div>
       ${kkPending(name) ? `<div class="reason" style="margin-top:6px">⏳ Đang chờ Giám đốc duyệt sửa: ${kkPending(name).from} → <b>${kkPending(name).to}</b> (${esc(kkPending(name).reason)})</div>` : ""}
       ${findProduct(name)?.lastCost && !hidePrice() ? `<div class="found" style="margin-top:8px">💰 Giá vốn lần nhập gần nhất (${fmt(findProduct(name).lastCost.at)}): <b>${money(findProduct(name).lastCost.unit)}</b>/SP chưa VAT${findProduct(name).lastCost.vatQty ? ` · <b>${money(findProduct(name).lastCost.unitVat)}</b>/SP có VAT ${findProduct(name).lastCost.vatRate}%` : ""}</div>` : ""}
