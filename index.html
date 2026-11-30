@@ -863,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.13";
+window.APP_BUILD = "2026-11-30.14";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1554,7 +1554,7 @@ window.APP_BUILD = "2026-11-30.13";
   function renderAll(){
     dropIdx();
     if (bulk) return;
-    updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); try { drawOdDrafts(); } catch(e){} pmReminder(); lkTestReminder(); vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
+    updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); try { drawOdDrafts(); } catch(e){} pmReminder(); lkTestReminder(); try { tmReminder(); } catch(e){} vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
     clearTimeout(renderAll._m); renderAll._m = setTimeout(autoMerge, 1200);
     const n = {bh: 0,
                gd: tickets.filter(t => t.stage==="cho_gd").length + gdPayWait().length + expenses.filter(x => x.kind === "kkreq" && x.status === "cho").length,
@@ -1572,6 +1572,39 @@ window.APP_BUILD = "2026-11-30.13";
   const accLine = t => t.accessories ? `<div style="margin-top:4px;font-size:14px;color:#7c3aed">📦 Phụ kiện kèm theo: <b>${esc(t.accessories)}</b></div>` : "";
   { const F0 = document.querySelector('[name="accOn"]')?.form; if (F0) { const sync = () => { $("#accW").classList.toggle("hide", !F0.accOn.checked); if (F0.accOn.checked) F0.acc.focus(); };
     F0.accOn.addEventListener("change", sync); F0.addEventListener("reset", () => setTimeout(() => $("#accW").classList.add("hide"), 0)); } }
+  // ⏳ linh kiện xuất tạm (Kỹ thuật lấy ra thử khi sửa) – chưa chốt dùng hay trả
+  const tmOpen = t => (t?.tmpOut || []).filter(x => x.status === "tam");
+  const tmLine = t => (t.tmpOut || []).length ? `<div class="sub" style="margin-top:4px;color:#b45309">⏳ LK xuất tạm: ${t.tmpOut.map(x => `${esc(x.name)} ×${x.qty} – ${x.status === "tam" ? "<b>chưa chốt</b>" : x.status === "dung" ? '<span style="color:var(--ok)">đã trừ kho</span>' : '<span style="color:var(--ok)">đã trả kho</span>'}`).join(", ")}${tmOpen(t).length && (boss || ["kt", "wh"].includes(role)) ? ` <button type="button" class="chip" data-tmfix="${esc(t.id)}" style="padding:2px 10px;font-size:12px">Chốt</button>` : ""}</div>` : "";
+  function openTmFix(id){ const t = tickets.find(x => x.id === id); if (!t) return; const L = tmOpen(t); if (!L.length) { toast("Không còn linh kiện xuất tạm"); return; }
+    const F = $("#actForm");
+    F.innerHTML = `<div class="grab"></div><h2>⏳ Linh kiện xuất tạm – có trừ kho không?</h2><div class="sub" style="margin-bottom:6px">${esc(t.code)} · ${esc(t.product)} · ${esc(t.customer || "")}</div>
+      ${L.map((x, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><b>${esc(x.name)} ×${x.qty}</b> <span class="sub">· xuất ${fmtTime(x.at)}${x.by ? " · " + esc(x.by) : ""}</span>
+        <div class="seg tmc" data-i="${i}" style="margin-top:6px"><button type="button" data-v="dung">✅ Đã dùng – trừ kho luôn</button><button type="button" data-v="tra">↩️ Trả về kho</button></div></div>`).join("")}
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Để sau</button><button type="submit" class="btn pri">💾 Lưu</button></div>`;
+    const pick = {}; F.querySelectorAll(".tmc button").forEach(b => b.onclick = () => { pick[b.parentElement.dataset.i] = b.dataset.v; b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
+    actCtx = {run: async () => { if (!Object.keys(pick).length) { toast("Chọn Đã dùng hoặc Trả về kho cho từng linh kiện"); throw new Error("x"); }
+      const now = new Date().toISOString(), c = JSON.parse(JSON.stringify(t)); c.partsUsed = c.partsUsed || []; c.stockApplied = c.stockApplied || {kho: {}, thao: []}; c.stockApplied.kho = c.stockApplied.kho || {};
+      const back = [], used = [];
+      L.forEach((x, i) => { const v = pick[i]; if (!v) return; const e = c.tmpOut.find(z => z.id === x.id); e.status = v; e.doneAt = now; e.doneBy = actor();
+        if (v === "dung") { c.partsUsed.push({name: x.name, qty: x.qty, src: "kho", fromTmp: true}); const k = norm(x.name); c.stockApplied.kho[k] = c.stockApplied.kho[k] || {name: x.name, qty: 0}; c.stockApplied.kho[k].qty += x.qty; used.push(x); }
+        else back.push({id: "mv_" + uid(), product: x.name, qty: x.qty, at: now, kind: "lk_tam_tra", ref: t.code, note: `↩️ Trả linh kiện xuất tạm – phiếu ${t.code}`, by: actor()}); });
+      c.parts = c.partsUsed.map(u => `${u.name} x${u.qty}`).join(", "); c.updatedAt = now;
+      c.history = (c.history || []).concat([{stage: c.stage, at: now, by: actor(), note: `⏳ Chốt LK xuất tạm: ${[...used.map(x => x.name + " ×" + x.qty + " trừ kho"), ...back.map(m => m.product + " ×" + m.qty + " trả kho")].join(", ")}`}]);
+      for (const x of used) { const m = moves.find(z => z.id === "mv_" + x.id); if (m) await put("mv", Object.assign({}, m, {kind: "linhkien", note: `Thay cho khách (từ xuất tạm) – phiếu ${t.code}`})); }
+      if (back.length) await putMany("mv", back);
+      await put("tk", c); toast(`Đã chốt: ${used.length} trừ kho · ${back.length} trả kho`); }};
+    open("actBg"); }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-tmfix]"); if (!b) return; e.preventDefault(); e.stopPropagation(); openTmFix(b.dataset.tmfix); }, true);
+  // cuối ngày (từ 17h) chuông hỏi lại linh kiện xuất tạm chưa chốt
+  function tmReminder(){ if (!(boss || ["kt", "wh"].includes(role)) || $("#app").classList.contains("hide")) return;
+    const L = tickets.filter(t => tmOpen(t).length); if (!L.length) return;
+    const h = new Date().getHours(), old = L.some(t => tmOpen(t).some(x => iso(new Date(x.at)) < iso(new Date()))); if (h < 17 && !old) return;
+    let seen = []; try { seen = JSON.parse(localStorage.getItem("bh_tm_rem") || "[]"); } catch(e){}
+    const key = iso(new Date()) + (h >= 17 ? ":eod" : ":am"); if (seen.includes(key)) return;
+    try { localStorage.setItem("bh_tm_rem", JSON.stringify(seen.concat([key]).slice(-60))); } catch(e){}
+    const n = L.reduce((a, t) => a + tmOpen(t).length, 0);
+    bannerQ.push({id: "lktam", title: `⏳ ${n} linh kiện xuất tạm chưa trả kho – có trừ kho không?`, text: L.slice(0, 3).map(t => `${t.code}: ${tmOpen(t).map(x => x.name + " ×" + x.qty).join(", ")}`).join("; ") + " · bấm “Chốt” trên phiếu", to: "kt"});
+    if (!bannerOn) nextBanner(); }
   function tkCard(t, btns){
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     return `<div class="item ${isLate(t) ? "lateitem" : ""}" data-id="${esc(t.id)}">
@@ -1581,7 +1614,7 @@ window.APP_BUILD = "2026-11-30.13";
       ${accLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
-      ${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
+      ${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
         return d.length ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Trùng seri</b> với ${d.slice(0, 2).map(x => `${esc(x.code)} (nhận ${fmtTime(x.createdAt)})`).join(", ")} – nếu là phiếu nhập dư, Giám đốc mở phiếu → 🗑 Xóa vĩnh viễn</div>` : ""; })()}${t.snWarn?.length && !t.snOk && !CLOSED.includes(t.stage) && t.stage !== "kho_tra" ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Cảnh báo seri trùng – chờ Kho duyệt</b></div>` : ""}
       ${t.ship ? `<div class="sub" style="margin-top:4px">🚚 ${shipText(t)} · trả ${fmt(t.ship.date)}</div>` : ""}
       ${t.pay && !hidePrice() ? `<div class="sub" style="margin-top:4px">💰 ${PAY[t.pay.status]}: <b style="color:${t.pay.status === "cong_no" ? "var(--bad)" : "var(--ok)"}">${money(t.pay.amount)}</b>${t.pay.status === "cong_no" && t.pay.total && t.pay.advance ? ` <span class="sub">(tổng ${money(t.pay.total)}${t.pay.advance ? ` – tạm ứng ${money(t.pay.advance)}` : ""})</span>` : ""}${t.pay.status === "da_tt" && t.pay.paidDate ? " · " + fmt(t.pay.paidDate) : ""}${t.stage === "cong_no" ? ` · nợ ${debtAge(t)} ngày${debtAge(t) >= DEBT_DAYS ? ' <b style="color:var(--bad)">⏰ cần thu</b>' : ""}` : ""}</div>` : ""}
@@ -2719,6 +2752,7 @@ window.APP_BUILD = "2026-11-30.13";
     $("#ktList").querySelectorAll("[data-lkok]").forEach(b => b.onclick = () => openLkArrived(b.dataset.lkok));
     $("#ktList").querySelectorAll("[data-fin]").forEach(b => b.onclick = () => {
       const t = tickets.find(x => x.id === b.dataset.fin);
+      if (tmOpen(t).length) { toast("Còn linh kiện xuất tạm chưa chốt – chọn Đã dùng (trừ kho) hoặc Trả về kho trước"); return openTmFix(t.id); }
       if (tpOpen(t).length) return openFinishWithTest(t);
       openAct({title:"Hoàn tất – chuyển Vận chuyển", t, noteLabel:"Kết quả xử lý (tùy chọn)", okText:"✓ Hoàn tất", okCls:"okb",
         run: async note => { await advance(t, "xong", note || `${ACTION[t.action]} xong`); toast("Đã chuyển Vận chuyển"); },
@@ -3084,7 +3118,8 @@ window.APP_BUILD = "2026-11-30.13";
           <button type="button" class="opt psrc" data-s="kho"><span class="ic">📦</span>Lấy từ kho</button>
           <button type="button" class="opt psrc" data-s="ngoai"><span class="ic">🧩</span>LK ngoài</button>
           <button type="button" class="opt psrc" data-s="thao"><span class="ic">🔩</span>Tháo từ máy</button>
-          <button type="button" class="opt psrc" data-s="khach"><span class="ic">🔧</span>Sửa lại LK của khách<span class="sub" style="display:block;font-weight:400">(không trừ kho)</span></button></div></div>
+          <button type="button" class="opt psrc" data-s="khach"><span class="ic">🔧</span>Sửa lại LK của khách<span class="sub" style="display:block;font-weight:400">(không trừ kho)</span></button>
+          <button type="button" class="opt psrc" data-s="tam" style="grid-column:1/-1"><span class="ic">⏳</span>Xuất linh kiện tạm<span class="sub" style="display:block;font-weight:400">(lấy ra thử – cuối ngày hỏi có trừ kho không)</span></button></div></div>
         <div class="full pthao hide">
           <div style="position:relative"><label>Tháo từ máy (tên sản phẩm) *</label><input class="pdn" value="${esc(p.donor || "")}" placeholder="Máy bị tháo linh kiện" autocomplete="off"><div class="sugg hide"></div></div>
           <label>Số seri máy bị tháo *</label><input class="pds" value="${esc(p.donorSerial || "")}" inputmode="numeric" maxlength="20" placeholder="525xxxxx">
@@ -3094,11 +3129,11 @@ window.APP_BUILD = "2026-11-30.13";
       el.dataset.src = p.src || "";
       const refresh = (auto) => {
         const name = el.querySelector(".pn").value.trim(), q = parseInt(el.querySelector(".pq").value) || 1, n = name ? stockOf(name) : null;
-        if (auto && name && el.dataset.src !== "khach") el.dataset.src = n != null && n >= q ? "kho" : !inMain(name) ? "ngoai" : "thao";
+        if (auto && name && !["khach", "tam"].includes(el.dataset.src)) el.dataset.src = n != null && n >= q ? "kho" : !inMain(name) ? "ngoai" : "thao";
         el.querySelectorAll(".psrc").forEach(b => b.classList.toggle("sel", b.dataset.s === el.dataset.src));
         el.querySelector(".pthao").classList.toggle("hide", el.dataset.src !== "thao");
         const ex = extOf(name);
-        el.querySelector(".pstk").innerHTML = !name ? "" : el.dataset.src === "khach" ? `<b style="color:#0e7490">🔧 Sửa lại linh kiện của khách – không trừ kho</b>` : el.dataset.src === "ngoai" ? `<b style="color:#7c3aed">🧩 LK ngoài${ex != null ? ` · còn ${ex}` : " · mới"}</b>`
+        el.querySelector(".pstk").innerHTML = !name ? "" : el.dataset.src === "tam" ? (n == null ? `<b style="color:var(--bad)">Kho không có</b>` : n >= q ? `<b style="color:#b45309">⏳ Xuất tạm · tồn ${n}</b>` : `<b style="color:var(--bad)">Tồn kho: ${n} – không đủ</b>`) : el.dataset.src === "khach" ? `<b style="color:#0e7490">🔧 Sửa lại linh kiện của khách – không trừ kho</b>` : el.dataset.src === "ngoai" ? `<b style="color:#7c3aed">🧩 LK ngoài${ex != null ? ` · còn ${ex}` : " · mới"}</b>`
           : n == null ? `<b style="color:var(--bad)">Kho không có</b>` : n >= q ? `<b style="color:var(--ok)">Tồn kho: ${n}</b>` : `<b style="color:var(--bad)">Tồn kho: ${n} – không đủ</b>`;
         const ds = el.querySelector(".pds").value.trim();
         el.querySelector(".pdw").textContent = el.dataset.src === "thao" && ds && !snOk(ds) ? `Seri phải ${SN_HINT}` : "";
@@ -3173,7 +3208,7 @@ window.APP_BUILD = "2026-11-30.13";
       if (jobAction !== "doimoi") {
         if (!used.length && !services.length && jobAction !== "doidau" && jobAction !== "capnhat") { toast("Hãy chọn linh kiện cần thay, hoặc thêm phí dịch vụ"); $("#prows .pn")?.focus(); throw new Error("x"); }
         const need = {};
-        used.filter(u => u.src === "kho").forEach(u => { const k = norm(u.name); need[k] = (need[k] || {name: u.name, q: 0}); need[k].q += u.qty; });
+        used.filter(u => u.src === "kho" || u.src === "tam").forEach(u => { const k = norm(u.name); need[k] = (need[k] || {name: u.name, q: 0}); need[k].q += u.qty; });
         const prevKho = (t.stockApplied && t.stockApplied.kho) || {};
         for (const k in need) { const have = (stockOf(need[k].name) || 0) + (prevKho[k]?.qty || 0);
           if (have < need[k].q) { toast(`${need[k].name}: kho chỉ còn ${have} – chọn “Tháo từ máy” hoặc “LK ngoài”`); throw new Error("x"); } }
@@ -3183,6 +3218,7 @@ window.APP_BUILD = "2026-11-30.13";
           if (!snOk(u.donorSerial)) { toast(`Seri máy bị tháo sai định dạng – phải ${SN_HINT}`); throw new Error("x"); }
         }
       }
+      const tamRows = used.filter(u => u.src === "tam"); used.splice(0, used.length, ...used.filter(u => u.src !== "tam"));
       const parts = used.map(u => `${u.name} x${u.qty}${u.src === "khach" ? " (sửa lại LK của khách)" : ""}`).join(", ");
       if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên sửa máy này"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
       const svcTotal = services.reduce((a, v) => a + v.amount, 0), svcNote = services.length ? " · 💼 Dịch vụ: " + services.map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ") : "";
@@ -3226,10 +3262,13 @@ window.APP_BUILD = "2026-11-30.13";
       }
       try { localStorage.setItem("bh_tech", extra.tech); } catch(e){}
       extra.stockApplied = await applyPartsStock(t, used);
+      if (tamRows.length) { const now = new Date().toISOString(), add = tamRows.map(u => ({id: "tm_" + uid(), name: findProduct(u.name)?.name || productNames().find(x => norm(x) === norm(u.name)) || u.name, qty: u.qty, at: now, by: extra.tech || actor(), status: "tam"}));
+        await putMany("mv", add.map(x => ({id: "mv_" + x.id, product: x.name, qty: -x.qty, at: now, kind: "lk_tam", ref: t.code, customer: t.customer, note: `⏳ Xuất tạm linh kiện cho phiếu ${t.code}`, by: x.by})));
+        extra.tmpOut = (t.tmpOut || []).concat(add); }
       const c = t.stage === "dang_sua" ? Object.assign(JSON.parse(JSON.stringify(t)), extra, {updatedAt: new Date().toISOString()}) : push(t, "dang_sua", note, extra);
       await put("tk", c); if (t.stage !== "dang_sua") sendPush(c);
-      const nT = used.filter(u => u.src === "thao").length, nN = used.filter(u => u.src === "ngoai").length, nC = used.filter(u => u.src === "khach").length, nK = used.length - nC;
-      toast((t.stage === "dang_sua" ? "Đã lưu" : "Đã bắt đầu xử lý") + (nK ? ` · đã trừ kho${nN ? `, ${nN} LK ngoài` : ""}${nT ? `, ${nT} linh kiện tháo từ máy` : ""}` : "") + (nC ? ` · ${nC} linh kiện của khách sửa lại (không trừ kho)` : ""));
+      const nT = used.filter(u => u.src === "thao").length, nN = used.filter(u => u.src === "ngoai").length, nC = used.filter(u => u.src === "khach").length, nK = used.length - nC, nTm = tamRows.length;
+      toast((t.stage === "dang_sua" ? "Đã lưu" : "Đã bắt đầu xử lý") + (nK ? ` · đã trừ kho${nN ? `, ${nN} LK ngoài` : ""}${nT ? `, ${nT} linh kiện tháo từ máy` : ""}` : "") + (nC ? ` · ${nC} linh kiện của khách sửa lại (không trừ kho)` : "") + (nTm ? ` · ⏳ đã xuất tạm ${nTm} linh kiện – cuối ngày hỏi lại` : ""));
     }};
     open("actBg");
   }
@@ -4752,7 +4791,7 @@ window.APP_BUILD = "2026-11-30.13";
 
   /* ================= LỊCH SỬ KHO (thẻ kho): lô nhập, xuất cho ai, thuộc lô nào ================= */
   // Hàng có seri: biết chính xác seri thuộc lô nhập nào. Hàng không seri: phân bổ theo "nhập trước – xuất trước" (FIFO).
-  const MV_KIND = {muon: "Khách mượn (tạm trừ kho)", muon_tra: "Khách trả hàng mượn", muon_cty: "Công ty mượn hàng (cộng kho)", muon_cty_tra: "Công ty trả hàng mượn (trừ kho)", nhap: "Nhập hàng", kiemke: "Kiểm kê", xuat: "Xuất bán", linhkien: "Linh kiện sửa chữa", linhkien_tra: "Hoàn linh kiện về kho", doimoi: "Xuất đổi bảo hành", lammoi: "Xuất làm mới sản phẩm", tang: "🎁 Xuất tặng (công ty)", congtrinh: "Tạm xuất đi công trình", congtrinh_tra: "Công trình trả về kho", gan_seri: "Bổ sung seri (chuyển sang hàng có seri)", nangcap: "Xuất nâng cấp sản phẩm", nangcap_nhap: "Nhập sản phẩm nâng cấp", nangcap_huy: "Hoàn kho (hủy nâng cấp)", lk_test: "Kỹ thuật mượn linh kiện test", lk_test_tra: "Kỹ thuật trả linh kiện test",
+  const MV_KIND = {muon: "Khách mượn (tạm trừ kho)", muon_tra: "Khách trả hàng mượn", muon_cty: "Công ty mượn hàng (cộng kho)", muon_cty_tra: "Công ty trả hàng mượn (trừ kho)", nhap: "Nhập hàng", kiemke: "Kiểm kê", xuat: "Xuất bán", linhkien: "Linh kiện sửa chữa", linhkien_tra: "Hoàn linh kiện về kho", doimoi: "Xuất đổi bảo hành", lammoi: "Xuất làm mới sản phẩm", lk_tam: "⏳ KT xuất tạm linh kiện", lk_tam_tra: "Trả linh kiện xuất tạm", tang: "🎁 Xuất tặng (công ty)", congtrinh: "Tạm xuất đi công trình", congtrinh_tra: "Công trình trả về kho", gan_seri: "Bổ sung seri (chuyển sang hàng có seri)", nangcap: "Xuất nâng cấp sản phẩm", nangcap_nhap: "Nhập sản phẩm nâng cấp", nangcap_huy: "Hoàn kho (hủy nâng cấp)", lk_test: "Kỹ thuật mượn linh kiện test", lk_test_tra: "Kỹ thuật trả linh kiện test",
     doimoi_tra: "Hoàn máy đổi về kho", thaomay: "Máy bị tháo linh kiện", thaomay_tra: "Trả máy tháo về kho", trahang: "Khách trả hàng (hủy đơn)"};
   const refDoc = code => { const c = String(code || "").split(" · ")[0]; return c ? (orders.find(o => o.code === c) || tickets.find(t => t.code === c)) : null; };
   function buildLedgers(){
@@ -5085,7 +5124,7 @@ window.APP_BUILD = "2026-11-30.13";
     orders.filter(o => o.exportedAt && dayOf(o.exportedAt) === day && !o.cancel?.returned).forEach(o => (o.lines || []).forEach((l, i) => !l.direct &&
       E.push({type: "ban", product: l.product + (l.gift ? " 🎁 (tặng)" : ""), qty: Number(l.qty) || 0, ref: o.code, customer: o.customer, phone: o.phone || "", at: o.exportedAt, sns: snOf(o, i), order: o, line: l})));
     moves.forEach(m => { if (m.ext || !(Number(m.qty) < 0) || dayOf(m.at) !== day) return;
-      const t = m.kind === "linhkien" ? "thay" : m.kind === "lk_test" ? "test" : m.kind === "doimoi" ? "doi" : m.kind === "lammoi" ? "lammoi" : m.kind === "tang" ? "tang" : m.kind === "nangcap" ? "nangcap" : m.kind === "congtrinh" ? "congtrinh" : null; if (!t) return;
+      const t = m.kind === "linhkien" ? "thay" : m.kind === "lk_tam" ? "test" : m.kind === "lk_test" ? "test" : m.kind === "doimoi" ? "doi" : m.kind === "lammoi" ? "lammoi" : m.kind === "tang" ? "tang" : m.kind === "nangcap" ? "nangcap" : m.kind === "congtrinh" ? "congtrinh" : null; if (!t) return;
       const tk = tkBy.get(m.ref); E.push({type: t, product: m.product, qty: -Number(m.qty), ref: m.ref || "", customer: tk?.customer || m.customer || "", phone: tk?.phone || m.phone || "", at: m.at, sns: m.serials || [], note: m.note || ""}); });
     stock.forEach(x => { if (x.status !== "out" || !x.outAt || dayOf(x.outAt) !== day) return;
       if (x.outKind === "congtrinh") { E.push({type: "congtrinh", product: x.product, qty: 1, ref: x.orderCode, customer: x.customer || "", phone: "", at: x.outAt, sns: [x.serial], note: "Tạm xuất công trình"}); return; }
