@@ -863,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.11";
+window.APP_BUILD = "2026-11-30.12";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -927,7 +927,7 @@ window.APP_BUILD = "2026-11-30.11";
     da_tra:   {label:"Đã trả khách",                       cls:"b-ok",   to:null}
   };
   const TYPE = {bh:"Bảo hành", sc:"Sửa chữa"};
-  const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi đầu thu / phát", guihang:"Gửi hãng", guisc:"Gửi SC ngoài"};
+  const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi đầu thu / phát", guihang:"Gửi hãng", guisc:"Gửi SC ngoài", capnhat:"Cập nhật phần mềm"};
   const exText = t => t.exchange ? `${t.exchange.temp ? "🔁 Tạm đổi: " : ""}SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial} · BH đến ${fmt(t.exchange.until)}` : "";
   const SHIP = {chanh:"Chành xe", buudien:"Bưu điện", grab:"Grab thường", grabgap:"🚨 Grab gấp", khachgiu:"🤝 Khách đang giữ hàng (đã mượn)", congtrinh:"🏗️ Lắp tại công trình"};
   // Quy định seri hàng công ty: bắt đầu bằng 525, tổng cộng 8 chữ số (VD: 52526789)
@@ -2921,6 +2921,7 @@ window.APP_BUILD = "2026-11-30.11";
         <button type="button" class="opt" data-a="doidau"><span class="ic">🔁</span>Đổi đầu thu/phát <span class="sub" style="display:block;font-weight:400">(HDMI không dây)</span></button>
         ${inWarranty(t) ? `<button type="button" class="opt" data-a="guihang"><span class="ic">🏭</span>Gửi hãng <span class="sub" style="display:block;font-weight:400">(còn bảo hành)</span></button>` : ""}
         <button type="button" class="opt" data-a="guisc"><span class="ic">🚚</span>Gửi SC ngoài</button>
+        <button type="button" class="opt" data-a="capnhat"><span class="ic">💿</span>Cập nhật PM</button>
       </div>
       <div id="vdWrap" class="hide">
         <div class="reason" id="vdHint" style="margin-top:8px"></div>
@@ -2993,7 +2994,7 @@ window.APP_BUILD = "2026-11-30.11";
       const isVd = jobAction === "guihang" || jobAction === "guisc";
       $("#partsWrap").classList.toggle("hide", !jobAction || isVd);
       $("#vdWrap").classList.toggle("hide", !isVd); if (isVd) vdSync();
-      $("#partsLbl").textContent = isEx || jobAction === "doidau" ? "Phụ kiện thay kèm (nếu có)" : jobAction === "thaymoi" ? "Linh kiện / sản phẩm thay mới *" : "Linh kiện cần thay *";
+      $("#partsLbl").textContent = isEx || jobAction === "doidau" ? "Phụ kiện thay kèm (nếu có)" : jobAction === "capnhat" ? "Linh kiện thay kèm (nếu có) – ghi phí cập nhật ở khung Phí dịch vụ bên dưới" : jobAction === "thaymoi" ? "Linh kiện / sản phẩm thay mới *" : "Linh kiện cần thay *";
       if (isEx) {
         $("#exMonthsW").classList.toggle("hide", F2.exMode.value !== "new");
         const until = exchangeUntil(t, F2.exMode.value, F2.exMonths.value);
@@ -3136,7 +3137,10 @@ window.APP_BUILD = "2026-11-30.11";
     (t.services || []).forEach(addSvc);
     $("#addSvc").onclick = () => { addSvc(); svcDraw(); $("#svcrows").lastElementChild.querySelector(".svn").focus(); };
     svcDraw();
-    F2.querySelectorAll(".opt[data-a]").forEach(o => o.onclick = () => { jobAction = o.dataset.a; sync(); setTimeout(() => (jobAction === "doimoi" ? F2.newSerial : jobAction === "guihang" || jobAction === "guisc" ? F2.vdName : $("#prows .pn"))?.focus(), 50); });
+    F2.querySelectorAll(".opt[data-a]").forEach(o => o.onclick = () => { jobAction = o.dataset.a; sync();
+      if (jobAction === "capnhat") { const has = [...$("#svcrows").children].some(el => svcKind(el.querySelector(".svn").value) === "upd");
+        if (!has) { const blank = [...$("#svcrows").children].find(el => !el.querySelector(".svn").value.trim()); if (blank) { blank.querySelector(".svn").value = "🔄 Cập nhật phần mềm"; blank._xSync(); } else addSvc({name: "🔄 Cập nhật phần mềm"}); svcDraw(); }
+        setTimeout(() => { const r = [...$("#svcrows").children].find(el => svcKind(el.querySelector(".svn").value) === "upd"); if (r) { r.scrollIntoView({block: "center"}); r.querySelector(".svx").focus(); } }, 80); return; } setTimeout(() => (jobAction === "doimoi" ? F2.newSerial : jobAction === "guihang" || jobAction === "guisc" ? F2.vdName : $("#prows .pn"))?.focus(), 50); });
     ["newSerial","exMode","exMonths"].forEach(n => { F2[n].addEventListener("input", sync); F2[n].addEventListener("change", sync); });
     sync();
     // lỗi thêm: gợi ý = lỗi hay gặp + lỗi Kỹ thuật từng thêm; đã chọn thì tô màu
@@ -3161,7 +3165,7 @@ window.APP_BUILD = "2026-11-30.11";
         donor: el.querySelector(".pdn").value.trim(), donorSerial: el.querySelector(".pds").value.trim()})).filter(x => x.name);
       const services = svcRead();
       if (jobAction !== "doimoi") {
-        if (!used.length && !services.length && jobAction !== "doidau") { toast("Hãy chọn linh kiện cần thay, hoặc thêm phí dịch vụ"); $("#prows .pn")?.focus(); throw new Error("x"); }
+        if (!used.length && !services.length && jobAction !== "doidau" && jobAction !== "capnhat") { toast("Hãy chọn linh kiện cần thay, hoặc thêm phí dịch vụ"); $("#prows .pn")?.focus(); throw new Error("x"); }
         const need = {};
         used.filter(u => u.src === "kho").forEach(u => { const k = norm(u.name); need[k] = (need[k] || {name: u.name, q: 0}); need[k].q += u.qty; });
         const prevKho = (t.stockApplied && t.stockApplied.kho) || {};
