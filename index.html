@@ -264,6 +264,8 @@
   .opt.sel{border-color:var(--brand);background:rgba(29,78,216,.1)}
   .latebell{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:21px;cursor:pointer;box-shadow:0 0 0 0 rgba(220,38,38,.6);animation:lbBlink 1s infinite}
   @keyframes lbBlink{0%{box-shadow:0 0 0 0 rgba(220,38,38,.65);opacity:1}50%{box-shadow:0 0 0 12px rgba(220,38,38,0);opacity:.55}100%{box-shadow:0 0 0 0 rgba(220,38,38,0);opacity:1}}
+  .kthid{display:none !important}
+  #v-pm #fwBox.kthid{display:block !important}
   .gdrepg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
   .gdrep{position:relative;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 8px;font-weight:650;font-size:14px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
   .gdrep .ic{font-size:22px}
@@ -788,12 +790,21 @@
 
     <!-- ===== KỸ THUẬT ===== -->
     <section id="v-kt" class="hide">
-      <div class="chips" id="ktChips"></div>
-      <div class="list" id="ktList" style="margin-bottom:14px"></div>
-      <div class="panel" id="ktVd"></div>
-      <div class="panel wlook" id="wlKt"></div>
-      <div class="panel" id="ktLkm"></div>
-      <div class="panel" id="ktLmBox"><h3>🆕 Xuất làm mới sản phẩm <span class="sub">(không theo đơn bán)</span></h3>
+      <div class="panel" id="ktRepBar" style="padding:10px 12px"><div class="gdrepg">
+        <button type="button" class="gdrep" data-ktrep="ktJobBox"><span class="ic">🛠️</span>Hàng sửa chữa / BH<b class="gdbadge hide" id="ktbJob"></b></button>
+        <button type="button" class="gdrep" data-ktrep="ktVd"><span class="ic">🏭</span>Gửi hãng / SC ngoài<b class="gdbadge hide" id="ktbVd"></b></button>
+        <button type="button" class="gdrep" data-ktrep="ktLkm"><span class="ic">🧪</span>Linh kiện mượn test<b class="gdbadge hide" id="ktbLkm"></b></button>
+        <button type="button" class="gdrep" data-ktrep="ktCtBox"><span class="ic">🏗️</span>Tạm xuất công trình<b class="gdbadge hide" id="ktbCt"></b></button>
+        <button type="button" class="gdrep" data-ktrep="ktLmBox"><span class="ic">🆕</span>Xuất làm mới SP</button>
+        <button type="button" class="gdrep" data-ktrep="ktUpBox"><span class="ic">⬆️</span>Nâng cấp sản phẩm</button>
+        <button type="button" class="gdrep" data-ktrep="wlKt"><span class="ic">🔍</span>Tra cứu bảo hành</button>
+        <button type="button" class="gdrep" data-ktrep="fwBox"><span class="ic">💾</span>Phần mềm khác</button></div></div>
+      <div class="panel kthid" id="ktJobBox"><div class="chips" id="ktChips"></div>
+      <div class="list" id="ktList"></div></div>
+      <div class="panel kthid" id="ktVd"></div>
+      <div class="panel wlook kthid" id="wlKt"></div>
+      <div class="panel kthid" id="ktLkm"></div>
+      <div class="panel kthid" id="ktLmBox"><h3>🆕 Xuất làm mới sản phẩm <span class="sub">(không theo đơn bán)</span></h3>
         <div class="sub" style="margin:-4px 0 6px">Chọn hàng / linh kiện trong kho để làm mới, lắp thành sản phẩm cho khách → gửi <b>Kho duyệt xuất</b> (Kho duyệt mới trừ kho).</div>
         <div id="ktlmRows"></div><button type="button" class="btn sm" id="ktlmAdd" style="margin-top:6px">+ Thêm hàng xuất</button>
         <div class="two"><div><label>Khách nhận *</label><input id="ktlmCus" placeholder="Tên khách" autocomplete="off"></div><div><label>Số điện thoại</label><input id="ktlmPhone" type="tel" inputmode="tel"></div></div>
@@ -801,7 +812,7 @@
         <label>Ghi chú</label><input id="ktlmNote" placeholder="Tùy chọn" autocomplete="off">
         <div class="btns"><button type="button" class="btn pri" id="ktlmGo">📨 Gửi Kho duyệt xuất</button></div>
         <div id="ktlmMine" style="margin-top:8px"></div></div>
-      <div class="panel" id="ktCtBox"><h3>🏗️ Hàng tạm xuất đi công trình</h3>
+      <div class="panel kthid" id="ktCtBox"><h3>🏗️ Hàng tạm xuất đi công trình</h3>
         <div class="sub" style="margin:-4px 0 6px">Tìm hàng trong kho, điền số lượng + công trình / khách hàng → gửi <b>Kho duyệt xuất</b>. Xong công trình: hàng thừa <b>trả về kho</b>, hàng đã lắp thì <b>chốt</b>.</div>
         <div id="ctRows"></div><button type="button" class="btn sm" id="ctAdd" style="margin-top:6px">+ Thêm hàng</button>
         <label>Tên công trình *</label><input id="ctName" placeholder="VD: Karaoke Hoàng Gia – lắp 5 phòng" autocomplete="off">
@@ -811,7 +822,7 @@
         <div class="sub" id="ctDraftInfo" style="margin-top:8px"></div>
         <div class="btns"><button type="button" class="btn" id="ctSave">💾 Lưu nháp</button><button type="button" class="btn pri" id="ctGo">📨 Gửi Kho duyệt xuất</button></div>
         <div id="ctMine" style="margin-top:8px"></div></div>
-      <div class="panel" id="ktUpBox"><h3>⬆️ Xuất linh kiện nâng cấp sản phẩm</h3>
+      <div class="panel kthid" id="ktUpBox"><h3>⬆️ Xuất linh kiện nâng cấp sản phẩm</h3>
         <div class="sub" style="margin:-4px 0 6px">Sản phẩm cũ trong kho + linh kiện nâng cấp → làm thành sản phẩm mới. Bấm xuất: <b>tự trừ kho</b> sản phẩm cũ và linh kiện, gửi <b>Kho duyệt nhập sản phẩm mới</b>.</div>
         <label>Sản phẩm cũ (trong kho) *</label>
         <div style="display:flex;gap:6px"><div style="position:relative;flex:1;min-width:0"><input id="upOld" placeholder="Gõ model, hãng hoặc tên sản phẩm cũ" autocomplete="off"><div class="sugg hide"></div></div><input id="upOldQ" type="number" min="1" inputmode="numeric" value="1" style="width:70px"></div>
@@ -863,7 +874,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.15";
+window.APP_BUILD = "2026-11-30.16";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1153,7 +1164,7 @@ window.APP_BUILD = "2026-11-30.15";
       return;
     }
     focusWant = null;
-    if (t && role === "kt") { const f = {cho_kt: "cho", dang_sua: "dang", cho_lk: "lk"}[t.stage] || (["xong", "kt_tra"].includes(t.stage) || CLOSED.includes(t.stage) ? "xong" : null); if (f && f !== ktFilter) ktFilter = f; }
+    if (t && role === "kt") { const f = {cho_kt: "cho", dang_sua: "dang", cho_lk: "lk"}[t.stage] || (["xong", "kt_tra"].includes(t.stage) || CLOSED.includes(t.stage) ? "xong" : null); if (f && f !== ktFilter) ktFilter = f; ktOpen("ktJobBox", true); }
     if (role === "wh" && typeof whTab !== "undefined" && whTab !== "xuat") whTab = "xuat";
     renderAll();
     setTimeout(() => {
@@ -2731,8 +2742,17 @@ window.APP_BUILD = "2026-11-30.15";
 
   /* ================= KỸ THUẬT ================= */
   const KTF = [["cho","Chờ xử lý", t => t.stage==="cho_kt"], ["dang","Đang sửa", t => t.stage==="dang_sua"], ["lk","⏳ Chờ LK", t => t.stage==="cho_lk"], ["xong","Đã xong", t => (t.stage === "xong" || t.stage === "cho_lktra" || CLOSED.includes(t.stage)) && t.action && t.action !== "doimoi" && t.stage !== "huy" && !t.ktFail]];
+  // 📊 thanh nút tab Kỹ thuật: bấm mới hiện khung (giống tab Giám đốc)
+  function ktOpen(id, force){ const box = $("#" + id), b = $(`[data-ktrep="${id}"]`); if (!box || !b) return; const show = force || box.classList.contains("kthid");
+    box.classList.toggle("kthid", !show); b.classList.toggle("on", show); if (show && !force) setTimeout(() => box.scrollIntoView({behavior: "smooth", block: "start"}), 30); }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-ktrep]"); if (b) ktOpen(b.dataset.ktrep); });
+  function ktBadges(){ const set = (id, n) => { const el = $("#" + id); if (el) { el.textContent = n; el.classList.toggle("hide", !n); } };
+    set("ktbJob", tickets.filter(t => ["cho_kt", "dang_sua", "cho_lk"].includes(t.stage)).length);
+    try { set("ktbVd", vdOpen().length); } catch(e){}
+    try { set("ktbLkm", lkAll().reduce((a, t) => a + tpOpen(t).length, 0)); } catch(e){}
+    try { set("ktbCt", ctReqs().filter(x => ["nhap", "cho", "out"].includes(x.status)).length); } catch(e){} }
   function renderKT(){
-    drawWLookup($("#wlKt")); { const fb = $("#fwBox"); if (fb && fb.parentNode.id !== "v-kt") $("#v-kt").appendChild(fb); } try { drawFw(); } catch(e){}
+    drawWLookup($("#wlKt")); { const fb = $("#fwBox"); if (fb && fb.parentNode.id !== "v-kt") { $("#v-kt").appendChild(fb); fb.classList.toggle("kthid", !$('[data-ktrep="fwBox"]')?.classList.contains("on")); } } try { ktBadges(); } catch(e){} try { drawFw(); } catch(e){}
     $("#ktChips").innerHTML = KTF.map(([k,l,f]) => `<button class="chip ${ktFilter===k?"sel":""}" data-k="${k}">${l} (${tickets.filter(f).length})</button>`).join("");
     $("#ktChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { ktFilter = c.dataset.k; renderKT(); });
     const f = KTF.find(x => x[0] === ktFilter)[2];
@@ -3328,7 +3348,7 @@ window.APP_BUILD = "2026-11-30.15";
         <div style="margin-top:4px"><b style="color:${st.c}">${st.t}</b></div></div></div>
         ${x.term === "1y" && canEdit ? `<div class="cardbtns"><button type="button" class="btn ${st.k === "con" ? "" : "okb"}" data-pmrenew="${esc(x.src + ":" + x.id + ":" + x.idx)}">🔁 Gia hạn 1 năm (tái gói)</button></div>` : ""}</div>`; }).join("")
       : `<div class="empty">${q || pmFilter !== "all" ? "Không tìm thấy." : "Chưa có phần mềm nào – nhập ở khung “Bán phần mềm cho khách” phía trên."}</div>`;
-    const fb = $("#fwBox"); if (fb && fb.parentNode.id !== "v-pm") $("#v-pm").appendChild(fb);
+    const fb = $("#fwBox"); if (fb && fb.parentNode.id !== "v-pm") { $("#v-pm").appendChild(fb); fb.classList.remove("kthid"); }
     $("#pmNames").innerHTML = [...new Set(all.map(x => x.name))].map(n => `<option value="${esc(n)}">`).join("");
     try { drawFw(); } catch(e){}
   }
@@ -3924,7 +3944,7 @@ window.APP_BUILD = "2026-11-30.15";
         if ((r.sns || []).length) { ty.value = r.sns.join("\n"); ty.dispatchEvent(new Event("input")); } q.dispatchEvent(new Event("input")); });
       if (!(x.rows || []).length) lmAddRow("ct");
       $("#ctName").value = x.name || ""; $("#ctCus").value = x.customer || ""; $("#ctPhone").value = x.phone || ""; $("#ctAddr").value = x.address || ""; $("#ctNote").value = x.note || "";
-      ctDraft = x; ctInfo(); $("#ktCtBox").scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở nháp – thêm hàng rồi Lưu nháp hoặc Gửi Kho duyệt");
+      ctDraft = x; ctInfo(); ktOpen("ktCtBox", true); $("#ktCtBox").scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở nháp – thêm hàng rồi Lưu nháp hoặc Gửi Kho duyệt");
     }, true);
     $("#ctGo").onclick = async () => {
       const rows = ctRowsRead().map(r => { const c = Object.assign({}, r); delete c.noSn; return c; });
