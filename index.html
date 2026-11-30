@@ -863,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.12";
+window.APP_BUILD = "2026-11-30.13";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1631,6 +1631,12 @@ window.APP_BUILD = "2026-11-30.12";
     if (canKtFail(t)) $("#dKtFail").onclick = () => { close("detailBg"); detailId = null; openKtFail(t.id); };
     if (canCancelTk(t)) $("#dCancelTk").onclick = () => { close("detailBg"); detailId = null; openCancelTk(t.id); };
     if (canReportPaid(t)) $("#dPaidReq").onclick = () => { close("detailBg"); detailId = null; openPaidReq(t.id); };
+    if (boss && t.stage === "cho_gd") {   // Giám đốc duyệt ngay trong chi tiết phiếu
+      const box = $("#detail").querySelector(".tl")?.nextElementSibling || null;
+      const html = `<div class="btns" id="dGdBtns"><button type="button" class="btn danger" id="dGdRej">✖ Không duyệt – Trả lại khách</button><button type="button" class="btn pri" id="dGdOk">${t.issueLater ? "📞 Điền lỗi khách báo" : t.exPending ? "✓ Duyệt đổi – chuyển Kho xuất" : "✓ Xác nhận sửa"}</button></div>`;
+      if (box) box.insertAdjacentHTML("beforebegin", html); else $("#detail").insertAdjacentHTML("beforeend", html);
+      const fire = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
+      $("#dGdOk").onclick = () => fire("ok"); $("#dGdRej").onclick = () => fire("rej"); }
     if (canEditInfo()) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dInfo">✏️ Sửa thông tin khách (tên, SĐT)</button></div>`);
       $("#dInfo").onclick = () => { close("detailBg"); detailId = null; openEditInfo("tk", t.id); }; }
     if (boss) $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dPurge" style="color:var(--bad);border-color:var(--bad)">🗑 Xóa vĩnh viễn phiếu (phiếu test / nhập nhầm)</button></div>`);
