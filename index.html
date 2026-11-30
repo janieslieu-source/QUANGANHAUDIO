@@ -863,7 +863,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.10";
+window.APP_BUILD = "2026-11-30.11";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1611,7 +1611,7 @@ window.APP_BUILD = "2026-11-30.10";
         ${t.accessories ? `<dt>Phụ kiện kèm</dt><dd><b style="color:#7c3aed">📦 ${esc(t.accessories)}</b></dd>` : ""}<dt>Lỗi</dt><dd>${esc(t.issue)||(t.issueLater ? "📞 Chưa rõ – chờ Giám đốc liên hệ khách" : "—")}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền)</span>` : ""}</dd>${t.ktCheck ? `<dt>KT kiểm tra</dt><dd>${t.ktCheck.confirmed.length ? "✔ Đúng lỗi: " + esc(t.ktCheck.confirmed.join(", ")) : "Lỗi khách báo không đúng"}${t.ktCheck.notConfirmed?.length ? "<br>✖ Không thấy: " + esc(t.ktCheck.notConfirmed.join(", ")) : ""}${t.ktCheck.added?.length ? "<br><b>➕ Lỗi thêm: " + esc(t.ktCheck.added.join(", ")) + "</b>" : ""}</dd>` : ""}
         ${t.action ? `<dt>Kỹ thuật</dt><dd>${ACTION[t.action]}</dd>` : ""}
         ${t.exchange ? `<dt>Seri cũ</dt><dd>${esc(t.exchange.oldSerial)}</dd><dt>Seri mới đổi</dt><dd><b>${esc(t.exchange.newSerial)}</b>${t.exchange.newProduct && t.exchange.newProduct !== t.product ? ` – ${esc(t.exchange.newProduct)}` : ""}</dd><dt>BH tiếp đến</dt><dd><b>${fmt(t.exchange.until)}</b> ${t.exchange.mode === "new" ? `(BH mới ${t.exchange.months} tháng)` : "(tiếp tục hạn cũ)"}</dd>` : ""}
-        ${t.partsUsed?.length ? `<dt>Linh kiện thay</dt><dd>${t.partsUsed.map(u => `${esc(u.name)} × ${u.qty} – ${u.src === "thao" ? `🔩 tháo từ ${esc(u.donor)} (SN ${esc(u.donorSerial)})` : u.src === "ngoai" ? "🧩 linh kiện ngoài" : "📦 lấy từ kho"}`).join("<br>")}</dd>` : t.parts ? `<dt>Linh kiện thay</dt><dd>${esc(t.parts)}</dd>` : ""}
+        ${t.partsUsed?.length ? `<dt>Linh kiện thay</dt><dd>${t.partsUsed.map(u => `${esc(u.name)} × ${u.qty} – ${u.src === "thao" ? `🔩 tháo từ ${esc(u.donor)} (SN ${esc(u.donorSerial)})` : u.src === "ngoai" ? "🧩 linh kiện ngoài" : u.src === "khach" ? "🔧 sửa lại linh kiện của khách (không trừ kho)" : "📦 lấy từ kho"}`).join("<br>")}</dd>` : t.parts ? `<dt>Linh kiện thay</dt><dd>${esc(t.parts)}</dd>` : ""}
         ${t.vendor ? `<dt>${t.vendor.kind === "hang" ? "Gửi hãng" : "Gửi SC ngoài"}</dt><dd>${vdLine(t, true)}</dd>` : ""}
         ${t.services?.length ? `<dt>Phí dịch vụ</dt><dd>${t.services.map(v => `💼 ${esc(v.name)}${v.code ? ` – 🔑 <b>${esc(v.code)}</b> ${copyBtn(v.code)}` : v.soft ? ` – 💿 ${esc(v.soft)}` : ""}${v.amount ? ` – <b>${money(v.amount)}</b>` : ""}`).join("<br>")}${t.svcTotal && t.services.length > 1 ? `<br>Tổng: <b>${money(t.svcTotal)}</b>` : ""} <span class="sub">(không trừ kho)</span></dd>` : ""}
         ${t.tech ? `<dt>KTV</dt><dd>${esc(t.tech)}</dd>` : ""}
@@ -3073,10 +3073,11 @@ window.APP_BUILD = "2026-11-30.10";
         <div class="full"><label style="margin-top:0;display:flex;justify-content:space-between;gap:8px"><span>Linh kiện</span><span class="lstk pstk"></span></label></div>
         <div style="position:relative"><input class="pn" value="${esc(p.name || "")}" placeholder="Bấm chọn hoặc gõ tên linh kiện" autocomplete="off"><div class="sugg hide"></div></div>
         <div><input class="pq" type="number" min="1" inputmode="numeric" value="${p.qty || 1}" title="Số lượng"></div>
-        <div class="full"><div class="choice" style="margin-top:2px;grid-template-columns:repeat(3,1fr)">
+        <div class="full"><div class="choice" style="margin-top:2px;grid-template-columns:repeat(2,1fr)">
           <button type="button" class="opt psrc" data-s="kho"><span class="ic">📦</span>Lấy từ kho</button>
           <button type="button" class="opt psrc" data-s="ngoai"><span class="ic">🧩</span>LK ngoài</button>
-          <button type="button" class="opt psrc" data-s="thao"><span class="ic">🔩</span>Tháo từ máy</button></div></div>
+          <button type="button" class="opt psrc" data-s="thao"><span class="ic">🔩</span>Tháo từ máy</button>
+          <button type="button" class="opt psrc" data-s="khach"><span class="ic">🔧</span>Sửa lại LK của khách<span class="sub" style="display:block;font-weight:400">(không trừ kho)</span></button></div></div>
         <div class="full pthao hide">
           <div style="position:relative"><label>Tháo từ máy (tên sản phẩm) *</label><input class="pdn" value="${esc(p.donor || "")}" placeholder="Máy bị tháo linh kiện" autocomplete="off"><div class="sugg hide"></div></div>
           <label>Số seri máy bị tháo *</label><input class="pds" value="${esc(p.donorSerial || "")}" inputmode="numeric" maxlength="20" placeholder="525xxxxx">
@@ -3086,11 +3087,11 @@ window.APP_BUILD = "2026-11-30.10";
       el.dataset.src = p.src || "";
       const refresh = (auto) => {
         const name = el.querySelector(".pn").value.trim(), q = parseInt(el.querySelector(".pq").value) || 1, n = name ? stockOf(name) : null;
-        if (auto && name) el.dataset.src = n != null && n >= q ? "kho" : !inMain(name) ? "ngoai" : "thao";
+        if (auto && name && el.dataset.src !== "khach") el.dataset.src = n != null && n >= q ? "kho" : !inMain(name) ? "ngoai" : "thao";
         el.querySelectorAll(".psrc").forEach(b => b.classList.toggle("sel", b.dataset.s === el.dataset.src));
         el.querySelector(".pthao").classList.toggle("hide", el.dataset.src !== "thao");
         const ex = extOf(name);
-        el.querySelector(".pstk").innerHTML = !name ? "" : el.dataset.src === "ngoai" ? `<b style="color:#7c3aed">🧩 LK ngoài${ex != null ? ` · còn ${ex}` : " · mới"}</b>`
+        el.querySelector(".pstk").innerHTML = !name ? "" : el.dataset.src === "khach" ? `<b style="color:#0e7490">🔧 Sửa lại linh kiện của khách – không trừ kho</b>` : el.dataset.src === "ngoai" ? `<b style="color:#7c3aed">🧩 LK ngoài${ex != null ? ` · còn ${ex}` : " · mới"}</b>`
           : n == null ? `<b style="color:var(--bad)">Kho không có</b>` : n >= q ? `<b style="color:var(--ok)">Tồn kho: ${n}</b>` : `<b style="color:var(--bad)">Tồn kho: ${n} – không đủ</b>`;
         const ds = el.querySelector(".pds").value.trim();
         el.querySelector(".pdw").textContent = el.dataset.src === "thao" && ds && !snOk(ds) ? `Seri phải ${SN_HINT}` : "";
@@ -3172,7 +3173,7 @@ window.APP_BUILD = "2026-11-30.10";
           if (!snOk(u.donorSerial)) { toast(`Seri máy bị tháo sai định dạng – phải ${SN_HINT}`); throw new Error("x"); }
         }
       }
-      const parts = used.map(u => `${u.name} x${u.qty}`).join(", ");
+      const parts = used.map(u => `${u.name} x${u.qty}${u.src === "khach" ? " (sửa lại LK của khách)" : ""}`).join(", ");
       if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên sửa máy này"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
       const svcTotal = services.reduce((a, v) => a + v.amount, 0), svcNote = services.length ? " · 💼 Dịch vụ: " + services.map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ") : "";
       const extra = {action: jobAction, parts, partsUsed: used, services, svcTotal, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
@@ -3217,8 +3218,8 @@ window.APP_BUILD = "2026-11-30.10";
       extra.stockApplied = await applyPartsStock(t, used);
       const c = t.stage === "dang_sua" ? Object.assign(JSON.parse(JSON.stringify(t)), extra, {updatedAt: new Date().toISOString()}) : push(t, "dang_sua", note, extra);
       await put("tk", c); if (t.stage !== "dang_sua") sendPush(c);
-      const nT = used.filter(u => u.src === "thao").length, nN = used.filter(u => u.src === "ngoai").length;
-      toast((t.stage === "dang_sua" ? "Đã lưu" : "Đã bắt đầu xử lý") + (used.length ? ` · đã trừ kho${nN ? `, ${nN} LK ngoài` : ""}${nT ? `, ${nT} linh kiện tháo từ máy` : ""}` : ""));
+      const nT = used.filter(u => u.src === "thao").length, nN = used.filter(u => u.src === "ngoai").length, nC = used.filter(u => u.src === "khach").length, nK = used.length - nC;
+      toast((t.stage === "dang_sua" ? "Đã lưu" : "Đã bắt đầu xử lý") + (nK ? ` · đã trừ kho${nN ? `, ${nN} LK ngoài` : ""}${nT ? `, ${nT} linh kiện tháo từ máy` : ""}` : "") + (nC ? ` · ${nC} linh kiện của khách sửa lại (không trừ kho)` : ""));
     }};
     open("actBg");
   }
