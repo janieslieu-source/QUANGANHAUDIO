@@ -62,7 +62,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 - **Vận chuyển – Thanh nút gọn (`#vcRepBar`):** 4 nút (data-acrep): 🛒 Đơn bán chờ gửi (`#vcOdBox`, badge) · 📦 Chờ gửi trả khách (`#vcTkBox`, badge) · 🗂️ Đã gửi – lưu trữ (`#vcDoneBox`) · 🧾 Chi phí (`#exVc`).
 - **Ngày công – Excel bảng chấm công** (`#ccXls`): trang 1 bảng công (X, ½… – dùng cho "Nhập lại Excel đã sửa", giữ nguyên), trang 2 "Giờ vào ra" (mỗi ô "07:45 - 17:05"), trang 3 "Chi tiết" (mỗi lượt: ngày, thứ, giờ vào, giờ ra, thời gian làm, số giờ, cách công ty).
 - **Số seri chỉ ở Kho / Bán hàng / Bảo hành** (nhập kho, xuất kho, bán, bảo hành) – KHÔNG hiện trong Chi phí / Nhập hàng NCC của Kế toán. Tồn kho: mỗi dòng tick Có seri / Không seri, sản phẩm có seri hiện "Seri x/tồn" và nút Bổ sung seri khi thiếu.
-- **Quy định seri (SN_RULE):** 525 + 5 số (hàng công ty) HOẶC seri hãng Tomko bắt đầu 900 / 1845 (4–25 ký tự, có thể có chữ và dấu gạch; "900" đơn lẻ vẫn báo sai). Đọc ảnh / mã vạch cũng nhận seri Tomko.
+- **Quy định seri (SN_RULE):** 525 + 5 số (hàng công ty) HOẶC seri hãng Tomko bắt đầu 900 / 1845 (4–25 ký tự, có thể có chữ và dấu gạch; "900" đơn lẻ vẫn báo sai). Đọc ảnh / mã vạch cũng nhận seri Tomko. Ô seri lúc tiếp nhận BH/SC cho gõ 2–5 seri (bộ HDMI không dây…) cách nhau "-", ",", "/" hoặc khoảng trắng (`snParts`, `snMultiOk`, `regOfSn` tìm sổ BH theo từng seri).
 - **Thông báo:** tất cả gom vào nút chuông đỏ góc dưới phải, bấm mới hiện; ẩn khi đang gõ.
 - **Tự cập nhật:** app kiểm tra `APP_BUILD` trên máy chủ mỗi phút / khi mở lại → có bản mới thì tự tải lại.
 
