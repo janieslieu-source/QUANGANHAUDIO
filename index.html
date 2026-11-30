@@ -736,25 +736,32 @@
 
     <!-- ===== KẾ TOÁN ===== -->
     <section id="v-ac" class="hide">
-      <div class="seg" id="acSeg"><button data-g="tk">🛠️ Bảo hành & Sửa chữa<span class="cnt hide"></span></button><button data-g="od" class="yel">🛒 Đơn bán<span class="cnt hide"></span></button></div>
+      <div class="panel" id="acRepBar" style="padding:10px 12px"><div class="gdrepg">
+        <button type="button" class="gdrep" data-acrep="acPayWrap"><span class="ic">💰</span>Chờ ghi nhận thanh toán<b class="gdbadge hide" id="acbPay"></b></button>
+        <button type="button" class="gdrep" data-acrep="debtBox"><span class="ic">📒</span>Công nợ<b class="gdbadge hide" id="acbDebt"></b></button>
+        <button type="button" class="gdrep" data-acrep="acPaidBox"><span class="ic">✅</span>Đã thanh toán</button>
+        <button type="button" class="gdrep" data-acrep="acWeekBox"><span class="ic">📊</span>Công nợ theo tuần</button>
+        <button type="button" class="gdrep" data-acrep="plBox"><span class="ic">💵</span>Bảng lương</button>
+        <button type="button" class="gdrep" data-acrep="exAc"><span class="ic">🧾</span>Chi phí</button></div>
+        <div class="seg" id="acSeg" style="margin-top:10px"><button data-g="tk">🛠️ Bảo hành & Sửa chữa<span class="cnt hide"></span></button><button data-g="od" class="yel">🛒 Đơn bán<span class="cnt hide"></span></button></div></div>
       <div class="panel odpanel hide" id="acReqBox"><h3>💵 Giám đốc báo khách đã trả – cần cập nhật <span class="sub" id="acReqCnt"></span></h3><div class="list" id="acReqList"></div></div>
       <div class="panel latebox hide" id="acBackBox"><h3>↩️ Giám đốc yêu cầu xem lại <span class="sub" id="acBackCnt"></span></h3><div class="list" id="acBackList"></div></div>
-      <div class="panel" id="acWaitBox"><h3><span id="acGrpLbl"></span>Chờ ghi nhận thanh toán <span class="sub" id="acCnt"></span></h3><div class="list" id="acList"></div></div>
-      <div class="panel" id="debtBox"><div class="row" style="align-items:center"><h3 style="margin:0">📒 Công nợ</h3><b id="debtSum" style="color:var(--bad)"></b></div>
+      <div class="panel kthid" id="acPayWrap" style="padding:0;border:0;background:none;box-shadow:none"><div class="panel" id="acWaitBox"><h3><span id="acGrpLbl"></span>Chờ ghi nhận thanh toán <span class="sub" id="acCnt"></span></h3><div class="list" id="acList"></div></div></div>
+      <div class="panel kthid" id="debtBox"><div class="row" style="align-items:center"><h3 style="margin:0">📒 Công nợ</h3><b id="debtSum" style="color:var(--bad)"></b></div>
         <div style="margin:10px 0"><input id="acQ" type="search" placeholder="Tìm khách, SĐT, seri, mã phiếu…" autocomplete="off"></div>
         <div class="list" id="debtList"></div>
         <div class="btns"><button class="btn" id="fileDebt">📊 Excel công nợ</button></div></div>
-      <div class="panel"><div class="row" style="align-items:center"><h3 style="margin:0">✅ Đã thanh toán</h3>
+      <div class="panel kthid" id="acPaidBox"><div class="row" style="align-items:center"><h3 style="margin:0">✅ Đã thanh toán</h3>
         <input type="month" id="acMonth" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div class="stats" style="grid-template-columns:repeat(2,1fr);margin:10px 0"><div class="stat c-ok"><b id="paidSum">0</b><span>Đã thu trong tháng</span></div><div class="stat"><b id="paidCnt">0</b><span>Số phiếu</span></div></div>
         <div class="list" id="paidList"></div>
         <div class="btns"><button class="btn" id="filePaid">📊 Excel thanh toán tháng</button></div></div>
-      <div class="panel"><div class="row" style="align-items:center"><h3 style="margin:0">📊 Công nợ theo tuần</h3>
+      <div class="panel kthid" id="acWeekBox"><div class="row" style="align-items:center"><h3 style="margin:0">📊 Công nợ theo tuần</h3>
         <input type="date" id="dwDate" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div id="dwBody" style="margin-top:10px"></div>
         <div class="btns" style="flex-wrap:wrap"><button class="btn" id="dwFile">📊 Excel tuần – nhóm đang xem</button><button class="btn pri" id="dwFileAll">📊 Excel tuần – tất cả</button></div></div>
-      <div class="panel hide" id="plBox"></div>
-      <div class="panel exbox" id="exAc"></div>
+      <div class="panel hide kthid" id="plBox"></div>
+      <div class="panel exbox kthid" id="exAc"></div>
     </section>
 
 
@@ -874,7 +881,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.16";
+window.APP_BUILD = "2026-11-30.17";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7153,7 +7160,11 @@ window.APP_BUILD = "2026-11-30.16";
     bindAny($("#paidList"));
     $("#paidList").querySelectorAll("[data-pedit]").forEach(b => b.onclick = () => openPay(b.dataset.pedit, null, true));
   }
-  function drawDebt(){
+  document.addEventListener("click", e => { const b = e.target.closest("[data-acrep]"); if (!b) return; const box = $("#" + b.dataset.acrep); if (!box) return;
+    const show = box.classList.contains("kthid"); box.classList.toggle("kthid", !show); b.classList.toggle("on", show); if (show) setTimeout(() => box.scrollIntoView({behavior: "smooth", block: "start"}), 30); });
+  function acBadges(){ const set = (id, n) => { const el = $("#" + id); if (el) { el.textContent = n; el.classList.toggle("hide", !n); } };
+    set("acbPay", [...tickets, ...orders].filter(x => x.stage === "cho_tt").length); set("acbDebt", [...tickets, ...orders].filter(x => x.stage === "cong_no").length); }
+  function drawDebt(){ try { acBadges(); } catch(e){}
     const q = norm($("#acQ").value);
     let debt = acPick().filter(t => t.stage === "cong_no");
     const total = debt.reduce((a,t) => a + (Number(t.pay?.amount)||0), 0);
