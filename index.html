@@ -542,9 +542,14 @@
 
     <!-- ===== VẬN CHUYỂN ===== -->
     <section id="v-vc" class="hide">
-      <div class="panel odpanel"><h3>🛒 Đơn bán chờ gửi <span class="sub" id="vcOdCnt"></span></h3><div class="list" id="vcOdList"></div></div>
-      <div class="panel"><h3>📦 Chờ gửi trả khách <span class="sub" id="vcCnt"></span></h3><div class="list" id="vcList"></div></div>
-      <div class="panel"><h3>🗂️ Đã gửi – lưu trữ</h3>
+      <div class="panel" id="vcRepBar" style="padding:10px 12px"><div class="gdrepg">
+        <button type="button" class="gdrep" data-acrep="vcOdBox"><span class="ic">🛒</span>Đơn bán chờ gửi<b class="gdbadge hide" id="vcbOd"></b></button>
+        <button type="button" class="gdrep" data-acrep="vcTkBox"><span class="ic">📦</span>Chờ gửi trả khách<b class="gdbadge hide" id="vcbTk"></b></button>
+        <button type="button" class="gdrep" data-acrep="vcDoneBox"><span class="ic">🗂️</span>Đã gửi – lưu trữ</button>
+        <button type="button" class="gdrep" data-acrep="exVc"><span class="ic">🧾</span>Chi phí</button></div></div>
+      <div class="panel odpanel kthid" id="vcOdBox"><h3>🛒 Đơn bán chờ gửi <span class="sub" id="vcOdCnt"></span></h3><div class="list" id="vcOdList"></div></div>
+      <div class="panel kthid" id="vcTkBox"><h3>📦 Chờ gửi trả khách <span class="sub" id="vcCnt"></span></h3><div class="list" id="vcList"></div></div>
+      <div class="panel kthid" id="vcDoneBox"><h3>🗂️ Đã gửi – lưu trữ</h3>
         <div class="seg" id="vcSeg"><button data-g="tk">🛠️ Bảo hành & Sửa chữa</button><button data-g="od" class="yel">🛒 Đơn bán</button></div>
         <div style="margin-bottom:10px"><input id="vcQ" type="search" placeholder="Tìm seri, khách, chành xe, mã vận đơn…" autocomplete="off"></div>
         <div class="list" id="vcDone"></div>
@@ -552,7 +557,7 @@
           <div class="two"><div style="min-width:0"><label>Từ ngày</label><input type="date" id="vcxFrom" style="width:100%;min-width:0;box-sizing:border-box"></div><div style="min-width:0"><label>Đến ngày</label><input type="date" id="vcxTo" style="width:100%;min-width:0;box-sizing:border-box"></div></div>
           <div class="sub" id="vcxInfo" style="margin-top:6px"></div>
           <div class="btns"><button type="button" class="btn pri" id="vcxFile">📊 Excel lịch sử vận chuyển</button></div></div></div>
-      <div class="panel exbox" id="exVc"></div>
+      <div class="panel exbox kthid" id="exVc"></div>
     </section>
 
     <!-- ===== BÁN HÀNG ===== -->
@@ -881,7 +886,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.18";
+window.APP_BUILD = "2026-11-30.19";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4045,7 +4050,7 @@ window.APP_BUILD = "2026-11-30.18";
   }
   function renderVC(){
     const wait = tickets.filter(t => WAIT_VC.includes(t.stage)).sort((a,b) => (a.updatedAt||"").localeCompare(b.updatedAt||""));
-    $("#vcCnt").textContent = wait.length ? `(${wait.length})` : "";
+    $("#vcCnt").textContent = wait.length ? `(${wait.length})` : ""; { const e = $("#vcbTk"); if (e) { e.textContent = wait.length; e.classList.toggle("hide", !wait.length); } }
     $("#vcList").innerHTML = wait.length ? wait.map(t => tkCard(t, t.stage === "kho_tra"
         ? `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Kho không duyệt (seri trùng) – trả nguyên trạng cho khách${t.snReject?.reason ? ". Lý do: " + esc(t.snReject.reason) : ""}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
         : t.stage === "kt_tra"
@@ -4057,7 +4062,7 @@ window.APP_BUILD = "2026-11-30.18";
     bindCards($("#vcList"));
     $("#vcList").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => openShip(b.dataset.ship));
     const wo = orders.filter(o => o.stage === "cho_vc").sort((a,b) => (isUrgent(b) - isUrgent(a)) || (a.updatedAt||"").localeCompare(b.updatedAt||""));
-    $("#vcOdCnt").textContent = wo.length ? `(${wo.length})` : "";
+    $("#vcOdCnt").textContent = wo.length ? `(${wo.length})` : ""; { const e = $("#vcbOd"); if (e) { e.textContent = wo.length; e.classList.toggle("hide", !wo.length); } }
     $("#vcOdList").innerHTML = wo.length ? wo.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-ship="${esc(o.id)}">🚚 Gửi hàng</button></div>`)).join("")
       : `<div class="empty">Không có đơn chờ gửi.</div>`;
     bindOd($("#vcOdList"));
