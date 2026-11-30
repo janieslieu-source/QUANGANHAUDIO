@@ -886,7 +886,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.21";
+window.APP_BUILD = "2026-11-30.22";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4552,7 +4552,7 @@ window.APP_BUILD = "2026-11-30.21";
       if (pdfBusy) throw new Error("x"); pdfBusy = true;
       try { toast("Đang tạo file báo giá…"); await loadScript(EXCELJS_URL);
         const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Báo giá", {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .3, right: .3, top: .4, bottom: .4, header: .2, footer: .2}}, views: [{showGridLines: false}]});
-        const FN = "Arial", YL = "FFD4AF37", GR = "FF2E7D32", DG = "FF14532D", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
+        const FN = "Arial", YL = "FFFDE67C", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
         ws.columns = [{width: 5}, {width: 10}, {width: 30}, {width: 9}, {width: 16}, {width: 12}, {width: 6}, {width: 5}, {width: 13}, {width: 14}];
         const NC = 10, fill = c => ({type: "pattern", pattern: "solid", fgColor: {argb: c}});
         const cell = (r, c, v, o = {}) => { const x = ws.getCell(r, c); x.value = v; x.font = {name: FN, size: o.size || 10, bold: !!o.bold, italic: !!o.italic, color: {argb: o.color || "FF111111"}}; x.alignment = {horizontal: o.align || "left", vertical: "middle", wrapText: true, indent: o.indent || 0}; if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; if (o.fmt) x.numFmt = o.fmt; return x; };
