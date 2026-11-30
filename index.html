@@ -411,7 +411,7 @@
         <div id="batchBox"></div>
         <h4 class="sechd" style="margin-top:6px">① Quét hoặc gõ số seri</h4>
         <label style="margin-top:4px">Số seri *</label><div class="snrow"><input name="serial" required placeholder="525xxxxx – quét hoặc gõ seri"><button type="button" class="scanbtn" data-scan="#recvForm [name=serial]" data-scankh="#recvForm [name=actCode]" data-scankh2="#recvForm [name=actCode2]" aria-label="Quét mã seri bằng camera">📷 Quét</button></div>
-        <div class="sub" id="snWarn" style="color:var(--warn);margin-top:4px"></div>
+        <div class="sub" id="snMulti" style="color:var(--ok)"></div><div class="sub" id="snWarn" style="color:var(--warn);margin-top:4px"></div>
         <div id="foundBox"></div>
         <div id="custKind"></div>
         <div id="custWrap" class="hide">
@@ -886,7 +886,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.19";
+window.APP_BUILD = "2026-11-30.20";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1853,10 +1853,14 @@ window.APP_BUILD = "2026-11-30.19";
   const isBox = name => { const n = norm(name); return /\bandroid\b|\btv ?box\b|\bbox\b/.test(n) && !/\b(loa|micro|mic|vang|cuc day|hdmi|amply|op|bao da)\b/.test(n); };
   const hasAct = name => isHead(name) || isBox(name);
   const F = $("#recvForm");
+  // bộ HDMI không dây… được gõ 2–5 seri trong 1 ô (cách nhau "-", ",", "/" hoặc khoảng trắng)
+  const snParts = sn => { sn = String(sn || "").trim(); return !sn ? [] : snOk(sn) ? [sn] : sn.split(/\s*[-,;/]\s*|\s+/).filter(Boolean); };
+  const snMultiOk = sn => { const p = snParts(sn); return p.length >= 1 && p.length <= 5 && p.every(snOk); };
+  const regOfSn = sn => findReg(sn) || snParts(sn).map(x => findReg(x)).find(Boolean) || null;
   function setTKind(v){ F.ttest.value = v ? "1" : ""; document.querySelectorAll("#tKind button").forEach(b => b.classList.toggle("on", b.dataset.tk === (v ? "1" : ""))); $("#tKindHint").classList.toggle("hide", !v); }
   document.querySelectorAll("#tKind button").forEach(b => b.onclick = () => setTKind(b.dataset.tk));
   function refreshRecv(){
-    const sn = F.serial.value.trim(), r = findReg(sn);
+    const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
     const hasSn = sn.length >= 4;
     const head = isHead(F.product.value || r?.product || "");
@@ -1864,7 +1868,7 @@ window.APP_BUILD = "2026-11-30.19";
     $("#recvForm .scanbtn").classList.toggle("hide", head);   // đầu karaoke: gõ tay, không quét
     $("#custWrap").classList.toggle("hide", !hasSn);
     if (!hasSn) $("#custKind").innerHTML = "";
-    else if (r) { const S = wStatus(sn), m = Number(r.months);
+    else if (r) { const S = wStatus(findReg(sn) ? sn : r.serial), m = Number(r.months);
       $("#custKind").innerHTML = `<div class="wbox ${S.w ? (S.w.ok ? "b-ok" : "b-bad") : ""}" style="margin-top:8px;text-align:left;font-size:14px"><b style="font-size:17px">👤 KHÁCH CŨ – seri đã có trong ${r.fromFile ? "sổ bảo hành (file thống kê)" : "hệ thống"}</b>
         <div style="margin-top:4px">Khách: <strong>${esc(r.customer || "—")}</strong>${r.phone ? ` · ${esc(r.phone)}` : ""}<br>Sản phẩm: <strong>${esc(r.product || "—")}</strong>${r.purchaseDate ? `<br>Mua ngày <strong>${fmt(r.purchaseDate)}</strong>${r.orderCode ? ` · đơn ${esc(r.orderCode)}` : ""}` : ""}</div>
         <div style="margin-top:4px;font-weight:700">${S.noDate ? "⚠️ Không ghi ngày bán – kiểm tra phiếu mua" : S.w.ok ? `🛡️ CÒN BẢO HÀNH${m >= 1200 ? " vĩnh viễn" : ` – còn ${S.days} ngày (hết hạn ${fmt(iso(S.exp))})`}` : `⛔ HẾT BẢO HÀNH từ ${fmt(iso(S.exp))}`}</div></div>`;
@@ -1872,7 +1876,8 @@ window.APP_BUILD = "2026-11-30.19";
     else { $("#custKind").innerHTML = `<div class="wbox" style="margin-top:8px;background:var(--infobg);color:var(--info);text-align:left;font-size:14px"><b style="font-size:17px">🆕 KHÁCH MỚI – seri chưa có trong hệ thống</b><div style="margin-top:4px">Kiểm tra lại số seri (quét lại nếu cần), rồi điền thông tin khách bên dưới. Seri này sẽ được ghi vào sổ khi lưu phiếu.</div></div>`;
       $("#custHead").textContent = "② Thông tin khách hàng mới"; }
     $("#typeWrap").classList.toggle("hide", !sn);
-    $("#snWarn").textContent = sn && !snOk(sn) ? `⚠️ Seri không đúng quy định (${SN_HINT}) – kiểm tra lại, hoặc bỏ qua nếu là hàng ngoài` : "";
+    $("#snWarn").textContent = sn && !snMultiOk(sn) ? `⚠️ Seri không đúng quy định (${SN_HINT}; bộ HDMI không dây gõ 2 seri cách nhau dấu "-") – kiểm tra lại, hoặc bỏ qua nếu là hàng ngoài` : "";
+    $("#snMulti").innerHTML = snParts(sn).length > 1 && snMultiOk(sn) ? `✅ ${snParts(sn).length} seri: ${snParts(sn).map(esc).join(" · ")}` : "";
     if (hasSn && bhIdx.has(keySN(sn))) { $("#custKind").innerHTML += bhHistHtml(sn);
       const last = bhIdx.get(keySN(sn))[0];   // seri chưa có trong sổ nhưng có lịch sử bảo hành: điền sẵn khách + sản phẩm lần gần nhất
       if (!r && last) { if (!F.customer.value.trim() && last.c) { F.customer.value = last.c; F.customer.dataset.auto = "1"; } if (!F.product.value.trim() && last.p) { F.product.value = last.p; F.product.dataset.auto = "1"; } } }
@@ -1935,7 +1940,7 @@ window.APP_BUILD = "2026-11-30.19";
   }
   F.customer.addEventListener("input", () => { if (F.serial.value.trim()) refreshRecv(); });
   F.serial.addEventListener("input", () => {
-    const r = findReg(F.serial.value);
+    const r = regOfSn(F.serial.value);
     const fill = (el, v) => { if (!el.value || el.dataset.auto === "1") { el.value = v || ""; el.dataset.auto = v ? "1" : ""; } };
     if (r) { fill(F.customer, r.customer); fill(F.product, r.product); fill(F.phone, r.phone); }
     else [F.customer, F.product, F.phone].forEach(el => { if (el.dataset.auto === "1") { el.value = ""; el.dataset.auto = ""; } });
@@ -1957,7 +1962,7 @@ window.APP_BUILD = "2026-11-30.19";
     { const L = dupTickets(F.serial.value), td = iso(new Date()), same = L.filter(t => iso(new Date(t.createdAt)) === td), op = L.filter(t => !CLOSED.includes(t.stage));
       const show = same.length ? same : op;
       if (show.length && !confirm(`${same.length ? "⛔ HÔM NAY đã nhập phiếu cho seri này" : "⚠️ Seri này đang có phiếu chưa xong"}:\n${show.slice(0, 3).map(t => `• ${t.code} – nhận ${fmtTime(t.createdAt)} – ${t.customer} – ${STAGES[t.stage]?.label || t.stage}`).join("\n")}\n\nVẫn tạo thêm phiếu mới? (Bấm Hủy nếu là phiếu trùng)`)) return; }
-    const r = findReg(F.serial.value);
+    const r = regOfSn(F.serial.value);
     const base = {customer:F.customer.value.trim(), phone:F.phone.value.trim(), product:F.product.value.trim(), serial:F.serial.value.trim()};
     let pd = "", mo = "";
     if (r && r.purchaseDate) { pd = r.purchaseDate; mo = r.months; }
