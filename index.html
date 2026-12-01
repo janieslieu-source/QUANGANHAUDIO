@@ -886,7 +886,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-11-30.22";
+window.APP_BUILD = "2026-12-01.1";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3638,7 +3638,7 @@ window.APP_BUILD = "2026-11-30.22";
       try { await advance(t, "dang_sua", `⚠️ Kho báo thiếu linh kiện test: ${why.trim()} – Kỹ thuật trả bổ sung rồi bấm Hoàn tất lại`, {testParts: parts}); toast("Đã báo Kỹ thuật"); } catch(err){} }
   }, true);
 
-  /* ================= ✏️ SỬA SỐ LƯỢNG TỒN KHO: Kho đề nghị → Giám đốc duyệt → áp dụng (ghi kiểm kê) ================= */
+  /* ================= ✏️ SỬA SỐ LƯỢNG TỒN KHO: Kho / GĐ sửa → áp dụng ngay (ghi kiểm kê), không cần duyệt ================= */
   const kkPending = name => expenses.find(x => x.kind === "kkreq" && x.status === "cho" && norm(x.product) === norm(name));
   function drawKkReq(){
     const L = expenses.filter(x => x.kind === "kkreq" && x.status === "cho").sort((a,b) => (a.at || "").localeCompare(b.at || ""));
@@ -3653,7 +3653,6 @@ window.APP_BUILD = "2026-11-30.22";
     const ed = e.target.closest("[data-kkedit]"), ok = e.target.closest("[data-kkok]"), no = e.target.closest("[data-kkno]");
     if (!ed && !ok && !no) return; e.stopPropagation(); e.preventDefault();
     if (ed) { const name = ed.dataset.kkedit, cur = stockOf(name) || 0;
-      if (kkPending(name)) { toast("Mặt hàng này đang chờ Giám đốc duyệt sửa"); return; }
       const v = prompt(`Sửa số lượng tồn: ${name}\nTồn hiện tại: ${cur}\n\nNhập số lượng ĐÚNG đang có trong kho:`, String(cur)); if (v === null) return;
       const to = parseInt(String(v).replace(/[^\d-]/g, ""), 10); if (isNaN(to) || to < 0) { toast("Số lượng không hợp lệ"); return; }
       if (to === cur) { toast("Số lượng không đổi"); return; }
@@ -3661,9 +3660,11 @@ window.APP_BUILD = "2026-11-30.22";
       if (!reason.trim()) { toast("Cần ghi lý do"); return; }
       const now = new Date().toISOString(), rec = {id: "kk_" + uid(), kind: "kkreq", product: name, from: cur, to, reason: reason.trim(), status: "cho", by: actor(), at: now, date: iso(new Date()), amount: 0};
       try {
-        if (boss) { await put("mv", {id: "mv_" + uid(), product: name, qty: to - cur, at: now, kind: "kiemke", ref: `Giám đốc sửa tồn: ${reason.trim()}`, by: actor()});
-          await put("ex", Object.assign(rec, {status: "duyet", doneAt: now, doneBy: actor()})); toast(`Đã sửa tồn ${name}: ${cur} → ${to}`); }
-        else { await put("ex", rec); pushTo("gd", "📦 Kho xin sửa số lượng tồn", `${name}: ${cur} → ${to} (${reason.trim()})`, rec.id); toast("Đã gửi Giám đốc duyệt sửa số lượng"); }
+        // sửa tồn áp dụng ngay (không cần Giám đốc duyệt) – vẫn ghi lại lịch sử + báo Giám đốc biết
+        { const old = kkPending(name); if (old) await put("ex", Object.assign({}, old, {status: "huy", doneAt: now, doneBy: actor(), rejectNote: "Đã sửa tồn trực tiếp"}));
+          await put("mv", {id: "mv_" + uid(), product: name, qty: to - cur, at: now, kind: "kiemke", ref: `${boss ? "Giám đốc" : "Kho"} sửa tồn: ${reason.trim()}`, by: actor()});
+          await put("ex", Object.assign(rec, {status: "duyet", doneAt: now, doneBy: actor()})); toast(`Đã sửa tồn ${name}: ${cur} → ${to}`);
+          if (!boss) pushTo("gd", "📦 Kho đã sửa số lượng tồn", `${name}: ${cur} → ${to} (${reason.trim()})`, rec.id); }
         if ($("#detail") && $("#detailBg")?.classList.contains("show")) showStockOf(name);
       } catch(err){}
       return; }
@@ -5615,7 +5616,7 @@ window.APP_BUILD = "2026-11-30.22";
     const more = rows.length - 100; rows = rows.slice(0, 100);
     $("#stockTable").innerHTML = rows.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Tồn</th><th>Đã xuất</th></tr>
       ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button> <button type="button" class="cpy" data-stdel="${esc(r.name)}" title="Xóa sản phẩm khỏi tồn kho" style="padding:2px 6px">🗑️</button> <button type="button" class="cpy" data-stimg="${esc(r.name)}" title="Thêm / đổi ảnh sản phẩm" style="padding:2px 6px">📷</button>` : ""}${prImgs(r.name).length ? `<div style="display:flex;gap:4px;margin-top:4px">${prImgs(r.name).map((u, i) => `<img src="${u}" data-imgv="${esc(r.name)}" data-i="${i}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn);
-        return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 Seri ${sn}/${r.inn} – thiếu ${miss} seri</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung seri</button>` : ""}` : `<b style="color:var(--ok)">🔢 Seri ${sn}/${r.inn} – đủ seri</b>`}</div>`; })()}</td><td style="white-space:nowrap"><b style="color:${r.inn ? "var(--ok)" : "var(--bad)"}">${r.inn}</b>${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn (Giám đốc duyệt)" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
+        return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 Seri ${sn}/${r.inn} – thiếu ${miss} seri</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung seri</button>` : ""}` : `<b style="color:var(--ok)">🔢 Seri ${sn}/${r.inn} – đủ seri</b>`}</div>`; })()}</td><td style="white-space:nowrap"><b style="color:${r.inn ? "var(--ok)" : "var(--bad)"}">${r.inn}</b>${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
       : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có hàng tồn. Bấm “Nhập hàng từ file Excel” để tải danh sách lên."}</div>`;
     $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel],[data-stimg],[data-imgv]")) return; showStockOf(tr.dataset.p); });
     $("#stockTable").querySelectorAll("[data-stimg]").forEach(b => b.onclick = e => { e.stopPropagation(); openProdImg(b.dataset.stimg); });
