@@ -887,7 +887,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-02.4";
+window.APP_BUILD = "2026-12-02.5";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6893,13 +6893,17 @@ window.APP_BUILD = "2026-12-02.4";
   }
   // giờ làm: (tan ca – vào ca) tính ra phút, quy đổi 60 phút = 1 giờ
   const ccMin = lg => lg && lg.in && lg.out ? Math.max(0, Math.round((new Date(lg.out) - new Date(lg.in)) / 60000)) : 0;
+  // ⏰ làm thêm giờ: phần thời gian làm SAU 17:00 (vào ca sau 17h thì tính từ giờ vào)
+  const CC_OT_FROM = 17;
+  const ccOT = lg => { if (!lg || !lg.in || !lg.out) return 0; const o = new Date(lg.in); o.setHours(CC_OT_FROM, 0, 0, 0);
+    const st = Math.max(o.getTime(), new Date(lg.in).getTime()); return Math.max(0, Math.round((new Date(lg.out).getTime() - st) / 60000)); };
   const hm = m => `${Math.floor(m / 60)} giờ${m % 60 ? ` ${m % 60} phút` : ""}`;
   const hDec = m => Math.round(m / 60 * 100) / 100;
   const tm = t => new Date(t).toLocaleTimeString("vi-VN", {hour: "2-digit", minute: "2-digit"});
   const hhmm = t => { if (!t) return ""; const d = new Date(t); return isNaN(d) ? "" : String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   function ccSummary(ym, nvId){
-    const n = ccDays(ym), s = {work: 0, leave: 0, unpaid: 0, marks: 0, mins: 0};
-    ccLogs(ym).forEach(lg => { if (lg.nvId === nvId) s.mins += ccMin(lg); });
+    const n = ccDays(ym), s = {work: 0, leave: 0, unpaid: 0, marks: 0, mins: 0, ot: 0, otDays: 0};
+    ccLogs(ym).forEach(lg => { if (lg.nvId === nvId) { s.mins += ccMin(lg); const o = ccOT(lg); if (o) { s.ot += o; s.otDays++; } } });
     for (let d = 1; d <= n; d++) { const {c} = ccCode(ym, nvId, d); if (!c) continue; s.marks++;
       if (c === "X") s.work += 1; else if (c === "H") s.work += 0.5; else if ("PLR".includes(c)) s.leave += 1; else if (c === "K") s.unpaid += 1; }
     return s;
@@ -6932,20 +6936,20 @@ window.APP_BUILD = "2026-12-02.4";
     const emps = ccPeople(), n = ccDays(ccYm), [y, m] = ccYm.split("-"), sh = ccSheet(ccYm), tdy = iso(new Date());
     const wd = d => new Date(+y, +m - 1, d).getDay();
     host.innerHTML = `<div class="row" style="align-items:center"><h3 style="margin:0">📅 Chấm công tháng ${m}/${y} <span class="sub" style="font-weight:400">(tự động từ tab Chấm công)</span></h3><input type="month" id="ccMonth" value="${ccYm}" style="width:auto;padding:7px 9px;font-size:14px"></div>
-      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Cột <b>Giờ</b> = tổng giờ làm (60 phút = 1 giờ). Chạm vào ô để xem giờ vào / ra.</div>
+      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Cột <b>Giờ</b> = tổng giờ làm (60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = số giờ làm thêm sau 17:00. Chạm vào ô để xem giờ vào / ra.</div>
       <div class="reason" style="margin:6px 0;background:#dcfce7;color:#166534">✏️ <b>Chạm vào ô trong bảng để sửa chấm công</b> (cả ngày, ½, phép, nghỉ… hoặc sửa giờ vào / tan ca) – lưu xong tự cập nhật Ngày công, tổng giờ và bảng lương. Vẫn có thể sửa nhiều ô bằng Excel.</div>
       ${(() => { if (!ccDay || ccDay.slice(0, 7) !== ccYm) ccDay = tdy.slice(0, 7) === ccYm ? tdy : ccYm + "-01";
         const dd = +ccDay.slice(8), dym = ccDay.slice(0, 7), past = ccDay < tdy, isT = ccDay === tdy, TH = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date(ccDay + "T00:00:00").getDay()];
         const L = emps.map(e => { const r = ccCode(dym, e.id, dd); return {e, r, lg: r.lg || expenses.find(x => x.kind === "cclog" && x.nvId === e.id && x.date === ccDay)}; }), ok = L.filter(x => x.lg?.in).length;
         const nav = (k, t) => `<button type="button" class="btn sm" data-ccday="${k}" style="width:auto;flex:0 0 auto;padding:6px 12px">${t}</button>`;
         return `<div class="found" style="margin:8px 0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b style="flex:1 1 100%">🔍 Xem chấm công theo ngày</b>${nav(-1, "◀")}<input type="date" id="ccDayPick" value="${ccDay}" min="${ccYm}-01" max="${ccYm}-${String(n).padStart(2, "0")}" style="width:auto;flex:1;min-width:140px;padding:6px 8px;font-size:15px">${nav(1, "▶")}${isT ? "" : nav(0, "Hôm nay")}</div>
-          <b>${isT ? "Hôm nay " : ""}${TH} ${fmt(ccDay)}: ${ok}/${L.length} người đã chấm công</b>${L.map(({e, r, lg}) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)"><span>${lg?.in ? `<b style="color:#16a34a">✅</b>` : r.c ? "📝" : past ? "❌" : "⏳"} <b>${esc(ccShort(e.name))}</b>${norm(e.name) !== norm(ccShort(e.name)) ? ` <span class="sub">${esc(e.name)}</span>` : ""}</span><span class="sub" style="text-align:right">${lg?.in ? `vào ${tm(lg.in)}${lg.out ? ` · tan ${tm(lg.out)} · ${hDec(ccMin(lg)).toLocaleString("vi-VN")} giờ` : " · chưa chấm tan ca"}${lg.inLoc?.dist != null ? ` · ${lg.inLoc.dist} m` : ""}` : r.c ? `<b>${CC_LABEL[r.c] || r.c}</b>` : ccDay > tdy ? "chưa tới ngày" : past ? `<span style="color:var(--bad)">không chấm công</span>` : "chưa chấm"}</span></div>`).join("")}</div>`; })()}
+          <b>${isT ? "Hôm nay " : ""}${TH} ${fmt(ccDay)}: ${ok}/${L.length} người đã chấm công</b>${L.map(({e, r, lg}) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line)"><span>${lg?.in ? `<b style="color:#16a34a">✅</b>` : r.c ? "📝" : past ? "❌" : "⏳"} <b>${esc(ccShort(e.name))}</b>${norm(e.name) !== norm(ccShort(e.name)) ? ` <span class="sub">${esc(e.name)}</span>` : ""}</span><span class="sub" style="text-align:right">${lg?.in ? `vào ${tm(lg.in)}${lg.out ? ` · tan ${tm(lg.out)} · ${hDec(ccMin(lg)).toLocaleString("vi-VN")} giờ${ccOT(lg) ? ` · <b style="color:#7c3aed">⏰ tăng ca ${hm(ccOT(lg))}</b>` : ""}` : " · chưa chấm tan ca"}${lg.inLoc?.dist != null ? ` · ${lg.inLoc.dist} m` : ""}` : r.c ? `<b>${CC_LABEL[r.c] || r.c}</b>` : ccDay > tdy ? "chưa tới ngày" : past ? `<span style="color:var(--bad)">không chấm công</span>` : "chưa chấm"}</span></div>`).join("")}</div>`; })()}
       ${emps.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="cctab" style="border-collapse:collapse;font-size:13px">
-        <tr><th style="position:sticky;left:0;background:var(--card);text-align:left;min-width:110px;padding:4px">Nhân viên</th>${Array.from({length: n}, (_, i) => `<th data-ccth="${ccYm}-${String(i + 1).padStart(2, "0")}" style="padding:2px;min-width:30px;cursor:pointer;${wd(i + 1) === 0 ? "background:var(--line)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === tdy ? ";color:var(--brand)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === ccDay ? ";outline:2px solid var(--brand);outline-offset:-2px;border-radius:6px" : ""}">${i + 1}<div class="sub" style="font-size:10px">${["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]}</div></th>`).join("")}<th style="padding:4px">Công</th><th style="padding:4px">Giờ</th><th style="padding:4px">Nghỉ</th><th style="padding:4px">K</th></tr>
+        <tr><th style="position:sticky;left:0;background:var(--card);text-align:left;min-width:110px;padding:4px">Nhân viên</th>${Array.from({length: n}, (_, i) => `<th data-ccth="${ccYm}-${String(i + 1).padStart(2, "0")}" style="padding:2px;min-width:30px;cursor:pointer;${wd(i + 1) === 0 ? "background:var(--line)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === tdy ? ";color:var(--brand)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === ccDay ? ";outline:2px solid var(--brand);outline-offset:-2px;border-radius:6px" : ""}">${i + 1}<div class="sub" style="font-size:10px">${["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]}</div></th>`).join("")}<th style="padding:4px">Công</th><th style="padding:4px">Giờ</th><th style="padding:4px;color:#7c3aed" title="Giờ làm thêm sau 17:00">Tăng ca</th><th style="padding:4px">Nghỉ</th><th style="padding:4px">K</th></tr>
         ${emps.map(e => { const s = ccSummary(ccYm, e.id); return `<tr><td style="position:sticky;left:0;background:var(--card);padding:4px;font-weight:600;white-space:nowrap">${esc(e.name)}</td>
           ${Array.from({length: n}, (_, i) => { const r = ccCode(ccYm, e.id, i + 1); return `<td class="cccell" data-nv="${esc(e.id)}" data-d="${i + 1}" title="${esc(r.lg ? `Vào ${tm(r.lg.in)}${r.lg.out ? " · ra " + tm(r.lg.out) + " · làm " + hm(ccMin(r.lg)) : ""}${r.lg.inLoc ? ` · cách công ty ${r.lg.inLoc.dist ?? "?"} m` : ""}` : CC_LABEL[r.c] || "Chưa chấm")}"
             style="border:1px solid var(--line);text-align:center;cursor:pointer;height:34px;font-weight:700;${wd(i + 1) === 0 ? "background:var(--line);" : ""}${r.src === "nv" ? "background:#dcfce7;color:#16a34a;" : ""}${r.c === "K" ? "color:var(--bad);" : "PLR".includes(r.c) && r.c ? "color:var(--warn);" : ""}">${r.src === "nv" && r.c === "X" ? "✔" : CC_SHOW[r.c] || ""}</td>`; }).join("")}
-          <td style="text-align:center;font-weight:700;padding:4px">${s.work}</td><td style="text-align:center;padding:4px" title="${s.mins ? hm(s.mins) : ""}">${s.mins ? hDec(s.mins) : ""}</td><td style="text-align:center;padding:4px">${s.leave}</td><td style="text-align:center;padding:4px;color:var(--bad)">${s.unpaid || ""}</td></tr>`; }).join("")}</table></div>`
+          <td style="text-align:center;font-weight:700;padding:4px">${s.work}</td><td style="text-align:center;padding:4px" title="${s.mins ? hm(s.mins) : ""}">${s.mins ? hDec(s.mins) : ""}</td><td style="text-align:center;padding:4px;color:#7c3aed;font-weight:700" title="${s.ot ? `Làm thêm sau 17:00: ${hm(s.ot)} (${s.otDays} ngày)` : ""}">${s.ot ? hDec(s.ot) : ""}</td><td style="text-align:center;padding:4px">${s.leave}</td><td style="text-align:center;padding:4px;color:var(--bad)">${s.unpaid || ""}</td></tr>`; }).join("")}</table></div>`
         : `<div class="empty">Chưa có nhân viên.</div>`}
       ${(() => { const O = ccLogs(ccYm).filter(lg => !emps.some(e => e.id === lg.nvId)); return O.length ? `<div class="reason" style="margin:8px 0;background:var(--badbg);color:var(--bad)">⚠️ <b>${O.length} lượt chấm công không khớp tên nhân viên nào trong bảng</b> (tên trong danh mục nhân viên bị đổi / xóa):${O.sort((a, b) => a.date.localeCompare(b.date)).map(lg => `<br>• <b>${esc(lg.name || lg.nvId)}</b> ngày ${fmt(lg.date)}: vào ${lg.in ? tm(lg.in) : "?"}${lg.out ? ` · tan ${tm(lg.out)} · ${hm(ccMin(lg))}` : ""}`).join("")}</div>` : ""; })()}
       <div class="btns" style="flex-wrap:wrap"><button type="button" class="btn" id="ccXls">📊 Xuất Excel bảng chấm công</button><label class="btn" style="text-align:center">📥 Nhập lại Excel đã sửa<input type="file" id="ccXlsIn" accept=".xlsx,.xls" hidden></label></div>
@@ -6988,7 +6992,7 @@ window.APP_BUILD = "2026-12-02.4";
         <label>Ghi chú <span class="sub">(không bắt buộc)</span></label><input name="ccnote" value="${esc(note)}" placeholder="VD: quên chấm, đi công trình, nghỉ ốm…" autocomplete="off">
         <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu</button></div>`;
       F.querySelectorAll("[data-cc]").forEach(b => b.onclick = () => { pick = b.dataset.cc; F.querySelectorAll("[data-cc]").forEach(x => x.classList.toggle("sel", x === b)); });
-      const hrs = () => { const a = F.ccin.value, b = F.ccout.value; F.querySelector(".cchrs").innerHTML = a && b ? (b > a ? `Giờ làm: <b>${hm(ccMin({in: ds + "T" + a, out: ds + "T" + b}))}</b>` : `<b style="color:var(--bad)">Giờ tan phải sau giờ vào</b>`) : a ? "Chưa có giờ tan ca" : ""; };
+      const hrs = () => { const a = F.ccin.value, b = F.ccout.value; F.querySelector(".cchrs").innerHTML = a && b ? (b > a ? `Giờ làm: <b>${hm(ccMin({in: ds + "T" + a, out: ds + "T" + b}))}</b>${ccOT({in: ds + "T" + a, out: ds + "T" + b}) ? ` · <b style="color:#7c3aed">⏰ tăng ca ${hm(ccOT({in: ds + "T" + a, out: ds + "T" + b}))}</b>` : ""}` : `<b style="color:var(--bad)">Giờ tan phải sau giờ vào</b>`) : a ? "Chưa có giờ tan ca" : ""; };
       F.ccin.oninput = hrs; F.ccout.oninput = hrs; hrs();
       actCtx = {run: async () => { const nt = F.ccnote.value.trim(), a = F.ccin.value, b = F.ccout.value;
         if (b && !a) { toast("Nhập giờ vào ca trước"); throw new Error("x"); }
@@ -7042,16 +7046,16 @@ window.APP_BUILD = "2026-12-02.4";
       const lgOf = (nv, d) => expenses.find(x => x.kind === "cclog" && x.nvId === nv && x.date === `${ccYm}-${String(d).padStart(2, "0")}`);
       const cellT = lg => !lg?.in ? "" : `${tm(lg.in)} - ${lg.out ? tm(lg.out) : "chưa ra"}`;
       const aoa2 = [[COMPANY], [`GIỜ VÀO – GIỜ RA THÁNG ${m}/${y}`], ["Mỗi ô: giờ vào - giờ ra (nhân viên tự chấm). Cột Tổng giờ = tổng giờ làm trong tháng"], [],
-        ["", "", ...Array.from({length: n}, (_, i) => ["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]), "", ""],
-        ["STT", "Họ và tên", ...Array.from({length: n}, (_, i) => String(i + 1)), "Ngày công", "Tổng giờ làm"],
-        ...emps.map((e, i) => { const s = ccSummary(ccYm, e.id); return [i + 1, e.name, ...Array.from({length: n}, (_, d) => cellT(lgOf(e.id, d + 1))), s.work, hDec(s.mins)]; })];
-      const ws2 = X.utils.aoa_to_sheet(aoa2); ws2["!cols"] = [{wch: 5}, {wch: 24}, ...Array(n).fill({wch: 14}), {wch: 10}, {wch: 11}];
+        ["", "", ...Array.from({length: n}, (_, i) => ["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]), "", "", ""],
+        ["STT", "Họ và tên", ...Array.from({length: n}, (_, i) => String(i + 1)), "Ngày công", "Tổng giờ làm", "Giờ tăng ca (sau 17h)"],
+        ...emps.map((e, i) => { const s = ccSummary(ccYm, e.id); return [i + 1, e.name, ...Array.from({length: n}, (_, d) => cellT(lgOf(e.id, d + 1))), s.work, hDec(s.mins), s.ot ? hDec(s.ot) : ""]; })];
+      const ws2 = X.utils.aoa_to_sheet(aoa2); ws2["!cols"] = [{wch: 5}, {wch: 24}, ...Array(n).fill({wch: 14}), {wch: 10}, {wch: 11}, {wch: 12}];
       ws2["!merges"] = [0, 1, 2].map(r => ({s: {r, c: 0}, e: {r, c: n + 3}})); ws2["!freeze"] = {xSplit: 2, ySplit: 6};
       X.utils.book_append_sheet(wb, ws2, `Gio vao ra T${m}-${y}`);
       const det = []; emps.forEach(e => { for (let d = 1; d <= n; d++) { const lg = lgOf(e.id, d); if (!lg?.in) continue; const mi = ccMin(lg);
-        det.push([det.length + 1, e.name, `${String(d).padStart(2, "0")}/${m}/${y}`, ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][wd(d)], tm(lg.in), lg.out ? tm(lg.out) : "chưa chấm ra", mi ? hm(mi) : "", mi ? hDec(mi) : "", lg.inLoc?.dist != null ? lg.inLoc.dist : "", CC_SHOW[ccCode(ccYm, e.id, d).c] || ""]); } });
-      const ws3 = X.utils.aoa_to_sheet([[COMPANY], [`CHI TIẾT CHẤM CÔNG THÁNG ${m}/${y}`], [], ["STT", "Họ và tên", "Ngày", "Thứ", "Giờ vào", "Giờ ra", "Thời gian làm", "Số giờ", "Cách công ty (m)", "Công"], ...det]);
-      ws3["!cols"] = [{wch: 5}, {wch: 24}, {wch: 12}, {wch: 9}, {wch: 9}, {wch: 13}, {wch: 16}, {wch: 8}, {wch: 15}, {wch: 6}];
+        det.push([det.length + 1, e.name, `${String(d).padStart(2, "0")}/${m}/${y}`, ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][wd(d)], tm(lg.in), lg.out ? tm(lg.out) : "chưa chấm ra", mi ? hm(mi) : "", mi ? hDec(mi) : "", lg.inLoc?.dist != null ? lg.inLoc.dist : "", CC_SHOW[ccCode(ccYm, e.id, d).c] || "", ccOT(lg) ? hm(ccOT(lg)) : "", ccOT(lg) ? hDec(ccOT(lg)) : ""]); } });
+      const ws3 = X.utils.aoa_to_sheet([[COMPANY], [`CHI TIẾT CHẤM CÔNG THÁNG ${m}/${y}`], [], ["STT", "Họ và tên", "Ngày", "Thứ", "Giờ vào", "Giờ ra", "Thời gian làm", "Số giờ", "Cách công ty (m)", "Công", "Tăng ca (sau 17h)", "Giờ tăng ca"], ...det]);
+      ws3["!cols"] = [{wch: 5}, {wch: 24}, {wch: 12}, {wch: 9}, {wch: 9}, {wch: 13}, {wch: 16}, {wch: 8}, {wch: 15}, {wch: 6}, {wch: 16}, {wch: 11}];
       X.utils.book_append_sheet(wb, ws3, `Chi tiet T${m}-${y}`);
       await saveBlob(`Cham-cong_${ccYm}.xlsx`, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), "Đã lưu bảng chấm công"); } catch(e){ toast("Không tạo được file Excel"); } };
   }
