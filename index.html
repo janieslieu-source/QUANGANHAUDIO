@@ -886,7 +886,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-02.1";
+window.APP_BUILD = "2026-12-02.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7060,14 +7060,17 @@ window.APP_BUILD = "2026-12-02.1";
       const id = F.ccnv?.value || "", lg = id ? myLog(id) : null, ym = d.slice(0, 7), s = id ? ccSummary(ym, id) : null;
       st.innerHTML = !id ? "Chọn tên của bạn để chấm công." : lg ? `Hôm nay: vào ca <b>${tm(lg.in)}</b>${lg.out ? ` · tan ca <b>${tm(lg.out)}</b><br>Giờ làm hôm nay: <b>${hm(ccMin(lg))}</b> = <b>${hDec(ccMin(lg))} giờ</b>` : ` · <b>chưa tan ca</b> (đã làm ${hm(Math.max(0, Math.round((Date.now() - new Date(lg.in)) / 60000)))})`}` : "Hôm nay <b>chưa chấm công</b>.";
       if (s) st.innerHTML += `<br>Tháng ${ym.slice(5)}: <b>${s.work}</b> công · <b>${hDec(s.mins)}</b> giờ làm${s.leave ? ` · ${s.leave} ngày nghỉ có lương` : ""}${s.unpaid ? ` · ${s.unpaid} ngày không lương` : ""}`;
-      const noLoc = !ccCfg()?.lat; q(".ccIn").disabled = noLoc || !id || !!lg; q(".ccOut").disabled = noLoc || !id || !lg || !!lg.out; };
+      const noLoc = !ccCfg()?.lat; q(".ccIn").disabled = noLoc || !id || !!lg; q(".ccOut").disabled = noLoc || !id || !lg || !!lg.out;
+      // chưa vào ca: chỉ hiện ▶ Vào ca · đã vào ca: ẩn Vào ca, chỉ hiện ⏹ Tan ca · đã tan ca: ẩn cả 2, chốt giờ làm (đã ghi vào Ngày công)
+      q(".ccIn").classList.toggle("hide", !!lg?.in); q(".ccOut").classList.toggle("hide", !lg?.in || !!lg?.out);
+      q(".ccDone").innerHTML = lg?.in && lg.out ? `<div class="ccok" style="margin-top:10px"><b style="font-size:17px">🔒 Đã chốt giờ làm hôm nay</b><div style="font-size:16px;margin-top:4px">Vào ca <b>${tm(lg.in)}</b> → tan ca <b>${tm(lg.out)}</b> = <b>${hm(ccMin(lg))}</b> (${hDec(ccMin(lg)).toLocaleString("vi-VN")} giờ)</div><div class="sub" style="color:#166534;margin-top:4px">✅ Đã ghi vào Ngày công – ngày ${fmt(lg.date)}</div></div>` : ""; };
     F.innerHTML = `${sheet ? `<div class="grab"></div>` : ""}<h2 style="margin:0 0 4px">🕘 Chấm công</h2><div class="sub">${fmt(d)} · ${tm(new Date())} · giờ làm tính theo phút, 60 phút = 1 giờ</div>
       ${emps.length ? `<label>Bấm vào đúng tên của bạn</label><input type="hidden" name="ccnv" value="${esc(me)}">
         <div class="ccppl">${emps.map(e => `<button type="button" class="ccp ${e.id === me ? "sel" : ""}" data-ccp="${esc(e.id)}">${esc(ccShort(e.name))}${norm(e.name) !== norm(ccShort(e.name)) ? `<small>${esc(e.name)}</small>` : ""}${myLog(e.id)?.in ? `<span class="tk">✔</span>` : ""}</button>`).join("")}</div>
         ${ccCfg()?.lat ? `<div class="sub" style="margin-top:10px">📍 Cần bật định vị – chỉ chấm được khi bạn ở trong phạm vi <b>${ccRadius()} m</b> quanh công ty.</div>`
           : `<div class="reason" style="background:var(--badbg);color:var(--bad);margin-top:10px">⚠️ Công ty <b>chưa đặt vị trí chấm công</b> nên chưa chấm được. Báo Kế toán / Giám đốc đứng tại công ty bấm “📍 Đặt vị trí công ty”.</div>`}<input type="checkbox" name="ccgps" checked hidden>
         <div class="ccOkBox"></div><div class="found ccStat" style="margin-top:10px"></div>
-        <div class="btns"><button type="button" class="btn okb ccIn">▶ Vào ca</button><button type="button" class="btn pri ccOut">⏹ Tan ca</button></div>`
+        <div class="btns"><button type="button" class="btn okb ccIn">▶ Vào ca</button><button type="button" class="btn pri ccOut">⏹ Tan ca</button></div><div class="ccDone"></div>`
       : `<div class="empty">Chưa có danh sách nhân viên.</div>`}
       ${sheet ? `<div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button></div>` : ""}`;
     if (sheet) { actCtx = null; open("actBg"); }
