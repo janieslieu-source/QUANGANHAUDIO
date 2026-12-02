@@ -888,7 +888,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-03.4";
+window.APP_BUILD = "2026-12-03.6";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3923,6 +3923,7 @@ window.APP_BUILD = "2026-12-03.4";
 
   /* ================= 🏗️ HÀNG TẠM XUẤT ĐI CÔNG TRÌNH (Kỹ thuật → Kho duyệt xuất → trả về kho / chốt đã lắp) ================= */
   const ctReqs = () => expenses.filter(x => x.kind === "ctreq");
+  let ctFillFromDraft = null;   // 🏗️ đơn nháp Bán hàng → phiếu xuất hàng cho khách lắp công trình (gán trong khối công trình)
   const CT_ST = {nhap: ["📝 nháp – chưa gửi Kho", "var(--muted)"], cho: ["⏳ chờ Kho duyệt xuất", "#b45309"], out: ["🏗️ đang ở công trình", "var(--brand)"], done: ["✅ đã chốt", "var(--ok)"], no: ["✖ Kho từ chối", "var(--bad)"]};
   const ctLeft = x => x.rows.map(r => Object.assign({}, r, {left: r.qty - (r.back || 0) - (r.used || 0), remSns: (r.sns || []).filter(sn => !(r.snBack || []).includes(sn) && !(r.snUsed || []).includes(sn))}));
   function ctCard(x, btns){ const st = CT_ST[x.status] || ["", ""];
@@ -3955,7 +3956,18 @@ window.APP_BUILD = "2026-12-03.4";
     lmAddRow("ct"); $("#ctAdd").onclick = () => { lmAddRow("ct"); $("#ctRows").lastElementChild.querySelector(".lmn").focus(); };
     let ctDraft = null;   // nháp đang làm tiếp
     const ctRowsRead = () => [...document.querySelectorAll("#ctRows .lmrow")].map(el => Object.assign({name: el.querySelector(".lmn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lmq").value) || 1)}, el._allSns && el._allSns().length ? {sns: el._allSns()} : {}, el._snMode === false ? {noSn: true} : {})).filter(r => r.name);
-    const ctReset = () => { $("#ctRows").innerHTML = ""; lmAddRow("ct"); ["ctName", "ctCus", "ctPhone", "ctAddr", "ctNote"].forEach(id => $("#" + id).value = ""); ctDraft = null; $("#ctDraftInfo").innerHTML = ""; ctType = null; ctTypeDraw(); };
+    let ctSrcOd = null;   // đơn nháp Bán hàng đang chuyển thành phiếu công trình
+    const ctReset = () => { $("#ctRows").innerHTML = ""; lmAddRow("ct"); ["ctName", "ctCus", "ctPhone", "ctAddr", "ctNote"].forEach(id => $("#" + id).value = ""); ctDraft = null; ctSrcOd = null; $("#ctDraftInfo").innerHTML = ""; ctType = null; ctTypeDraw(); };
+    ctFillFromDraft = x => { ctReset();
+      const L = [...(x.lines || []).filter(l => !l.direct), ...(x.gifts || [])].filter(l => l.product);
+      if (L.length) $("#ctRows").innerHTML = "";
+      L.forEach(l => { lmAddRow("ct"); const row = $("#ctRows").lastElementChild, q = row.querySelector(".lmq");
+        row.querySelector(".lmn").value = findProduct(l.product)?.name || l.product; row._snMode = !findProduct(l.product)?.noSerial; row._snT = true; row._qT = true; q.value = l.qty || 1; row._snSync && row._snSync(); q.dispatchEvent(new Event("input")); });
+      $("#ctName").value = `Công trình ${x.customer || ""}`.trim(); $("#ctCus").value = x.customer || ""; $("#ctPhone").value = x.phone || ""; $("#ctAddr").value = x.address || ""; $("#ctNote").value = x.note || "";
+      ctType = "sa"; ctTypeDraw(); ctSrcOd = x;
+      $("#ctDraftInfo").innerHTML = `🛒 Lấy từ đơn nháp <b>${esc(x.customer || "chưa có tên khách")}</b> – kiểm tra hàng, seri, tên công trình rồi bấm <b>Gửi Kho duyệt xuất</b> (gửi xong tự xóa đơn nháp)`;
+      const cb = $("#ktCtBox"); cb.classList.remove("kthid"); document.querySelector('#saCtBar [data-acrep="ktCtBox"]')?.classList.add("on");
+      setTimeout(() => cb.scrollIntoView({behavior: "smooth", block: "start"}), 30); toast("Đã chuyển đơn nháp sang Xuất hàng cho khách lắp công trình"); };
     const ctInfo = () => { $("#ctDraftInfo").innerHTML = ctDraft ? `📝 Đang làm tiếp nháp <b>${esc(ctDraft.name || "chưa đặt tên")}</b> – lưu lúc ${fmtTime(ctDraft.savedAt || ctDraft.at)} · <a href="#" id="ctNew">bắt đầu phiếu mới</a>` : "";
       const a = $("#ctNew"); if (a) a.onclick = e => { e.preventDefault(); ctReset(); }; };
     $("#ctSave").onclick = async () => {
@@ -3990,6 +4002,7 @@ window.APP_BUILD = "2026-12-03.4";
       const now = new Date().toISOString(), code = "CT" + iso(new Date()).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase(), b = $("#ctGo"); b.disabled = true;
       try { await put("ex", {id: ctDraft ? ctDraft.id : "ct_" + uid(), kind: "ctreq", code, rows, name, customer: cus, phone: v("ctPhone"), address: addr, note: v("ctNote"), status: "cho", by: actor(), fromRole: ctTypeV(), at: now, date: iso(new Date()), amount: 0});
         pushTo("wh", ctTypeV() === "sa" ? "🏗️ Bán hàng: khách mua lắp công trình – chờ Kho xuất" : "🏗️ Kỹ thuật đề nghị tạm xuất công trình", `${name} – ${cus}`); toast(`Đã gửi Kho duyệt xuất: ${name}`);
+        if (ctSrcOd) { try { await delDoc("ex", ctSrcOd.id); drawOdDrafts(); } catch(err){} }
         ctReset(); drawCt(); } catch(e){} finally { b.disabled = false; } };
   }
   document.addEventListener("click", async e => {
@@ -4516,8 +4529,18 @@ window.APP_BUILD = "2026-12-03.4";
     const now = new Date().toISOString(), b = $("#odSave"); b.disabled = true;
     try { const x = Object.assign({id: odDraft ? odDraft.id : "odd_" + uid(), kind: "oddraft", at: odDraft?.at || now, date: iso(new Date()), amount: 0}, d, {savedAt: now, by: actor()});
       await put("ex", x); odDraft = x; odDraftInfo(); drawOdDrafts(); toast(`💾 Đã lưu đơn nháp${d.customer ? ": " + d.customer : ""} – vào lại bấm Làm tiếp`); } catch(e){} finally { b.disabled = false; } };
-  document.addEventListener("click", async e => { const el = e.target.closest("[data-oddedit],[data-odddel]"); if (!el) return; e.preventDefault(); e.stopPropagation();
-    const x = odDrafts().find(r => r.id === (el.dataset.oddedit || el.dataset.odddel)); if (!x) return;
+  document.addEventListener("click", async e => { const el = e.target.closest("[data-oddedit],[data-odddel],[data-oddct]"); if (!el) return; e.preventDefault(); e.stopPropagation();
+    const x = odDrafts().find(r => r.id === (el.dataset.oddedit || el.dataset.odddel || el.dataset.oddct)); if (!x) return;
+    if (el.dataset.oddct) { if (!ctFillFromDraft) return; if (!(x.lines || []).length && !(x.gifts || []).length) { toast("Đơn nháp chưa có hàng"); return; } close("actBg"); ctFillFromDraft(x); return; }
+    // ✏️ Làm tiếp → chọn loại đơn: khách bán sỉ / lẻ (đơn bán thường) hoặc khách lắp công trình (tạm xuất công trình)
+    if (el.dataset.oddedit && !el.dataset.oddgo) { const F = $("#actForm");
+      F.innerHTML = `<div class="grab"></div><h2>✏️ Làm tiếp đơn nháp</h2><div class="sub" style="margin-bottom:10px"><b>${esc(x.customer || "Chưa có tên khách")}</b>${x.phone ? " · " + esc(x.phone) : ""} – chọn loại đơn:</div>
+        <div style="display:grid;gap:10px">
+          <button type="button" class="opt" data-oddedit="${esc(x.id)}" data-oddgo="1" style="padding:16px;text-align:left;font-size:16px"><span class="ic">🛒</span><b>Đơn khách hàng bán sỉ / lẻ</b><span class="sub" style="display:block;font-weight:400">Mở lại đơn bán bình thường → Xác nhận đơn → Kho xuất → Vận chuyển → Kế toán</span></button>
+          <button type="button" class="opt" data-oddct="${esc(x.id)}" style="padding:16px;text-align:left;font-size:16px"><span class="ic">🏗️</span><b>Đơn khách lắp công trình</b><span class="sub" style="display:block;font-weight:400">Tạm xuất hàng đi công trình → Kho duyệt xuất → hàng thừa trả về kho, hàng khách lắp thì chốt + đơn giá → Kế toán</span></button></div>
+        <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button></div>`;
+      actCtx = null; open("actBg"); return; }
+    if (el.dataset.oddgo) close("actBg");
     if (el.dataset.odddel) { if (!confirm(`Xóa đơn nháp "${x.customer || "chưa có tên khách"}"?`)) return; try { await delDoc("ex", x.id); if (odDraft?.id === x.id) { odDraft = null; odDraftInfo(); } toast("Đã xóa đơn nháp"); drawOdDrafts(); } catch(err){} return; }
     resetSale(); $("#olines").innerHTML = "";
     (x.lines || []).forEach(l => addLine(l)); if (!(x.lines || []).length) addLine();
