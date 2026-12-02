@@ -888,7 +888,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-03.5";
+window.APP_BUILD = "2026-12-03.6";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4523,7 +4523,7 @@ window.APP_BUILD = "2026-12-03.5";
     box.innerHTML = L.length ? `<div class="sub" style="font-weight:600;margin:4px 0">📝 Đơn nháp đã lưu (${L.length}) – bấm Làm tiếp để hoàn thành</div>` + L.map(x => `<div class="item" style="cursor:default;border:2px dashed var(--line)"><div class="row"><div class="pname">📝 ${esc(x.customer || "Chưa có tên khách")}${x.phone ? ` <span class="sub">· ${esc(x.phone)}</span>` : ""}</div><b style="color:var(--muted);font-size:13px;white-space:nowrap">nháp</b></div>
       <div class="sub">Lưu lúc ${fmtTime(x.savedAt)} · ${esc(x.by || "")}</div>
       <div style="margin-top:4px;font-size:14px">${[...(x.lines || []).map(l => `• <b>${esc(l.product)}</b> × ${l.qty}`), ...(x.gifts || []).map(l => `• 🎁 ${esc(l.product)} × ${l.qty}`), ...(x.services || []).map(v => `• 💼 ${esc(v.name)}${v.amount ? " – " + money(v.amount) : ""}`)].join("<br>") || '<span class="sub">Chưa có hàng</span>'}</div>
-      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-oddedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-oddct="${esc(x.id)}" style="background:#fef3c7;color:#92400e;border-color:#f59e0b">🏗️ Xuất hàng cho khách lắp CT</button><button type="button" class="btn sm" data-odddel="${esc(x.id)}">🗑️ Xóa nháp</button></div></div>`).join("") : ""; }
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-oddedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-odddel="${esc(x.id)}">🗑️ Xóa nháp</button></div></div>`).join("") : ""; }
   $("#odSave").onclick = async () => { const d = odReadForm();
     if (!d.customer && !d.lines.length && !d.gifts.length && !d.services.length) { toast("Chưa có gì để lưu – nhập tên khách hoặc chọn hàng"); return; }
     const now = new Date().toISOString(), b = $("#odSave"); b.disabled = true;
@@ -4531,7 +4531,16 @@ window.APP_BUILD = "2026-12-03.5";
       await put("ex", x); odDraft = x; odDraftInfo(); drawOdDrafts(); toast(`💾 Đã lưu đơn nháp${d.customer ? ": " + d.customer : ""} – vào lại bấm Làm tiếp`); } catch(e){} finally { b.disabled = false; } };
   document.addEventListener("click", async e => { const el = e.target.closest("[data-oddedit],[data-odddel],[data-oddct]"); if (!el) return; e.preventDefault(); e.stopPropagation();
     const x = odDrafts().find(r => r.id === (el.dataset.oddedit || el.dataset.odddel || el.dataset.oddct)); if (!x) return;
-    if (el.dataset.oddct) { if (!ctFillFromDraft) return; if (!(x.lines || []).length && !(x.gifts || []).length) { toast("Đơn nháp chưa có hàng"); return; } ctFillFromDraft(x); return; }
+    if (el.dataset.oddct) { if (!ctFillFromDraft) return; if (!(x.lines || []).length && !(x.gifts || []).length) { toast("Đơn nháp chưa có hàng"); return; } close("actBg"); ctFillFromDraft(x); return; }
+    // ✏️ Làm tiếp → chọn loại đơn: khách bán sỉ / lẻ (đơn bán thường) hoặc khách lắp công trình (tạm xuất công trình)
+    if (el.dataset.oddedit && !el.dataset.oddgo) { const F = $("#actForm");
+      F.innerHTML = `<div class="grab"></div><h2>✏️ Làm tiếp đơn nháp</h2><div class="sub" style="margin-bottom:10px"><b>${esc(x.customer || "Chưa có tên khách")}</b>${x.phone ? " · " + esc(x.phone) : ""} – chọn loại đơn:</div>
+        <div style="display:grid;gap:10px">
+          <button type="button" class="opt" data-oddedit="${esc(x.id)}" data-oddgo="1" style="padding:16px;text-align:left;font-size:16px"><span class="ic">🛒</span><b>Đơn khách hàng bán sỉ / lẻ</b><span class="sub" style="display:block;font-weight:400">Mở lại đơn bán bình thường → Xác nhận đơn → Kho xuất → Vận chuyển → Kế toán</span></button>
+          <button type="button" class="opt" data-oddct="${esc(x.id)}" style="padding:16px;text-align:left;font-size:16px"><span class="ic">🏗️</span><b>Đơn khách lắp công trình</b><span class="sub" style="display:block;font-weight:400">Tạm xuất hàng đi công trình → Kho duyệt xuất → hàng thừa trả về kho, hàng khách lắp thì chốt + đơn giá → Kế toán</span></button></div>
+        <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button></div>`;
+      actCtx = null; open("actBg"); return; }
+    if (el.dataset.oddgo) close("actBg");
     if (el.dataset.odddel) { if (!confirm(`Xóa đơn nháp "${x.customer || "chưa có tên khách"}"?`)) return; try { await delDoc("ex", x.id); if (odDraft?.id === x.id) { odDraft = null; odDraftInfo(); } toast("Đã xóa đơn nháp"); drawOdDrafts(); } catch(err){} return; }
     resetSale(); $("#olines").innerHTML = "";
     (x.lines || []).forEach(l => addLine(l)); if (!(x.lines || []).length) addLine();
