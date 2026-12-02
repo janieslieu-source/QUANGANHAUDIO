@@ -888,7 +888,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-04.1";
+window.APP_BUILD = "2026-12-04.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1369,13 +1369,15 @@ window.APP_BUILD = "2026-12-04.1";
   }
   const setSync = (on, txt) => { $("#dot").classList.toggle("on", on); $("#syncTxt").textContent = txt; };
 
+  let exLoaded = false, exWaitOff = false, ccLive = null;   // exLoaded: đã nhận dữ liệu chấm công từ máy chủ · ccLive: vẽ lại màn hình chấm công đang mở
   async function initDb(){
     loadLocal(); rebuildRi(); onTickets(tickets.slice()); onOrders(orders.slice()); setSync(false, "Lưu trên máy");
     let db = null;
     if (window.claude && window.claude.use) { try { db = await window.claude.use("db"); } catch(e){} }
     // Firebase chỉ dùng khi chạy ngoài Claude (VD: GitHub Pages)
+    setTimeout(() => { exWaitOff = true; try { ccLive && ccLive(); } catch(e){} }, 15000);   // quá 15 giây chưa có dữ liệu → thôi chờ (báo mạng khi bấm)
     if (!db && FIREBASE_CONFIG && !window.claude) db = await initFirebase();
-    if (!db) return;
+    if (!db) { exWaitOff = true; try { ccLive && ccLive(); } catch(e){} return; }
     colReg = db.collection("warranties"); colTk = db.collection("tickets"); colDev = db.collection("devices"); colOd = db.collection("orders"); colSt = db.collection("stock"); colPr = db.collection("products"); colMv = db.collection("moves"); colPh = db.collection("photos"); colEx = db.collection("expenses"); registerDevice();
     const timer = setTimeout(() => setSync(false, "Chưa kết nối"), 10000);
     let gotTk = false, gotOd = false;
@@ -1388,7 +1390,7 @@ window.APP_BUILD = "2026-12-04.1";
       mode = "cloud"; onOrders(s.docs.map(d => Object.assign({id:d.id}, d.data())), true);
     }, () => {});
     colReg.onSnapshot(s => { mode = "cloud"; reg = s.docs.map(d => Object.assign({id:d.id}, d.data())); renderSoon(); }, () => {});
-    colEx.onSnapshot(s => { mode = "cloud"; expenses = s.docs.map(d => Object.assign({id:d.id}, d.data())); renderSoon(); if (!ccRescue._done) { ccRescue._done = true; setTimeout(ccRescue, 1500); } }, () => {});
+    colEx.onSnapshot(s => { mode = "cloud"; expenses = s.docs.map(d => Object.assign({id:d.id}, d.data())); exLoaded = true; renderSoon(); try { ccLive && ccLive(); } catch(e){} if (!ccRescue._done) { ccRescue._done = true; setTimeout(ccRescue, 1500); } }, () => {});
     colRi = db.collection("regimport");
     colRi.onSnapshot(s => { mode = "cloud"; regImp = s.docs.map(d => Object.assign({id:d.id}, d.data())); rebuildRi(); renderSoon(); }, () => {});
     colTk.onSnapshot(s => {
@@ -7126,9 +7128,11 @@ window.APP_BUILD = "2026-12-04.1";
       const id = F.ccnv?.value || "", lg = id ? myLog(id) : null, ym = d.slice(0, 7), s = id ? ccSummary(ym, id) : null;
       st.innerHTML = !id ? "Chọn tên của bạn để chấm công." : lg ? `Hôm nay: vào ca <b>${tm(lg.in)}</b>${lg.out ? ` · tan ca <b>${tm(lg.out)}</b><br>Giờ làm hôm nay: <b>${hm(ccMin(lg))}</b> = <b>${hDec(ccMin(lg))} giờ</b>` : ` · <b>chưa tan ca</b> (đã làm ${hm(Math.max(0, Math.round((Date.now() - new Date(lg.in)) / 60000)))})`}` : "Hôm nay <b>chưa chấm công</b>.";
       if (s) st.innerHTML += `<br>Tháng ${ym.slice(5)}: <b>${s.work}</b> công · <b>${hDec(s.mins)}</b> giờ làm${s.leave ? ` · ${s.leave} ngày nghỉ có lương` : ""}${s.unpaid ? ` · ${s.unpaid} ngày không lương` : ""}`;
-      const noLoc = !ccCfg()?.lat; q(".ccIn").disabled = noLoc || !id || !!lg; q(".ccOut").disabled = noLoc || !id || !lg || !!lg.out;
+      const wait = !exLoaded && !exWaitOff;   // chưa tải xong dữ liệu từ máy chủ → chưa biết đã vào ca chưa
+      if (wait && id) st.innerHTML = "⏳ <b>Đang tải dữ liệu chấm công…</b> chờ vài giây (cần mạng wifi / 4G).";
+      const noLoc = !ccCfg()?.lat; q(".ccIn").disabled = wait || noLoc || !id || !!lg; q(".ccOut").disabled = wait || noLoc || !id || !lg || !!lg.out;
       // chưa vào ca: chỉ hiện ▶ Vào ca · đã vào ca: ẩn Vào ca, chỉ hiện ⏹ Tan ca · đã tan ca: ẩn cả 2, chốt giờ làm (đã ghi vào Ngày công)
-      q(".ccIn").classList.toggle("hide", !!lg?.in); q(".ccOut").classList.toggle("hide", !lg?.in || !!lg?.out);
+      q(".ccIn").classList.toggle("hide", wait || !!lg?.in); q(".ccOut").classList.toggle("hide", wait || !lg?.in || !!lg?.out);
       q(".ccDone").innerHTML = lg?.in && lg.out ? `<div class="ccok" style="margin-top:10px"><b style="font-size:17px">🔒 Đã chốt giờ làm hôm nay</b><div style="font-size:16px;margin-top:4px">Vào ca <b>${tm(lg.in)}</b> → tan ca <b>${tm(lg.out)}</b> = <b>${hm(ccMin(lg))}</b> (${hDec(ccMin(lg)).toLocaleString("vi-VN")} giờ)</div><div class="sub" style="color:#166534;margin-top:4px">✅ Đã ghi vào Ngày công – ngày ${fmt(lg.date)}</div></div>` : ""; };
     F.innerHTML = `${sheet ? `<div class="grab"></div>` : ""}<h2 style="margin:0 0 4px">🕘 Chấm công</h2><div class="sub">${fmt(d)} · ${tm(new Date())} · giờ làm tính theo phút, 60 phút = 1 giờ</div>
       ${emps.length ? `<label>Bấm vào đúng tên của bạn</label><input type="hidden" name="ccnv" value="${esc(me)}">
@@ -7141,6 +7145,7 @@ window.APP_BUILD = "2026-12-04.1";
       ${sheet ? `<div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button></div>` : ""}`;
     if (sheet) { actCtx = null; open("actBg"); }
     if (!emps.length) return;
+    ccLive = () => { if (F.isConnected && F.querySelector(".ccStat") && (!sheet || $("#actBg").classList.contains("show"))) { F.querySelectorAll("[data-ccp]").forEach(b => { if (myLog(b.dataset.ccp)?.in && !b.querySelector(".tk")) b.insertAdjacentHTML("beforeend", `<span class="tk">✔</span>`); }); draw(); } };
     F.querySelectorAll("[data-ccp]").forEach(b => b.onclick = () => { F.ccnv.value = b.dataset.ccp; try { localStorage.setItem("bh_ccme", b.dataset.ccp); } catch(e){}
       F.querySelectorAll("[data-ccp]").forEach(x => x.classList.toggle("sel", x === b)); q(".ccOkBox").innerHTML = ""; draw(); }); draw();
     const getLoc = () => new Promise(ok => { if (!navigator.geolocation) return ok(ccCfg()?.lat ? {err: "máy không hỗ trợ định vị"} : null); if (!F.ccgps.checked) return ok(null);
@@ -7153,11 +7158,15 @@ window.APP_BUILD = "2026-12-04.1";
       if (mode !== "cloud") { for (let i = 0; i < 16 && mode !== "cloud"; i++) await new Promise(r => setTimeout(r, 500)); }
       if (mode !== "cloud") { toast("⚠️ Chưa kết nối máy chủ – CHƯA chấm được. Kiểm tra mạng (wifi / 4G) rồi bấm lại."); draw(); return; }
       if (!cfg?.lat) { toast("Công ty chưa đặt vị trí chấm công – báo Kế toán / Giám đốc đặt vị trí trước"); return; }
+      { const cur = myLog(id);
+        if (kind === "in" && cur?.in) { toast(`${sh} đã vào ca lúc ${tm(cur.in)} – bấm Tan ca khi về`); draw(); return; }
+        if (kind === "out" && !cur?.in) { toast("Chưa thấy giờ vào ca hôm nay – bấm Vào ca trước"); draw(); return; }
+        if (kind === "out" && cur?.out) { toast(`${sh} đã tan ca lúc ${tm(cur.out)}`); draw(); return; } }
       if (cfg?.lat) { const rad = ccRadius();
         if (!loc || loc.err) { toast("Không lấy được vị trí – bật định vị (GPS) và cho phép trình duyệt dùng vị trí rồi thử lại"); return; }
         const eff = loc.dist - Math.min(loc.acc || 0, CC_GPS_TOL); loc.ok = eff <= rad;
         if (!loc.ok) { toast(`Bạn đang cách công ty khoảng ${loc.dist} m (sai số ±${loc.acc} m) – ngoài phạm vi ${rad} m nên chưa chấm được. Đến gần công ty hơn rồi thử lại, hoặc báo Kế toán chấm tay.`); return; } }
-      const doc = Object.assign({}, old || {id: `cl_${id}_${d}`, kind: "cclog", nvId: id, name: e.name, date: d, amount: 0}, kind === "in" ? {in: now, inLoc: loc} : {out: now, outLoc: loc}, {by: role ? actor() : "Nhân viên tự chấm"});
+      const doc = Object.assign({}, myLog(id) || old || {id: `cl_${id}_${d}`, kind: "cclog", nvId: id, name: e.name, date: d, amount: 0}, kind === "in" ? {in: now, inLoc: loc} : {out: now, outLoc: loc}, {by: role ? actor() : "Nhân viên tự chấm"});
       if (kind === "out") { doc.mins = ccMin(doc); doc.hours = hDec(doc.mins); }
       try { await ccEnsure(e); await put("ex", doc); } catch(err){ toast("Chưa chấm được – kiểm tra mạng rồi thử lại"); draw(); return; }
       const msg = kind === "in" ? `vào ca lúc ${tm(now)}` : `tan ca lúc ${tm(now)} · hôm nay làm ${hm(doc.mins)} (= ${doc.hours.toLocaleString("vi-VN")} giờ)`;
@@ -7166,6 +7175,7 @@ window.APP_BUILD = "2026-12-04.1";
       const okb = q(".ccOkBox"); setTimeout(() => { if (okb.isConnected) okb.innerHTML = ""; }, 10000);
       try { navigator.vibrate?.(120); } catch(err){}
       toast(`✅ ${sh} đã chấm công thành công – ${kind === "in" ? "vào ca" : "tan ca"} ${tm(now)}`);
+      setTimeout(() => { const nb = q(".ccOut:not(.hide)") || q(".ccDone"); nb?.scrollIntoView({behavior: "smooth", block: "center"}); }, 400);
       pushTo("ac", `🕘 Chấm công: ${sh} ${kind === "in" ? "vào ca" : "tan ca"} ${tm(now)}`, kind === "in" ? `${e.name} đã chấm công${loc?.dist != null ? ` (cách công ty ${loc.dist} m)` : ""}` : `${e.name} làm ${hm(doc.mins)} = ${doc.hours.toLocaleString("vi-VN")} giờ`, doc.id);
       draw(); };
     q(".ccIn").onclick = () => stamp("in"); q(".ccOut").onclick = () => stamp("out");
