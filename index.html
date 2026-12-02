@@ -565,7 +565,7 @@
       <div class="panel" id="lookPanel"><h3>📦 Tồn kho</h3>
         <input id="lkQ" type="search" placeholder="Gõ tên sản phẩm để xem tồn kho…" autocomplete="off">
         <div id="lkBody" style="margin-top:10px"></div></div>
-      <div class="panel" id="saCtBar" style="padding:10px 12px"><div class="gdrepg"><button type="button" class="gdrep" data-acrep="ktCtBox"><span class="ic">🏗️</span>Tạm xuất công trình<b class="gdbadge hide" id="sabCt"></b></button></div></div>
+      <div class="panel" id="saCtBar" style="padding:10px 12px"><div class="gdrepg"><button type="button" class="gdrep" data-acrep="ktCtBox"><span class="ic">🏗️</span>Khách mua lắp công trình<b class="gdbadge hide" id="sabCt"></b></button></div></div>
       <form class="panel" id="saleForm" autocomplete="off">
         <h3>🛒 Đơn hàng</h3>
         <div class="seg" id="oKind" style="margin:4px 0 8px"><button type="button" data-ok="" class="on">🆕 Đơn mới</button><button type="button" data-ok="1">🧪 Đơn test</button></div>
@@ -825,8 +825,8 @@
         <label>Ghi chú</label><input id="ktlmNote" placeholder="Tùy chọn" autocomplete="off">
         <div class="btns"><button type="button" class="btn pri" id="ktlmGo">📨 Gửi Kho duyệt xuất</button></div>
         <div id="ktlmMine" style="margin-top:8px"></div></div>
-      <div class="panel kthid" id="ktCtBox"><h3>🏗️ Hàng tạm xuất đi công trình</h3>
-        <div class="sub" style="margin:-4px 0 6px">Tìm hàng trong kho, điền số lượng + công trình / khách hàng → gửi <b>Kho duyệt xuất</b>. Xong công trình: hàng thừa <b>trả về kho</b>, hàng đã lắp thì <b>chốt</b>.</div>
+      <div class="panel kthid" id="ktCtBox"><h3 id="ctTitle">🏗️ Hàng tạm xuất đi công trình</h3>
+        <div class="sub" id="ctDesc" style="margin:-4px 0 6px">Tìm hàng trong kho, điền số lượng + công trình / khách hàng → gửi <b>Kho duyệt xuất</b>. Xong công trình: hàng thừa <b>trả về kho</b>, hàng đã lắp thì <b>chốt</b>.</div>
         <div id="ctRows"></div><button type="button" class="btn sm" id="ctAdd" style="margin-top:6px">+ Thêm hàng</button>
         <label>Tên công trình *</label><input id="ctName" placeholder="VD: Karaoke Hoàng Gia – lắp 5 phòng" autocomplete="off">
         <div class="two"><div><label>Khách hàng *</label><input id="ctCus" placeholder="Tên khách" autocomplete="off"></div><div><label>Số điện thoại</label><input id="ctPhone" type="tel" inputmode="tel"></div></div>
@@ -887,7 +887,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-02.5";
+window.APP_BUILD = "2026-12-02.7";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2768,9 +2768,9 @@ window.APP_BUILD = "2026-12-02.5";
     set("ktbJob", tickets.filter(t => ["cho_kt", "dang_sua", "cho_lk"].includes(t.stage)).length);
     try { set("ktbVd", vdOpen().length); } catch(e){}
     try { set("ktbLkm", lkAll().reduce((a, t) => a + tpOpen(t).length, 0)); } catch(e){}
-    try { set("ktbCt", ctReqs().filter(x => ["nhap", "cho", "out"].includes(x.status)).length); } catch(e){} }
+    try { set("ktbCt", ctReqs().filter(x => x.fromRole !== "sa" && ["nhap", "cho", "out"].includes(x.status)).length); } catch(e){} }
   function renderKT(){
-    { const cb = $("#ktCtBox"), up = $("#ktUpBox"); if (cb && up && cb.parentNode.id !== "v-kt") { up.before(cb); cb.classList.toggle("kthid", !$('[data-ktrep="ktCtBox"]')?.classList.contains("on")); } }
+    { const cb = $("#ktCtBox"), up = $("#ktUpBox"); if (cb && up && cb.parentNode.id !== "v-kt") { up.before(cb); cb.classList.toggle("kthid", !$('[data-ktrep="ktCtBox"]')?.classList.contains("on")); try { ctLabel(); drawCt(); } catch(e){} } }
     drawWLookup($("#wlKt")); { const fb = $("#fwBox"); if (fb && fb.parentNode.id !== "v-kt") { $("#v-kt").appendChild(fb); fb.classList.toggle("kthid", !$('[data-ktrep="fwBox"]')?.classList.contains("on")); } } try { ktBadges(); } catch(e){} try { drawFw(); } catch(e){}
     $("#ktChips").innerHTML = KTF.map(([k,l,f]) => `<button class="chip ${ktFilter===k?"sel":""}" data-k="${k}">${l} (${tickets.filter(f).length})</button>`).join("");
     $("#ktChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { ktFilter = c.dataset.k; renderKT(); });
@@ -3927,9 +3927,13 @@ window.APP_BUILD = "2026-12-02.5";
   function ctCard(x, btns){ const st = CT_ST[x.status] || ["", ""];
     return `<div class="item" style="cursor:default;border:2px solid ${x.status === "out" ? "var(--brand)" : x.status === "cho" ? "#f59e0b" : "var(--line)"}"><div class="row"><div class="pname">🏗️ ${esc(x.name)} <span class="sub">· ${esc(x.code)}</span></div><b style="color:${st[1]};font-size:13px;white-space:nowrap">${st[0]}</b></div>
       <div class="sub">👤 ${esc(x.customer)}${x.phone ? " · " + esc(x.phone) : ""} · 📍 ${esc(x.address)}</div>
-      <div class="sub">${x.fromRole === "sa" ? "🛒" : "👨‍🔧"} ${esc(x.by || (x.fromRole === "sa" ? "Bán hàng" : "Kỹ thuật"))} · ${fmtTime(x.at)}${x.note ? " · 📝 " + esc(x.note) : ""}${x.reply ? " · " + esc(x.reply) : ""}</div>
+      <div class="sub">${x.fromRole === "sa" ? "🛒 <b>Khách mua lắp công trình</b>" : "👨‍🔧 <b>Kỹ thuật lắp</b>"} · ${esc(x.by || "")} · ${fmtTime(x.at)}${x.note ? " · 📝 " + esc(x.note) : ""}${x.reply ? " · " + esc(x.reply) : ""}</div>
       <div style="margin-top:4px;font-size:14px">${ctLeft(x).map(r => `• <b>${esc(r.name)}</b> ×${r.qty}${(r.sns || []).length ? ` <span class="sub">(SN ${r.sns.map(sn => (r.snBack || []).includes(sn) ? `<s>${esc(sn)}</s>` : esc(sn)).join(", ")})</span>` : ""}${r.back ? ` <span class="sub">· trả kho ${r.back}</span>` : ""}${r.used ? ` <span class="sub">· đã lắp ${r.used}</span>` : ""}${x.status === "out" && r.left > 0 ? ` <b style="color:var(--brand)">· còn ở CT ${r.left}</b>` : ""}${x.status === "cho" ? ` <span class="sub">(tồn ${stockOf(r.name) ?? 0})</span>` : ""}`).join("<br>")}</div>${btns || ""}</div>`; }
-  function drawCt(){
+  // khung công trình đang nằm ở tab Bán hàng (khách mua hàng lắp công trình) hay tab Kỹ thuật (kỹ thuật lắp)
+  const ctIsSa = () => $("#ktCtBox")?.parentNode?.id === "v-sa";
+  function ctLabel(){ const sa = ctIsSa(); $("#ctTitle").textContent = sa ? "🏗️ Khách mua hàng lắp công trình" : "🏗️ Hàng tạm xuất đi công trình (Kỹ thuật lắp)";
+    $("#ctDesc").innerHTML = sa ? "Khách mua hàng để lắp công trình: chọn hàng + số lượng, điền công trình / khách → gửi <b>Kho duyệt xuất</b>. Xong công trình: hàng khách không dùng <b>trả về kho</b> (tự cộng kho), hàng khách lắp thì <b>chốt</b> + điền đơn giá → chuyển Kế toán." : "Tìm hàng trong kho, điền số lượng + công trình / khách hàng → gửi <b>Kho duyệt xuất</b>. Xong công trình: hàng thừa <b>trả về kho</b>, hàng đã lắp thì <b>chốt</b>."; }
+  function drawCt(){ try { ctLabel(); } catch(e){}
     const kho = boss || role === "wh", L = ctReqs().sort((a, b) => (b.at || "").localeCompare(a.at || ""));
     const box = $("#ctReqList"); if (box) { const W = L.filter(x => x.status === "cho"), O = L.filter(x => x.status === "out");
       box.classList.toggle("hide", !W.length && !O.length);
@@ -3937,7 +3941,7 @@ window.APP_BUILD = "2026-12-02.5";
         + (O.length ? `<h4 style="margin:10px 0 6px;font-size:15px;color:var(--brand)">🏗️ Hàng đang ở công trình (${O.length})</h4>` + O.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>`)).join("") : "");
       if (kho && W.length > (drawCt._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "ctreq", title: `🏗️ ${W.length} đề nghị tạm xuất công trình – chờ Kho duyệt`, text: W.map(x => `${x.name} (${x.customer})`).join("; "), to: "wh"}); nextBanner(); }
       if (!$("#app").classList.contains("hide")) drawCt._n = W.length; }
-    const mine = $("#ctMine"); if (mine) { const D = L.filter(x => x.status === "nhap"), M = L.filter(x => x.status !== "nhap" && (x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date()))).slice(0, 10);
+    const mine = $("#ctMine"); if (mine) { const saV = ctIsSa(), LM = L.filter(x => (x.fromRole === "sa") === saV), D = LM.filter(x => x.status === "nhap"), M = LM.filter(x => x.status !== "nhap" && (x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date()))).slice(0, 10);
       mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>` : "")).join("") : "";
       if (D.length) mine.insertAdjacentHTML("afterbegin", `<div class="sub" style="font-weight:600;margin-bottom:4px">📝 Nháp đã lưu (${D.length}) – bấm Làm tiếp để xuất đợt sau</div>` + D.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-ctdel="${esc(x.id)}">🗑️ Xóa nháp</button></div>`)).join("") + `<div style="height:8px"></div>`); }
   }
@@ -3952,7 +3956,7 @@ window.APP_BUILD = "2026-12-02.5";
       const rows = ctRowsRead(), v = id => $("#" + id).value.trim();
       if (!rows.length && !v("ctName") && !v("ctCus")) { toast("Chưa có gì để lưu – chọn hàng hoặc điền tên công trình"); return; }
       const now = new Date().toISOString(), id = ctDraft ? ctDraft.id : "ct_" + uid(), b = $("#ctSave"); b.disabled = true;
-      try { const d = Object.assign({}, ctDraft || {}, {id, kind: "ctreq", status: "nhap", rows, name: v("ctName"), customer: v("ctCus"), phone: v("ctPhone"), address: v("ctAddr"), note: v("ctNote"), by: actor(), fromRole: role === "sa" ? "sa" : "kt", at: ctDraft?.at || now, savedAt: now, date: iso(new Date()), amount: 0});
+      try { const d = Object.assign({}, ctDraft || {}, {id, kind: "ctreq", status: "nhap", rows, name: v("ctName"), customer: v("ctCus"), phone: v("ctPhone"), address: v("ctAddr"), note: v("ctNote"), by: actor(), fromRole: ctIsSa() ? "sa" : "kt", at: ctDraft?.at || now, savedAt: now, date: iso(new Date()), amount: 0});
         await put("ex", d); ctDraft = d; ctInfo(); toast(`💾 Đã lưu nháp${d.name ? ": " + d.name : ""} – vào lại bấm Làm tiếp`); drawCt(); } catch(e){} finally { b.disabled = false; } };
     document.addEventListener("click", async e => {
       const el = e.target.closest("[data-ctedit],[data-ctdel]"); if (!el) return; e.stopPropagation();
@@ -3978,8 +3982,8 @@ window.APP_BUILD = "2026-12-02.5";
       if (!addr) { toast("Nhập địa chỉ khách"); $("#ctAddr").focus(); return; }
       if (!lmStockOk(rows)) return;
       const now = new Date().toISOString(), code = "CT" + iso(new Date()).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase(), b = $("#ctGo"); b.disabled = true;
-      try { await put("ex", {id: ctDraft ? ctDraft.id : "ct_" + uid(), kind: "ctreq", code, rows, name, customer: cus, phone: v("ctPhone"), address: addr, note: v("ctNote"), status: "cho", by: actor(), fromRole: role === "sa" ? "sa" : "kt", at: now, date: iso(new Date()), amount: 0});
-        pushTo("wh", `🏗️ ${role === "sa" ? "Bán hàng" : "Kỹ thuật"} đề nghị tạm xuất công trình`, `${name} – ${cus}`); toast(`Đã gửi Kho duyệt xuất: ${name}`);
+      try { await put("ex", {id: ctDraft ? ctDraft.id : "ct_" + uid(), kind: "ctreq", code, rows, name, customer: cus, phone: v("ctPhone"), address: addr, note: v("ctNote"), status: "cho", by: actor(), fromRole: ctIsSa() ? "sa" : "kt", at: now, date: iso(new Date()), amount: 0});
+        pushTo("wh", ctIsSa() ? "🏗️ Bán hàng: khách mua lắp công trình – chờ Kho xuất" : "🏗️ Kỹ thuật đề nghị tạm xuất công trình", `${name} – ${cus}`); toast(`Đã gửi Kho duyệt xuất: ${name}`);
         ctReset(); drawCt(); } catch(e){} finally { b.disabled = false; } };
   }
   document.addEventListener("click", async e => {
@@ -4798,8 +4802,8 @@ window.APP_BUILD = "2026-12-02.5";
   }
   $("#lkQ").addEventListener("input", drawLook);
   function renderSA(){
-    { const cb = $("#ktCtBox"), bar = $("#saCtBar"); if (cb && bar && cb.parentNode.id !== "v-sa") { bar.after(cb); cb.classList.toggle("kthid", !bar.querySelector("[data-acrep]").classList.contains("on")); }
-      try { const n = ctReqs().filter(x => ["nhap", "cho", "out"].includes(x.status)).length, el = $("#sabCt"); el.textContent = n; el.classList.toggle("hide", !n); } catch(e){} }
+    { const cb = $("#ktCtBox"), bar = $("#saCtBar"); if (cb && bar && cb.parentNode.id !== "v-sa") { bar.after(cb); cb.classList.toggle("kthid", !bar.querySelector("[data-acrep]").classList.contains("on")); try { ctLabel(); drawCt(); } catch(e){} }
+      try { const n = ctReqs().filter(x => x.fromRole === "sa" && ["nhap", "cho", "out"].includes(x.status)).length, el = $("#sabCt"); el.textContent = n; el.classList.toggle("hide", !n); } catch(e){} }
     if (!SF.ocode.value) resetSale();
     refreshProdList(); drawPromo(); drawLook();
     refreshAllLineStock();
@@ -6888,11 +6892,17 @@ window.APP_BUILD = "2026-12-02.5";
   function ccCode(ym, nvId, d){
     const man = ccSheet(ym)?.codes?.[nvId]?.[d]; if (man) return {c: man, src: "kt"};
     const lg = expenses.find(x => x.kind === "cclog" && x.nvId === nvId && x.date === `${ym}-${String(d).padStart(2, "0")}`);
-    if (lg && lg.in) { const h = lg.out ? (new Date(lg.out) - new Date(lg.in)) / 36e5 : 99; return {c: h < 4 ? "H" : "X", src: "nv", lg}; }
+    if (lg && lg.in) { const h = lg.out ? ccHC(lg) / 60 : 99; if (!h && ccOT(lg)) return {c: "", src: "nv", lg, otOnly: true};   // chỉ làm tăng ca (sau 17h): không tính công, chỉ tính giờ tăng ca
+      return {c: h <= 4 ? "H" : "X", src: "nv", lg}; }
     return {c: "", src: ""};
   }
   // giờ làm: (tan ca – vào ca) tính ra phút, quy đổi 60 phút = 1 giờ
-  const ccMin = lg => lg && lg.in && lg.out ? Math.max(0, Math.round((new Date(lg.out) - new Date(lg.in)) / 60000)) : 0;
+  // ⏱ giờ làm theo quy định công ty: 8:00–12:00 + 13:00–17:00 (nghỉ trưa 12–13 không tính, đến trước 8h không tính); sau 17:00 = tăng ca
+  const CC_SHIFTS = [[8, 12], [13, 17]];
+  const ccSpan = (lg, h1, h2) => { const a = new Date(lg.in), b = new Date(lg.out), s = new Date(lg.in), e = new Date(lg.in); s.setHours(h1, 0, 0, 0); e.setHours(h2, 0, 0, 0);
+    return Math.max(0, Math.round((Math.min(b, e) - Math.max(a, s)) / 60000)); };
+  const ccHC = lg => lg && lg.in && lg.out ? CC_SHIFTS.reduce((t, [h1, h2]) => t + ccSpan(lg, h1, h2), 0) : 0;   // giờ hành chính
+  const ccMin = lg => ccHC(lg) + ccOT(lg);   // tổng giờ tính công = giờ hành chính + tăng ca
   // ⏰ làm thêm giờ: phần thời gian làm SAU 17:00 (vào ca sau 17h thì tính từ giờ vào)
   const CC_OT_FROM = 17;
   const ccOT = lg => { if (!lg || !lg.in || !lg.out) return 0; const o = new Date(lg.in); o.setHours(CC_OT_FROM, 0, 0, 0);
@@ -6936,7 +6946,7 @@ window.APP_BUILD = "2026-12-02.5";
     const emps = ccPeople(), n = ccDays(ccYm), [y, m] = ccYm.split("-"), sh = ccSheet(ccYm), tdy = iso(new Date());
     const wd = d => new Date(+y, +m - 1, d).getDay();
     host.innerHTML = `<div class="row" style="align-items:center"><h3 style="margin:0">📅 Chấm công tháng ${m}/${y} <span class="sub" style="font-weight:400">(tự động từ tab Chấm công)</span></h3><input type="month" id="ccMonth" value="${ccYm}" style="width:auto;padding:7px 9px;font-size:14px"></div>
-      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Cột <b>Giờ</b> = tổng giờ làm (60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = số giờ làm thêm sau 17:00. Chạm vào ô để xem giờ vào / ra.</div>
+      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (nghỉ trưa 12–13 và trước 8:00 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00. Làm ≤ 4 giờ hành chính = ½ công. Chạm vào ô để xem giờ vào / ra.</div>
       <div class="reason" style="margin:6px 0;background:#dcfce7;color:#166534">✏️ <b>Chạm vào ô trong bảng để sửa chấm công</b> (cả ngày, ½, phép, nghỉ… hoặc sửa giờ vào / tan ca) – lưu xong tự cập nhật Ngày công, tổng giờ và bảng lương. Vẫn có thể sửa nhiều ô bằng Excel.</div>
       ${(() => { if (!ccDay || ccDay.slice(0, 7) !== ccYm) ccDay = tdy.slice(0, 7) === ccYm ? tdy : ccYm + "-01";
         const dd = +ccDay.slice(8), dym = ccDay.slice(0, 7), past = ccDay < tdy, isT = ccDay === tdy, TH = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date(ccDay + "T00:00:00").getDay()];
@@ -6948,7 +6958,7 @@ window.APP_BUILD = "2026-12-02.5";
         <tr><th style="position:sticky;left:0;background:var(--card);text-align:left;min-width:110px;padding:4px">Nhân viên</th>${Array.from({length: n}, (_, i) => `<th data-ccth="${ccYm}-${String(i + 1).padStart(2, "0")}" style="padding:2px;min-width:30px;cursor:pointer;${wd(i + 1) === 0 ? "background:var(--line)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === tdy ? ";color:var(--brand)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === ccDay ? ";outline:2px solid var(--brand);outline-offset:-2px;border-radius:6px" : ""}">${i + 1}<div class="sub" style="font-size:10px">${["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]}</div></th>`).join("")}<th style="padding:4px">Công</th><th style="padding:4px">Giờ</th><th style="padding:4px;color:#7c3aed" title="Giờ làm thêm sau 17:00">Tăng ca</th><th style="padding:4px">Nghỉ</th><th style="padding:4px">K</th></tr>
         ${emps.map(e => { const s = ccSummary(ccYm, e.id); return `<tr><td style="position:sticky;left:0;background:var(--card);padding:4px;font-weight:600;white-space:nowrap">${esc(e.name)}</td>
           ${Array.from({length: n}, (_, i) => { const r = ccCode(ccYm, e.id, i + 1); return `<td class="cccell" data-nv="${esc(e.id)}" data-d="${i + 1}" title="${esc(r.lg ? `Vào ${tm(r.lg.in)}${r.lg.out ? " · ra " + tm(r.lg.out) + " · làm " + hm(ccMin(r.lg)) : ""}${r.lg.inLoc ? ` · cách công ty ${r.lg.inLoc.dist ?? "?"} m` : ""}` : CC_LABEL[r.c] || "Chưa chấm")}"
-            style="border:1px solid var(--line);text-align:center;cursor:pointer;height:34px;font-weight:700;${wd(i + 1) === 0 ? "background:var(--line);" : ""}${r.src === "nv" ? "background:#dcfce7;color:#16a34a;" : ""}${r.c === "K" ? "color:var(--bad);" : "PLR".includes(r.c) && r.c ? "color:var(--warn);" : ""}">${r.src === "nv" && r.c === "X" ? "✔" : CC_SHOW[r.c] || ""}</td>`; }).join("")}
+            style="border:1px solid var(--line);text-align:center;cursor:pointer;height:34px;font-weight:700;${wd(i + 1) === 0 ? "background:var(--line);" : ""}${r.src === "nv" ? "background:#dcfce7;color:#16a34a;" : ""}${r.c === "K" ? "color:var(--bad);" : "PLR".includes(r.c) && r.c ? "color:var(--warn);" : ""}">${r.otOnly ? '<span style="color:#7c3aed">⏰</span>' : r.src === "nv" && r.c === "X" ? "✔" : CC_SHOW[r.c] || ""}</td>`; }).join("")}
           <td style="text-align:center;font-weight:700;padding:4px">${s.work}</td><td style="text-align:center;padding:4px" title="${s.mins ? hm(s.mins) : ""}">${s.mins ? hDec(s.mins) : ""}</td><td style="text-align:center;padding:4px;color:#7c3aed;font-weight:700" title="${s.ot ? `Làm thêm sau 17:00: ${hm(s.ot)} (${s.otDays} ngày)` : ""}">${s.ot ? hDec(s.ot) : ""}</td><td style="text-align:center;padding:4px">${s.leave}</td><td style="text-align:center;padding:4px;color:var(--bad)">${s.unpaid || ""}</td></tr>`; }).join("")}</table></div>`
         : `<div class="empty">Chưa có nhân viên.</div>`}
       ${(() => { const O = ccLogs(ccYm).filter(lg => !emps.some(e => e.id === lg.nvId)); return O.length ? `<div class="reason" style="margin:8px 0;background:var(--badbg);color:var(--bad)">⚠️ <b>${O.length} lượt chấm công không khớp tên nhân viên nào trong bảng</b> (tên trong danh mục nhân viên bị đổi / xóa):${O.sort((a, b) => a.date.localeCompare(b.date)).map(lg => `<br>• <b>${esc(lg.name || lg.nvId)}</b> ngày ${fmt(lg.date)}: vào ${lg.in ? tm(lg.in) : "?"}${lg.out ? ` · tan ${tm(lg.out)} · ${hm(ccMin(lg))}` : ""}`).join("")}</div>` : ""; })()}
