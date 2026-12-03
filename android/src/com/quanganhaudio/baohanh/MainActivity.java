@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.RecognizerIntent;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -45,7 +46,7 @@ import java.util.ArrayList;
  */
 public class MainActivity extends Activity {
     static final String APP_URL = "https://janieslieu-source.github.io/QUANGANHAUDIO/";
-    static final int REQ_PERMS = 1, REQ_FILE = 2;
+    static final int REQ_PERMS = 1, REQ_FILE = 2, REQ_SPEECH = 3;
 
     WebView web;
     ValueCallback<Uri[]> fileCb;
@@ -72,7 +73,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " QuangAnhMT-Android/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " QuangAnhMT-Android/1.1");   // 1.1: có nói lệnh bằng giọng (speech)
 
         web.addJavascriptInterface(new Bridge(), "ReactNativeWebView");
         web.setWebViewClient(new WebViewClient() {
@@ -93,8 +94,9 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest req) {
                 ui.post(new Runnable() { public void run() {
-                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) req.grant(req.getResources());
-                    else { pendingWebPerm = req; requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_PERMS); }
+                    boolean cam = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED, mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    if (cam && mic) req.grant(req.getResources());
+                    else { pendingWebPerm = req; requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, REQ_PERMS); }
                 }});
             }
             @Override
@@ -122,7 +124,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         if (pendingWebPerm != null) {
-            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) pendingWebPerm.grant(pendingWebPerm.getResources());
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) pendingWebPerm.grant(pendingWebPerm.getResources());
             else pendingWebPerm.deny();
             pendingWebPerm = null;
         }
@@ -130,6 +132,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
+        if (code == REQ_SPEECH) {   // kết quả nói lệnh → trả về trang web
+            String t = "";
+            if (result == RESULT_OK && data != null) { ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if (r != null && !r.isEmpty()) t = r.get(0); }
+            final String js = "window.__onSpeech && window.__onSpeech(" + JSONObject.quote(t) + ")";
+            ui.post(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
+            return;
+        }
         if (code == REQ_FILE && fileCb != null) {
             fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCb = null;
@@ -162,8 +171,24 @@ public class MainActivity extends Activity {
                 String type = o.optString("type");
                 if ("file".equals(type)) saveFile(o.optString("name", "file"), o.optString("base64"));
                 else if ("push".equals(type)) sendPush(o.optJSONArray("messages"));
+                else if ("speech".equals(type)) startSpeech(o.optString("prompt", "Nói lệnh giao việc"));
             } catch (Exception e) { }
         }
+    }
+
+    void startSpeech(final String prompt) {
+        ui.post(new Runnable() { public void run() {
+            try {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN");
+                i.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
+                startActivityForResult(i, REQ_SPEECH);
+            } catch (Exception e) {
+                toast("Máy chưa có dịch vụ nhận giọng nói của Google – dùng nút micro trên bàn phím");
+                web.evaluateJavascript("window.__onSpeech && window.__onSpeech(null)", null);
+            }
+        }});
     }
 
     void sendPush(final JSONArray msgs) {
