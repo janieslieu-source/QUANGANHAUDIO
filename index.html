@@ -906,7 +906,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-05.4";
+window.APP_BUILD = "2026-12-05.5";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2576,12 +2576,20 @@ window.APP_BUILD = "2026-12-05.4";
         <button type="button" class="chip" data-gtdel="${esc(x.id)}" style="font-size:12px">🗑️</button></div></div>`).join("") : ""; }
   if ($("#gtSend")) {
     $("#gtText").addEventListener("input", () => { if (!gtManual) gtSel = gtDetect($("#gtText").value); drawGtForm(); });
+    const gtKbMic = msg => { toast(msg || "Bấm vào ô chữ rồi bấm nút 🎤 micro trên bàn phím điện thoại để nói"); const t = $("#gtText"); t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch(e){} };
+    const gtApp = (navigator.userAgent.match(/QuangAnhMT-Android\/(\d+)\.(\d+)/) || []).slice(1).map(Number);   // app Android: [1, 1] trở lên có nói lệnh bằng giọng
+    window.__onSpeech = t => { const b = $("#gtMic"); b.innerHTML = "🎤<br>Nói"; b.disabled = false; if (t == null) return gtKbMic(); if (!t) { toast("Không nghe rõ – bấm Nói lại"); return; }
+      const box = $("#gtText"); box.value = (box.value.trim() ? box.value.trim() + " " : "") + t; gtManual = false; gtSel = gtDetect(box.value); drawGtForm(); };
     $("#gtMic").onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { toast("Máy này chưa hỗ trợ nói trực tiếp – bấm vào ô rồi dùng nút 🎤 micro trên bàn phím điện thoại"); $("#gtText").focus(); return; }
+      if (gtApp.length && window.ReactNativeWebView) {   // trong app Android
+        if (gtApp[0] > 1 || gtApp[1] >= 1) { const b = $("#gtMic"); b.innerHTML = "🔴<br>Đang nghe"; b.disabled = true; setTimeout(() => { if (b.disabled) { b.innerHTML = "🎤<br>Nói"; b.disabled = false; } }, 20000);
+          try { window.ReactNativeWebView.postMessage(JSON.stringify({type: "speech", prompt: "Nói tên bộ phận + việc cần làm"})); } catch(e){ window.__onSpeech(null); } return; }
+        return gtKbMic("App Android bản cũ chưa nói trực tiếp được – bấm vào ô chữ rồi dùng nút 🎤 trên bàn phím (hoặc cài app bản mới)"); }
+      if (!SR) return gtKbMic();
       const rec = new SR(); rec.lang = "vi-VN"; rec.interimResults = true; rec.maxAlternatives = 1; const b = $("#gtMic"), base = $("#gtText").value.trim();
       b.innerHTML = "🔴<br>Đang nghe"; b.disabled = true;
       rec.onresult = e => { const t = [...e.results].map(r => r[0].transcript).join(" "); $("#gtText").value = (base ? base + " " : "") + t; gtManual = false; gtSel = gtDetect($("#gtText").value); drawGtForm(); };
-      rec.onerror = e => toast(e.error === "not-allowed" ? "Cho phép dùng micro để nói lệnh" : "Không nghe rõ – nói lại"); rec.onend = () => { b.innerHTML = "🎤<br>Nói"; b.disabled = false; };
+      rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") gtKbMic("Máy chưa cho dùng micro trong app – bấm vào ô chữ rồi dùng nút 🎤 trên bàn phím để nói"); else toast("Không nghe rõ – nói lại"); }; rec.onend = () => { b.innerHTML = "🎤<br>Nói"; b.disabled = false; };
       try { rec.start(); } catch(e){ rec.onend(); } };
     $("#gtSend").onclick = async () => { const text = $("#gtText").value.trim(); if (!text) { toast("Nói hoặc gõ việc cần giao"); return; } if (!gtSel.length) { toast("Chọn bộ phận nhận lệnh"); return; }
       const now = new Date().toISOString(), x = {id: "gt_" + uid(), kind: "gdtask", amount: 0, text, to: gtSel.slice(), st: {}, by: actor(), at: now, date: iso(new Date())}, b = $("#gtSend"); b.disabled = true;
