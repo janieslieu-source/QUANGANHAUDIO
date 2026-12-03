@@ -20,6 +20,9 @@
   .web{display:block;padding:12px;border-radius:14px;border:1.5px solid #c7d2fe;color:var(--brand);text-decoration:none;font-weight:600}
   ol{text-align:left;font-size:14px;line-height:1.6;padding-left:20px;margin:18px 0 0}
   .ver{font-size:13px;color:var(--muted);margin-top:6px}
+  .warn{display:none;text-align:left;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;border-radius:14px;padding:12px 14px;margin:16px 0 0;font-size:14px;line-height:1.5}
+  .chrome{display:none;margin:10px 0;padding:14px;border-radius:16px;background:#16a34a;color:#fff;font-weight:700;font-size:17px;text-decoration:none}
+  .alt{display:block;font-size:13px;color:var(--brand);margin-top:8px}
 </style>
 </head>
 <body>
@@ -27,8 +30,11 @@
     <img class="ic" src="../logo.png" alt="">
     <h1>Quang Anh MT</h1>
     <p class="sub">Phần mềm bảo hành – sửa chữa – bán hàng – kho</p>
-    <a class="btn" href="QuangAnhMT.apk" download>⬇️ Tải app cho Android</a>
+    <div class="warn" id="warn">⚠️ Bạn đang mở trang này trong <b id="where">Zalo / Facebook</b> – trình duyệt này <b>không tải được file cài app</b> (báo "Định dạng tập tin không được hỗ trợ").<br>👉 Bấm nút xanh lá <b>Mở bằng Chrome để tải</b> bên dưới, hoặc bấm <b>⋮</b> góc trên bên phải → <b>Mở bằng trình duyệt</b>.</div>
+    <a class="chrome" id="chrome" href="#">🌐 Mở bằng Chrome để tải</a>
+    <a class="btn" id="dl" href="QuangAnhMT.apk" download="QuangAnhMT.apk" type="application/vnd.android.package-archive">⬇️ Tải app cho Android</a>
     <div class="ver" id="ver"></div>
+    <a class="alt" href="https://github.com/janieslieu-source/QUANGANHAUDIO/releases/latest/download/QuangAnhMT.apk">Không tải được? Bấm link tải dự phòng</a>
     <a class="web" href="../">🌐 Mở bản web (iPhone / máy tính)</a>
     <ol>
       <li>Bấm <b>Tải app cho Android</b>.</li>
@@ -37,6 +43,12 @@
     </ol>
   </div>
 <script>
+  // trình duyệt trong Zalo / Facebook / Messenger / app khác không tải được file .apk → hướng dẫn mở bằng Chrome
+  (function(){ const ua = navigator.userAgent || "", android = /Android/i.test(ua);
+    const inApp = /Zalo/i.test(ua) ? "Zalo" : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? "Facebook / Messenger" : /Instagram/i.test(ua) ? "Instagram" : /Line\//i.test(ua) ? "Line" : /TikTok|musical_ly|Bytedance/i.test(ua) ? "TikTok" : /QuangAnhMT-Android/i.test(ua) ? "app Quang Anh MT" : /; wv\)/.test(ua) ? "ứng dụng khác" : "";
+    if (android) { const c = document.getElementById("chrome"); c.href = "intent://" + location.host + location.pathname.replace(/[^/]*$/, "") + "QuangAnhMT.apk#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(location.href) + ";end"; if (inApp) c.style.display = "block"; }
+    if (inApp) { document.getElementById("warn").style.display = "block"; document.getElementById("where").textContent = inApp; }
+  })();
   fetch("version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(v => {
     if (v) document.getElementById("ver").textContent = "Bản " + v.version + " · cập nhật " + v.date;
   }).catch(() => {});
