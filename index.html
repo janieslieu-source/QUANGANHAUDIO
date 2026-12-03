@@ -748,7 +748,8 @@
         <button type="button" class="gdrep" data-acrep="acPaidBox"><span class="ic">✅</span>Đã thanh toán</button>
         <button type="button" class="gdrep" data-acrep="acWeekBox"><span class="ic">📊</span>Công nợ theo tuần</button>
         <button type="button" class="gdrep" data-acrep="plBox"><span class="ic">💵</span>Bảng lương</button>
-        <button type="button" class="gdrep" data-acrep="exAc"><span class="ic">🧾</span>Chi phí</button></div>
+        <button type="button" class="gdrep" data-acrep="exAc"><span class="ic">🧾</span>Chi phí</button>
+        <button type="button" class="gdrep" data-acrep="acInvBox"><span class="ic">📑</span>Hóa đơn Etax (nhập / xuất)</button></div>
         <div class="seg" id="acSeg" style="margin-top:10px"><button data-g="tk">🛠️ Bảo hành & Sửa chữa<span class="cnt hide"></span></button><button data-g="od" class="yel">🛒 Đơn bán<span class="cnt hide"></span></button></div></div>
       <div class="panel odpanel hide" id="acReqBox"><h3>💵 Giám đốc báo khách đã trả – cần cập nhật <span class="sub" id="acReqCnt"></span></h3><div class="list" id="acReqList"></div></div>
       <div class="panel latebox hide" id="acBackBox"><h3>↩️ Giám đốc yêu cầu xem lại <span class="sub" id="acBackCnt"></span></h3><div class="list" id="acBackList"></div></div>
@@ -768,6 +769,13 @@
         <div class="btns" style="flex-wrap:wrap"><button class="btn" id="dwFile">📊 Excel tuần – nhóm đang xem</button><button class="btn pri" id="dwFileAll">📊 Excel tuần – tất cả</button></div></div>
       <div class="panel hide kthid" id="plBox"></div>
       <div class="panel exbox kthid" id="exAc"></div>
+      <div class="panel kthid" id="acInvBox"><h3 style="margin:0 0 6px">📑 Hóa đơn Etax – nhập / xuất</h3>
+        <div class="seg" id="invSeg"><button type="button" data-d="in">📥 HĐ nhập (mua vào)</button><button type="button" data-d="out">📤 HĐ xuất (bán ra)</button></div>
+        <div class="two" style="margin-top:8px"><div><label>Tháng</label><div style="display:flex;gap:6px"><input type="month" id="invMonth" style="flex:1;min-width:0"><button type="button" class="btn sm" id="invAll" style="width:auto;flex:0 0 auto">Tất cả</button></div></div>
+          <div><label>Tìm</label><input id="invQ" type="search" placeholder="Số HĐ, công ty, MST, sản phẩm…" autocomplete="off"></div></div>
+        <div class="found" id="invSum" style="margin-top:8px"></div>
+        <div class="btns" style="flex-wrap:wrap"><label class="btn" style="text-align:center">📥 Nhập file Excel Etax<input type="file" id="invFile" accept=".xlsx,.xls" hidden></label><button type="button" class="btn" id="invAdd">➕ Thêm hóa đơn</button><button type="button" class="btn" id="invXls">📊 Xuất Excel</button></div>
+        <div id="invList" style="margin-top:8px"></div></div>
     </section>
 
 
@@ -888,7 +896,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-04.2";
+window.APP_BUILD = "2026-12-05.1";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1757,7 +1765,7 @@ window.APP_BUILD = "2026-12-04.2";
     }
     const phIds = new Set([...(x.photos || []), ...(x.lines || []).flatMap(l => l.photos || []), ...(x.pay?.photos || []), ...(x.ship?.photos || [])].filter(Boolean));
     P.ph = [...phIds];
-    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft"].includes(e.kind));
+    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout"].includes(e.kind));
     return P;
   }
   function openPurge(kind, id){
@@ -6486,7 +6494,7 @@ window.APP_BUILD = "2026-12-04.2";
     if (mode === "week") { const s = new Date(d); s.setDate(d.getDate() - (d.getDay() + 6) % 7); const e = new Date(s); e.setDate(s.getDate() + 7); const l = new Date(e); l.setDate(e.getDate() - 1); return {s, e, label: `Tuần ${fmt(iso(s))} – ${fmt(iso(l))}`}; }
     const s = new Date(d.getFullYear(), d.getMonth(), 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 1); return {s, e, label: `Tháng ${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`};
   }
-  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
+  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
   function exSum(L){
     const cat = {}; let cty = 0, nCty = 0, kh = 0, nKh = 0, goods = 0, goodsDebt = 0, shipCharge = 0;
     L.forEach(x => { const c = exCash(x), k = exKind(x);
@@ -7270,7 +7278,108 @@ window.APP_BUILD = "2026-12-04.2";
     const show = box.classList.contains("kthid"); box.classList.toggle("kthid", !show); b.classList.toggle("on", show); if (show) setTimeout(() => box.scrollIntoView({behavior: "smooth", block: "start"}), 30); });
   function acBadges(){ const set = (id, n) => { const el = $("#" + id); if (el) { el.textContent = n; el.classList.toggle("hide", !n); } };
     set("acbPay", [...tickets, ...orders].filter(x => x.stage === "cho_tt").length); set("acbDebt", [...tickets, ...orders].filter(x => x.stage === "cong_no").length); }
-  function drawDebt(){ try { acBadges(); } catch(e){}
+
+  /* ================= 📑 HÓA ĐƠN ETAX (Kế toán): theo dõi HĐ nhập (mua vào) / HĐ xuất (bán ra) – mỗi dòng hàng 1 bản ghi ex kind hdin / hdout ================= */
+  let invDir = "in", invYm = "", invShow = 30;
+  const invRows = d => expenses.filter(x => x.kind === (d === "in" ? "hdin" : "hdout"));
+  const invKey = x => [x.kh || "", x.so || "", x.date || "", x.party || ""].join("|");
+  const invHash = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = (h * 33 ^ str.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const invNum = v => typeof v === "number" ? v : Number(String(v ?? "").replace(/[^\d.,-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")) || 0;
+  const r0 = v => Math.round(v || 0);
+  function invGroups(d){ const q = norm($("#invQ")?.value || "").trim(); const m = new Map();
+    invRows(d).filter(x => !invYm || (x.date || "").slice(0, 7) === invYm).forEach(x => { const k = invKey(x); if (!m.has(k)) m.set(k, {k, kh: x.kh, so: x.so, date: x.date, party: x.party, mst: x.mst, addr: x.addr, lines: []}); m.get(k).lines.push(x); });
+    let G = [...m.values()]; G.forEach(g => { g.lines.sort((a, b) => (a.ord || 0) - (b.ord || 0)); g.pre = g.lines.reduce((t, x) => t + (x.pre || 0), 0); g.vat = g.lines.reduce((t, x) => t + (x.vat || 0), 0); });
+    if (q) G = G.filter(g => norm([g.kh, g.so, g.party, g.mst, g.addr, ...g.lines.map(x => [x.mg, x.md, x.name].join(" "))].join(" ")).includes(q));
+    return G.sort((a, b) => (b.date || "").localeCompare(a.date || "") || String(b.so).localeCompare(String(a.so))); }
+  function drawInv(){ const box = $("#acInvBox"); if (!box || box.classList.contains("kthid")) return;
+    $("#invSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.d === invDir)); $("#invMonth").value = invYm;
+    const G = invGroups(invDir), pre = G.reduce((t, g) => t + g.pre, 0), vat = G.reduce((t, g) => t + g.vat, 0);
+    const vIn = invRows("in").filter(x => !invYm || (x.date || "").slice(0, 7) === invYm).reduce((t, x) => t + (x.vat || 0), 0), vOut = invRows("out").filter(x => !invYm || (x.date || "").slice(0, 7) === invYm).reduce((t, x) => t + (x.vat || 0), 0);
+    $("#invSum").innerHTML = `<b>${invDir === "in" ? "📥 HĐ nhập" : "📤 HĐ xuất"} ${invYm ? "tháng " + invYm.slice(5) + "/" + invYm.slice(0, 4) : "– tất cả"}</b>: <b>${G.length}</b> hóa đơn · ${G.reduce((t, g) => t + g.lines.length, 0)} dòng hàng
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;text-align:center"><div>Tiền chưa VAT<br><b>${money(r0(pre))}</b></div><div>Thuế VAT<br><b>${money(r0(vat))}</b></div><div>Tổng cộng<br><b style="color:var(--brand)">${money(r0(pre + vat))}</b></div></div>
+      <div class="sub" style="margin-top:6px">🧮 VAT đầu vào (HĐ nhập) <b>${money(r0(vIn))}</b> · VAT đầu ra (HĐ xuất) <b>${money(r0(vOut))}</b> · ${vOut - vIn >= 0 ? `ước tính phải nộp <b style="color:var(--bad)">${money(r0(vOut - vIn))}</b>` : `còn được khấu trừ <b style="color:var(--ok)">${money(r0(vIn - vOut))}</b>`}</div>`;
+    $("#invList").innerHTML = G.length ? G.slice(0, invShow).map(g => `<div class="item" style="cursor:default"><div class="row"><div class="pname">🧾 HĐ ${esc(g.so || "?")} <span class="sub">· ${esc(g.kh || "")} · ${g.date ? fmt(g.date) : ""}</span></div><b>${money(r0(g.pre + g.vat))}</b></div>
+        <div class="sub">${invDir === "in" ? "🏭" : "👤"} <b>${esc(g.party || "")}</b>${g.mst ? " · MST " + esc(g.mst) : ""}${g.addr ? " · " + esc(g.addr) : ""}</div>
+        <div style="margin-top:4px;font-size:14px">${g.lines.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding:3px 0"><span style="min-width:0">• <b>${esc(x.mg || x.md || x.name)}</b> × ${x.qty || 0}${x.dvt ? " " + esc(x.dvt) : ""}${x.name && x.name !== x.mg ? `<span class="sub" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span>` : ""}</span><span style="white-space:nowrap;text-align:right">${money(r0(x.pre))}<span class="sub" style="display:block">VAT ${money(r0(x.vat))}</span></span></div>`).join("")}</div>
+        <div class="sub" style="margin-top:4px">Chưa VAT ${money(r0(g.pre))} · VAT ${money(r0(g.vat))} <button type="button" class="chip" data-invdel="${esc(g.k)}" style="padding:2px 10px;font-size:12px;margin-left:6px">🗑️ Xóa HĐ</button></div></div>`).join("")
+      + (G.length > invShow ? `<button type="button" class="btn" id="invMore" style="margin-top:6px">Xem thêm ${G.length - invShow} hóa đơn</button>` : "")
+      : `<div class="empty">Chưa có hóa đơn ${invDir === "in" ? "nhập" : "xuất"}${invYm ? " trong tháng này" : ""}. Bấm <b>📥 Nhập file Excel Etax</b> hoặc <b>➕ Thêm hóa đơn</b>.</div>`;
+    const more = $("#invMore"); if (more) more.onclick = () => { invShow += 30; drawInv(); }; }
+  if ($("#acInvBox")) {
+    $("#invSeg").querySelectorAll("button").forEach(b => b.onclick = () => { invDir = b.dataset.d; invShow = 30; drawInv(); });
+    $("#invMonth").onchange = e => { invYm = e.target.value || ""; invShow = 30; drawInv(); };
+    $("#invAll").onclick = () => { invYm = ""; drawInv(); };
+    $("#invQ").addEventListener("input", () => { invShow = 30; drawInv(); });
+    document.addEventListener("click", e => { if (e.target.closest('[data-acrep="acInvBox"]')) setTimeout(drawInv, 0); });
+    document.addEventListener("click", async e => { const b = e.target.closest("[data-invdel]"); if (!b) return; e.stopPropagation();
+      const L = invRows(invDir).filter(x => invKey(x) === b.dataset.invdel); if (!L.length) return;
+      if (!confirm(`Xóa hóa đơn ${L[0].so || ""} – ${L[0].party || ""} (${L.length} dòng hàng)?`)) return;
+      try { for (const x of L) await delDoc("ex", x.id); toast("Đã xóa hóa đơn"); drawInv(); } catch(err){} });
+    // 📥 nhập file Excel theo mẫu "THEO DÕI NHẬP / XUẤT HÓA ĐƠN – ETAX": tự tìm dòng tiêu đề, dòng thiếu số HĐ / ngày / đơn vị thì lấy theo dòng trên
+    $("#invFile").onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+      try { await loadScript(XLSX_URL); const X = window.XLSX, wb = X.read(await f.arrayBuffer(), {type: "array", cellDates: true});
+        const ws = wb.Sheets[wb.SheetNames[0]], A = X.utils.sheet_to_json(ws, {header: 1, defval: null, raw: true});
+        const hi = A.findIndex(r => r && r.some(c => /t[eê]n s[aả]n ph[aẩ]m/i.test(String(c || ""))) && r.some(c => /^\s*sl\s*$/i.test(String(c || ""))));
+        if (hi < 0) { toast("Không thấy dòng tiêu đề (cần có cột TÊN SẢN PHẨM, SL)"); return; }
+        const H = A[hi].map(c => norm(String(c || "")).replace(/\s+/g, " ").trim()), col = test => H.findIndex(test);
+        const isOut = H.some(h => h.includes("xuat cho")) || A.slice(0, hi).some(r => r && r.some(c => /xu[aấ]t h[oó]a [đd][oơ]n|h[đd] xu[aấ]t/i.test(String(c || ""))));
+        const c = {date: col(h => h.startsWith("ngay")), kh: col(h => h.startsWith("ky hieu")), so: col(h => h.startsWith("so hd")), loai: col(h => h === "loai"),
+          party: col(h => h.includes("don vi")), mst: col(h => h === "mst"), addr: col(h => h.startsWith("dia chi")), mg: col(h => h === "ma goi"), md: col(h => h === "ma dung"),
+          name: col(h => h.startsWith("ten san pham")), dvt: col(h => h === "dvt"), qty: col(h => h === "sl"), price: col(h => h === "d/g" || h === "don gia"),
+          pre: col(h => h === "tong tien chua vat" || h === "tien chua vat" || h === "thanh tien"), vat: col(h => h.startsWith("thue")), note: col(h => h === "ghi chu")};
+        const g = (r, k) => c[k] >= 0 ? r[c[k]] : null, dIso = v => v instanceof Date ? iso(v) : typeof v === "number" ? iso(new Date(Math.round((v - 25569) * 864e5))) : (m => m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "")(String(v || "").match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/));
+        const dir = isOut ? "out" : "in", now = new Date().toISOString(), out = []; let last = {};
+        A.slice(hi + 1).forEach((r, i) => { if (!r || r.some(x => /^\s*t[oổ]ng c[oộ]ng/i.test(String(x ?? "")))) return;   // bỏ dòng TỔNG CỘNG
+          const name = String(g(r, "name") ?? "").trim() || String(g(r, "md") ?? "").trim() || String(g(r, "mg") ?? "").trim(); if (!name) return;   // dòng dịch vụ chỉ có mã gọi vẫn lấy
+          const cur = {date: dIso(g(r, "date")) || last.date || "", kh: String(g(r, "kh") ?? "").trim() || last.kh || "", so: String(g(r, "so") ?? "").trim() || last.so || "", party: String(g(r, "party") ?? "").trim() || last.party || "",
+            mst: String(g(r, "mst") ?? "").trim() || (String(g(r, "party") ?? "").trim() ? "" : last.mst || ""), addr: String(g(r, "addr") ?? "").trim() || (String(g(r, "party") ?? "").trim() ? "" : last.addr || "")};
+          last = cur; const qty = invNum(g(r, "qty")), price = invNum(g(r, "price")); let pre = invNum(g(r, "pre")); if (!pre && qty && price) pre = qty * price; const vat = invNum(g(r, "vat"));
+          const doc = Object.assign({kind: dir === "in" ? "hdin" : "hdout", amount: 0, ord: i}, cur, {loai: String(g(r, "loai") ?? "").trim(), mg: String(g(r, "mg") ?? "").trim(), md: String(g(r, "md") ?? "").trim(), name, dvt: String(g(r, "dvt") ?? "").trim(), qty, price, pre, vat, total: pre + vat, note: String(g(r, "note") ?? "").trim(), file: f.name, by: actor(), at: now});
+          doc.id = "hd" + dir + "_" + invHash([doc.kh, doc.so, doc.date, doc.party, doc.name, qty, Math.round(pre)].join("|")) + "_" + invHash(doc.mg + doc.md + i); out.push(doc); });
+        if (!out.length) { toast("Không đọc được dòng hàng nào trong file"); return; }
+        const old = new Set(invRows(dir).map(x => x.id)), news = out.filter(x => !old.has(x.id)), months = [...new Set(out.map(x => (x.date || "").slice(0, 7)).filter(Boolean))].sort();
+        const sumP = out.reduce((t, x) => t + x.pre, 0), sumV = out.reduce((t, x) => t + x.vat, 0), nInv = new Set(out.map(invKey)).size, F = $("#actForm");
+        F.innerHTML = `<div class="grab"></div><h2>📥 Nhập ${dir === "in" ? "HĐ nhập (mua vào)" : "HĐ xuất (bán ra)"} từ Excel</h2><div class="sub">File: <b>${esc(f.name)}</b></div>
+          <div class="found" style="margin-top:8px">Đọc được <b>${nInv}</b> hóa đơn · <b>${out.length}</b> dòng hàng${months.length ? ` · tháng ${months.map(m => m.slice(5) + "/" + m.slice(0, 4)).join(", ")}` : ""}<br>Tiền chưa VAT <b>${money(r0(sumP))}</b> · VAT <b>${money(r0(sumV))}</b> · Tổng <b>${money(r0(sumP + sumV))}</b>
+          <br>${news.length === out.length ? "Tất cả là dòng mới." : `<b>${out.length - news.length}</b> dòng đã có trong app (sẽ cập nhật, không bị trùng) · <b>${news.length}</b> dòng mới.`}</div>
+          <div style="max-height:220px;overflow:auto;margin-top:8px;font-size:13px">${out.slice(0, 40).map(x => `<div style="border-top:1px dashed var(--line);padding:3px 0">${x.date ? fmt(x.date) : ""} · HĐ <b>${esc(x.so)}</b> · ${esc(x.party)}<br>• ${esc(x.mg || x.name)} × ${x.qty} = ${money(r0(x.pre))} + VAT ${money(r0(x.vat))}</div>`).join("")}${out.length > 40 ? `<div class="sub">… và ${out.length - 40} dòng khác</div>` : ""}</div>
+          <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu ${out.length} dòng</button></div>`;
+        actCtx = {run: async () => { await putMany("ex", out); invDir = dir; invYm = ""; }, after: () => { toast(`Đã nhập ${nInv} hóa đơn (${out.length} dòng hàng)`); drawInv(); }};
+        open("actBg");
+      } catch(err){ console.error(err); toast("Không đọc được file Excel"); } };
+    // ➕ thêm hóa đơn bằng tay
+    $("#invAdd").onclick = () => { const F = $("#actForm"), out = invDir === "out";
+      const addRow = () => { F.querySelector("#invLines").insertAdjacentHTML("beforeend", `<div class="invl" style="border:1.5px solid var(--line);border-radius:12px;padding:8px;margin-top:6px"><div style="display:flex;gap:6px"><input class="ivn" placeholder="Tên sản phẩm / mã gọi *" style="flex:1;min-width:0" autocomplete="off"><input class="ivd" placeholder="ĐVT" style="width:70px"></div>
+        <div style="display:grid;grid-template-columns:70px 1fr 90px;gap:6px;margin-top:6px"><input class="ivq" type="number" min="0" value="1" inputmode="numeric" placeholder="SL"><input class="ivp" inputmode="numeric" placeholder="Đơn giá chưa VAT"><select class="ivv"><option value="8">VAT 8%</option><option value="10">VAT 10%</option><option value="5">VAT 5%</option><option value="0">0%</option></select></div><div class="sub ivt" style="margin-top:4px"></div></div>`);
+        const el = F.querySelector("#invLines").lastElementChild, calc = () => { const p = invNum(el.querySelector(".ivp").value) * (Number(el.querySelector(".ivq").value) || 0), v = p * Number(el.querySelector(".ivv").value) / 100; el.querySelector(".ivt").textContent = p ? `Chưa VAT ${money(r0(p))} · VAT ${money(r0(v))} · Tổng ${money(r0(p + v))}` : ""; };
+        el.querySelector(".ivp").addEventListener("input", e => { const t = e.target; t.value = t.value.trim() ? invNum(t.value).toLocaleString("vi-VN") : ""; calc(); }); el.querySelector(".ivq").oninput = calc; el.querySelector(".ivv").onchange = calc; };
+      F.innerHTML = `<div class="grab"></div><h2>➕ Thêm ${out ? "HĐ xuất (bán ra)" : "HĐ nhập (mua vào)"}</h2>
+        <div class="two"><div><label>Ngày HĐ *</label><input type="date" name="ivdate" value="${iso(new Date())}"></div><div><label>Số HĐ *</label><input name="ivso" placeholder="VD: 0001" autocomplete="off"></div></div>
+        <div class="two"><div><label>Ký hiệu</label><input name="ivkh" placeholder="VD: 1C26TYY" autocomplete="off"></div><div><label>MST</label><input name="ivmst" inputmode="numeric" autocomplete="off"></div></div>
+        <label>${out ? "Xuất cho đơn vị (khách hàng)" : "Đơn vị bán (nhà cung cấp)"} *</label><input name="ivparty" autocomplete="off">
+        ${out ? `<label>Địa chỉ</label><input name="ivaddr" autocomplete="off">` : ""}
+        <label>Hàng hóa / dịch vụ</label><div id="invLines"></div><button type="button" class="btn sm" id="invAddL" style="margin-top:6px">+ Thêm dòng</button>
+        <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu hóa đơn</button></div>`;
+      addRow(); F.querySelector("#invAddL").onclick = addRow;
+      actCtx = {run: async () => { const v = n => (F[n]?.value || "").trim(), now = new Date().toISOString();
+        if (!v("ivso") || !v("ivparty") || !v("ivdate")) { toast("Nhập ngày, số HĐ và đơn vị"); throw new Error("x"); }
+        const L = [...F.querySelectorAll(".invl")].map((el, i) => { const qty = Number(el.querySelector(".ivq").value) || 0, price = invNum(el.querySelector(".ivp").value), pre = qty * price, vat = pre * Number(el.querySelector(".ivv").value) / 100;
+          return {id: "hd" + invDir + "_" + uid(), kind: out ? "hdout" : "hdin", amount: 0, ord: i, date: v("ivdate"), kh: v("ivkh"), so: v("ivso"), party: v("ivparty"), mst: v("ivmst"), addr: v("ivaddr"), mg: el.querySelector(".ivn").value.trim(), md: "", name: el.querySelector(".ivn").value.trim(), dvt: el.querySelector(".ivd").value.trim(), qty, price, pre, vat, total: pre + vat, by: actor(), at: now}; }).filter(x => x.name);
+        if (!L.length) { toast("Nhập ít nhất 1 dòng hàng"); throw new Error("x"); }
+        await putMany("ex", L); }, after: () => { toast("Đã lưu hóa đơn"); drawInv(); }};
+      open("actBg"); };
+    // 📊 xuất Excel theo tháng / bộ lọc đang chọn
+    $("#invXls").onclick = async () => { try { await loadScript(XLSX_URL); const X = window.XLSX, G = invGroups(invDir), out = invDir === "out";
+      if (!G.length) { toast("Không có hóa đơn để xuất"); return; }
+      const head = out ? ["TT", "Số HĐ xuất", "Ký hiệu", "Ngày HĐ", "Xuất cho đơn vị", "MST", "Địa chỉ", "Mã gọi", "Mã đúng", "Tên sản phẩm", "ĐVT", "SL", "Đ/G", "Tiền chưa VAT", "Thuế VAT", "Tổng"] : ["TT", "Ngày", "Ký hiệu", "Số HĐ nhập", "Đơn vị bán", "MST", "Mã gọi", "Mã đúng", "Tên sản phẩm", "ĐVT", "SL", "Đ/G", "Tiền chưa VAT", "Thuế VAT", "Tổng"];
+      const rows = []; G.slice().reverse().forEach(g => g.lines.forEach(x => rows.push(out ? [rows.length + 1, x.so, x.kh, x.date ? fmt(x.date) : "", x.party, x.mst || "", x.addr || "", x.mg, x.md, x.name, x.dvt, x.qty, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)] : [rows.length + 1, x.date ? fmt(x.date) : "", x.kh, x.so, x.party, x.mst || "", x.mg, x.md, x.name, x.dvt, x.qty, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)])));
+      const P = G.reduce((t, g) => t + g.pre, 0), V = G.reduce((t, g) => t + g.vat, 0), pad = head.length - 4;
+      const aoa = [[QUOTE_CO.name], [`THEO DÕI ${out ? "XUẤT" : "NHẬP"} HÓA ĐƠN – ETAX ${invYm ? "THÁNG " + invYm.slice(5) + "/" + invYm.slice(0, 4) : ""}`], [], head, ...rows, [...Array(pad).fill(""), "TỔNG CỘNG", r0(P), r0(V), r0(P + V)]];
+      const wsx = X.utils.aoa_to_sheet(aoa); wsx["!cols"] = head.map(h => ({wch: /Tên sản phẩm|Địa chỉ/.test(h) ? 40 : /đơn vị|Đơn vị/.test(h) ? 30 : /Mã/.test(h) ? 18 : /Tiền|Thuế|Tổng|Đ\/G/.test(h) ? 14 : 10}));
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, wsx, out ? "Xuat HD" : "Nhap HD");
+      await saveBlob(`Hoa-don-${out ? "xuat" : "nhap"}${invYm ? "_" + invYm : ""}.xlsx`, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), "Đã lưu file hóa đơn"); } catch(e){ toast("Không tạo được file Excel"); } };
+  }
+  function drawDebt(){ try { acBadges(); } catch(e){} try { drawInv(); } catch(e){}
     const q = norm($("#acQ").value);
     let debt = acPick().filter(t => t.stage === "cong_no");
     const total = debt.reduce((a,t) => a + (Number(t.pay?.amount)||0), 0);
@@ -7462,7 +7571,7 @@ window.APP_BUILD = "2026-12-04.2";
   const miniTable = (head, rows, numFrom = 1) => rows.length ? `<table class="ptable"><tr>${head.map((h, j) => `<th style="${j ? "" : "text-align:left;width:auto"}">${esc(h)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((v, j) => `<td>${j === 0 ? v : `<b>${typeof v === "number" ? v.toLocaleString("vi-VN") : esc(v)}</b>`}</td>`).join("")}</tr>`).join("")}</table>` : `<div class="empty">Không có dữ liệu trong kỳ.</div>`;
 
   /* ================= 📑 BÁO CÁO CUỐI NGÀY (Giám đốc): tồn kho + doanh thu, tải Excel ================= */
-  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft"];
+  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout"];
   const gdDayVal = () => $("#gdDay")?.value || iso(new Date());
   const gdDayTo = () => { const a = gdDayVal(), b = $("#gdDay2")?.value || a; return b < a ? a : b; };
   const gdLbl = () => { const a = gdDayVal(), b = gdDayTo(); return a === b ? `Ngày ${fmt(a)}` : `Từ ${fmt(a)} đến ${fmt(b)}`; };
