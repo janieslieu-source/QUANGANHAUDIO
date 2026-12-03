@@ -896,7 +896,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-05.1";
+window.APP_BUILD = "2026-12-05.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4655,7 +4655,8 @@ window.APP_BUILD = "2026-12-05.1";
       sh.head.forEach((h, k) => { const c = ws.getCell(8, k + 1); c.value = h; c.font = {name: FN, size: 12, bold: true}; c.alignment = {horizontal: "center", vertical: "middle", wrapText: true}; c.border = box; c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFF2F2F2"}}; });
       ws.getRow(8).height = 32;
       const put = (r, vals, bold) => { vals.forEach((v, k) => { const c = ws.getCell(r, k + 1); c.value = v === "" ? null : v; c.font = {name: FN, size: 12, bold: !!bold}; c.border = box;
-        const isN = (sh.num || []).includes(k); c.alignment = {horizontal: k === 0 || isN ? "center" : "left", vertical: "middle", wrapText: true, indent: k === 0 || isN ? 0 : 1}; if (isN && typeof v === "number") c.numFmt = "#,##0"; }); ws.getRow(r).height = 22; };
+        const isN = (sh.num || []).includes(k); c.alignment = {horizontal: k === 0 || isN ? "center" : "left", vertical: "middle", wrapText: true, indent: k === 0 || isN ? 0 : 1}; if (isN && typeof v === "number") c.numFmt = "#,##0"; });
+        ws.getRow(r).height = sh.autoH ? Math.max(22, 8 + 16 * Math.max(1, ...vals.map((v, k) => Math.ceil(String(v ?? "").length * (String(v ?? "") === String(v ?? "").toUpperCase() ? 1.3 : 1) / Math.max(4, (sh.widths[k] || 10) * 0.95))))) : 22; };   // autoH: dòng chữ dài tự cao lên cho đủ
       sh.rows.forEach((v, i) => put(9 + i, v)); if (sh.foot) put(9 + sh.rows.length, sh.foot, true);
       if (!sh.rows.length) line(9, "(Không có dữ liệu)", {italic: true}); });
     const buf = await wb.xlsx.writeBuffer(); await saveBlob(file, new Blob([buf], {type: XLSX_MIME}), okMsg);
@@ -7357,7 +7358,7 @@ window.APP_BUILD = "2026-12-05.1";
         <div class="two"><div><label>Ngày HĐ *</label><input type="date" name="ivdate" value="${iso(new Date())}"></div><div><label>Số HĐ *</label><input name="ivso" placeholder="VD: 0001" autocomplete="off"></div></div>
         <div class="two"><div><label>Ký hiệu</label><input name="ivkh" placeholder="VD: 1C26TYY" autocomplete="off"></div><div><label>MST</label><input name="ivmst" inputmode="numeric" autocomplete="off"></div></div>
         <label>${out ? "Xuất cho đơn vị (khách hàng)" : "Đơn vị bán (nhà cung cấp)"} *</label><input name="ivparty" autocomplete="off">
-        ${out ? `<label>Địa chỉ</label><input name="ivaddr" autocomplete="off">` : ""}
+        <label>Địa chỉ</label><input name="ivaddr" autocomplete="off">
         <label>Hàng hóa / dịch vụ</label><div id="invLines"></div><button type="button" class="btn sm" id="invAddL" style="margin-top:6px">+ Thêm dòng</button>
         <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu hóa đơn</button></div>`;
       addRow(); F.querySelector("#invAddL").onclick = addRow;
@@ -7369,15 +7370,19 @@ window.APP_BUILD = "2026-12-05.1";
         await putMany("ex", L); }, after: () => { toast("Đã lưu hóa đơn"); drawInv(); }};
       open("actBg"); };
     // 📊 xuất Excel theo tháng / bộ lọc đang chọn
-    $("#invXls").onclick = async () => { try { await loadScript(XLSX_URL); const X = window.XLSX, G = invGroups(invDir), out = invDir === "out";
+    $("#invXls").onclick = async () => { const G = invGroups(invDir), out = invDir === "out";
       if (!G.length) { toast("Không có hóa đơn để xuất"); return; }
-      const head = out ? ["TT", "Số HĐ xuất", "Ký hiệu", "Ngày HĐ", "Xuất cho đơn vị", "MST", "Địa chỉ", "Mã gọi", "Mã đúng", "Tên sản phẩm", "ĐVT", "SL", "Đ/G", "Tiền chưa VAT", "Thuế VAT", "Tổng"] : ["TT", "Ngày", "Ký hiệu", "Số HĐ nhập", "Đơn vị bán", "MST", "Mã gọi", "Mã đúng", "Tên sản phẩm", "ĐVT", "SL", "Đ/G", "Tiền chưa VAT", "Thuế VAT", "Tổng"];
-      const rows = []; G.slice().reverse().forEach(g => g.lines.forEach(x => rows.push(out ? [rows.length + 1, x.so, x.kh, x.date ? fmt(x.date) : "", x.party, x.mst || "", x.addr || "", x.mg, x.md, x.name, x.dvt, x.qty, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)] : [rows.length + 1, x.date ? fmt(x.date) : "", x.kh, x.so, x.party, x.mst || "", x.mg, x.md, x.name, x.dvt, x.qty, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)])));
-      const P = G.reduce((t, g) => t + g.pre, 0), V = G.reduce((t, g) => t + g.vat, 0), pad = head.length - 4;
-      const aoa = [[QUOTE_CO.name], [`THEO DÕI ${out ? "XUẤT" : "NHẬP"} HÓA ĐƠN – ETAX ${invYm ? "THÁNG " + invYm.slice(5) + "/" + invYm.slice(0, 4) : ""}`], [], head, ...rows, [...Array(pad).fill(""), "TỔNG CỘNG", r0(P), r0(V), r0(P + V)]];
-      const wsx = X.utils.aoa_to_sheet(aoa); wsx["!cols"] = head.map(h => ({wch: /Tên sản phẩm|Địa chỉ/.test(h) ? 40 : /đơn vị|Đơn vị/.test(h) ? 30 : /Mã/.test(h) ? 18 : /Tiền|Thuế|Tổng|Đ\/G/.test(h) ? 14 : 10}));
-      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, wsx, out ? "Xuat HD" : "Nhap HD");
-      await saveBlob(`Hoa-don-${out ? "xuat" : "nhap"}${invYm ? "_" + invYm : ""}.xlsx`, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), "Đã lưu file hóa đơn"); } catch(e){ toast("Không tạo được file Excel"); } };
+      // thứ tự cột: Ngày · Số hóa đơn · Khách hàng / Nhà cung cấp · MST · Địa chỉ · Mặt hàng · Số lượng (+ tiền); dòng sắp theo ngày, số HĐ
+      const head = ["STT", "Ngày", "Số hóa đơn", out ? "Khách hàng" : "Nhà cung cấp", "Mã số thuế", "Địa chỉ", "Mặt hàng", "Số lượng", "Đơn giá", "Tiền chưa VAT", "Thuế VAT", "Tổng cộng"];
+      const L = G.flatMap(g => g.lines).sort((a, b) => (a.date || "").localeCompare(b.date || "") || String(a.so || "").localeCompare(String(b.so || ""), "vi", {numeric: true}) || (a.ord || 0) - (b.ord || 0));
+      const rows = L.map((x, i) => [i + 1, x.date ? fmt(x.date) : "", x.so || "", x.party || "", x.mst || "", x.addr || "", x.name || x.mg || "", x.qty || 0, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)]);
+      const P = L.reduce((t, x) => t + (x.pre || 0), 0), V = L.reduce((t, x) => t + (x.vat || 0), 0), Q = L.reduce((t, x) => t + (x.qty || 0), 0);
+      const foot = ["", "", "", "TỔNG CỘNG", "", "", `${G.length} hóa đơn`, Q, "", r0(P), r0(V), r0(P + V)];
+      const title = `BẢNG KÊ HÓA ĐƠN ${out ? "XUẤT (BÁN RA)" : "NHẬP (MUA VÀO)"}${invYm ? " THÁNG " + invYm.slice(5) + "/" + invYm.slice(0, 4) : ""}`, file = `Hoa-don-${out ? "xuat" : "nhap"}${invYm ? "_" + invYm : ""}.xlsx`;
+      try { await prettyXlsx(file, [{name: out ? "HĐ xuất" : "HĐ nhập", title, sub: `Sắp theo ngày, số hóa đơn · ${G.length} hóa đơn · ${L.length} dòng hàng · xuất lúc ${fmtTime(new Date().toISOString())}`, head,
+        widths: [6, 12, 12, 34, 14, 36, 46, 9, 13, 15, 13, 15], num: [7, 8, 9, 10, 11], rows, foot, autoH: true}], "Đã lưu file hóa đơn"); }
+      catch(e){ try { await loadScript(XLSX_URL); const X = window.XLSX, wsx = X.utils.aoa_to_sheet([[QUOTE_CO.name], [title], [], head, ...rows, foot]); wsx["!cols"] = [6, 12, 12, 34, 14, 36, 46, 9, 13, 15, 13, 15].map(w => ({wch: w}));
+        const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, wsx, out ? "Xuat HD" : "Nhap HD"); await saveBlob(file, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), "Đã lưu file hóa đơn"); } catch(err){ toast("Không tạo được file Excel"); } } };
   }
   function drawDebt(){ try { acBadges(); } catch(e){} try { drawInv(); } catch(e){}
     const q = norm($("#acQ").value);
