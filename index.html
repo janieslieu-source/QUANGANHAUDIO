@@ -402,6 +402,7 @@
 
   <main>
     <!-- ===== BẢO HÀNH ===== -->
+    <div class="panel hide" id="gtMine" style="border:2px solid #f59e0b;background:#fffbeb"></div>
     <section id="v-bh">
       <div class="panel" style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="flex:1;min-width:180px">📥 Nhập sổ / lịch sử bảo hành từ file Excel</b><label class="btn pri" for="riFile" style="flex:0 0 auto;width:auto;padding:10px 16px;margin:0">📥 Chọn file Excel</label></div>
       <form class="panel" id="recvForm" autocomplete="off">
@@ -492,12 +493,20 @@
     <section id="v-gd" class="hide">
       <div class="panel" style="padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="flex:1;min-width:180px">📥 Nhập sổ / lịch sử bảo hành từ file Excel</b><label class="btn pri" for="riFile" style="flex:0 0 auto;width:auto;padding:10px 16px;margin:0">📥 Chọn file Excel</label></div>
       <div class="panel" id="gdRepBar" style="padding:10px 12px"><div class="gdrepg">
+        <button type="button" class="gdrep" data-rep="gdTaskBox"><span class="ic">📢</span>Giao việc cho bộ phận<b class="gdbadge hide" id="gdTaskBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdPayBox"><span class="ic">💵</span>Thanh toán chờ duyệt<b class="gdbadge hide" id="gdPayBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDebtBox"><span class="ic">📒</span>Báo cáo công nợ<b class="gdbadge hide" id="gdDebtBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDayBox"><span class="ic">💰</span>Báo cáo doanh thu</button>
         <button type="button" class="gdrep" data-rep="gdStockBox"><span class="ic">📦</span>Báo cáo tồn kho</button>
         <button type="button" class="gdrep" data-rep="gdOpenBox"><span class="ic">🛠️</span>Hàng SC / BH cần xử lý<b class="gdbadge hide" id="gdOpenBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdWeekBox"><span class="ic">📅</span>Báo cáo tuần / tháng</button></div></div>
+      <div class="panel hide" id="gdTaskBox"><h3 style="margin:0 0 4px">📢 Giao việc cho bộ phận</h3>
+        <div class="sub">Bấm <b>🎤 Nói</b> rồi nói tên bộ phận + việc cần làm, VD: <i>"Bán hàng đặt đơn cho anh Hùng 2 loa KA10"</i>, <i>"Kỹ thuật kiểm tra máy của chị Lan"</i>. App tự nhận bộ phận – máy của bộ phận đó <b>tự chuyển tới đúng mục</b>, đọc to và hiện lệnh.</div>
+        <div style="display:flex;gap:6px;margin-top:8px;align-items:stretch"><textarea id="gtText" rows="3" placeholder="Nói hoặc gõ việc cần giao…" style="flex:1;min-width:0"></textarea><button type="button" class="btn pri" id="gtMic" style="width:auto;flex:0 0 auto;padding:0 16px;font-size:16px">🎤<br>Nói</button></div>
+        <label>Giao cho bộ phận <span class="sub">(tự chọn theo lời nói – bấm để đổi)</span></label><div class="chips" id="gtTo" style="flex-wrap:wrap"></div>
+        <div class="sub" id="gtHint" style="margin-top:4px"></div>
+        <div class="btns"><button type="button" class="btn pri" id="gtSend">📨 Gửi lệnh</button></div>
+        <div id="gtList" style="margin-top:8px"></div></div>
       <div class="panel hide" id="gdOpenBox"><div class="row" style="align-items:center"><h3 style="margin:0">🛠️ Hàng sửa chữa / bảo hành cần xử lý</h3><b id="gdOpenSum" style="color:var(--bad)"></b></div>
         <div class="chips" id="gdOpenChips" style="flex-wrap:wrap;margin:8px 0"></div><div class="list" id="gdOpenList"></div></div>
       <div class="panel hide" id="gdStockBox"><div class="row" style="align-items:center"><h3 style="margin:0">📦 Báo cáo tồn kho</h3><b id="gdStockSum" style="color:var(--brand)"></b></div>
@@ -897,7 +906,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-05.3";
+window.APP_BUILD = "2026-12-05.4";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1590,6 +1599,7 @@ window.APP_BUILD = "2026-12-05.3";
   function renderAll(){
     dropIdx();
     if (bulk) return;
+    try { gtCheck(); } catch(e){}
     updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); try { drawOdDrafts(); } catch(e){} pmReminder(); lkTestReminder(); try { tmReminder(); } catch(e){} vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
     clearTimeout(renderAll._m); renderAll._m = setTimeout(autoMerge, 1200);
     const n = {bh: 0,
@@ -1766,7 +1776,7 @@ window.APP_BUILD = "2026-12-05.3";
     }
     const phIds = new Set([...(x.photos || []), ...(x.lines || []).flatMap(l => l.photos || []), ...(x.pay?.photos || []), ...(x.ship?.photos || [])].filter(Boolean));
     P.ph = [...phIds];
-    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout"].includes(e.kind));
+    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask"].includes(e.kind));
     return P;
   }
   function openPurge(kind, id){
@@ -2539,7 +2549,78 @@ window.APP_BUILD = "2026-12-05.3";
   document.addEventListener("click", e => { const b = e.target.closest("[data-rep]"); if (!b) return; const box = $("#" + b.dataset.rep); if (!box) return;
     const show = box.classList.contains("hide"); box.classList.toggle("hide", !show); b.classList.toggle("on", show);
     if (show) { try { drawGdOpen(); drawGdStock(); drawGdDay(); drawGdDebt(); } catch(err){} box.scrollIntoView({behavior: "smooth", block: "start"}); } });
-  function renderGD(){
+
+  /* ================= 📢 GIÁM ĐỐC GIAO VIỆC: nói / gõ lệnh → bộ phận được gọi tên tự nhận lệnh (ex kind gdtask) ================= */
+  const GT_ROLES = ["sa", "kt", "ac", "wh", "vc", "bh"];
+  const GT_WORDS = {sa: /ban hang|dat don|tao don|bao gia|len don/, kt: /ky thuat|tho sua/, ac: /ke toan|thu tien|cong no/, wh: /(^|[^a-z])kho([^a-z]|$)|xuat kho|nhap kho/, vc: /van chuyen|giao hang|gui hang|ship/, bh: /bao hanh|tiep nhan/};
+  const gtDetect = txt => { const t = norm(txt); if (/tat ca|moi nguoi|toan bo|cac bo phan/.test(t)) return GT_ROLES.slice(); return GT_ROLES.filter(r => GT_WORDS[r].test(t)); };
+  // màn hình đích của từng bộ phận khi nhận lệnh
+  const gtGoal = (r, txt) => { const t = norm(txt || "");
+    if (r === "sa") return /bao gia/.test(t) ? {label: "📄 Báo giá khách", sel: "#odQuote"} : {label: "🛒 Đặt đơn", sel: "#saleForm"};
+    if (r === "kt") return {label: "🛠️ Hàng sửa chữa / BH", open: () => { try { ktOpen("ktJobBox", true); } catch(e){} }, sel: "#ktJobBox"};
+    if (r === "ac") return /cong no/.test(t) ? {label: "📒 Công nợ", acrep: "debtBox", sel: "#debtBox"} : /hoa don|etax/.test(t) ? {label: "📑 Hóa đơn Etax", acrep: "acInvBox", sel: "#acInvBox"} : {label: "💰 Chờ ghi nhận thanh toán", acrep: "acPayWrap", sel: "#acPayWrap"};
+    if (r === "vc") return {label: "🛒 Đơn bán chờ gửi", acrep: "vcOdBox", sel: "#vcOdBox"};
+    if (r === "wh") return {label: "📦 Kho", sel: "#v-wh"};
+    return {label: "🧾 Bảo hành sửa chữa", sel: "#v-bh"}; };
+  const gtTasks = () => expenses.filter(x => x.kind === "gdtask").sort((a, b) => (b.at || "").localeCompare(a.at || ""));
+  const gtOpenFor = r => gtTasks().filter(x => (x.to || []).includes(r) && !x.st?.[r]?.done && x.at && Date.now() - new Date(x.at) < 7 * 864e5);
+  let gtSel = [], gtManual = false;
+  function drawGtForm(){ const box = $("#gtTo"); if (!box) return;
+    box.innerHTML = GT_ROLES.map(r => `<button type="button" class="chip ${gtSel.includes(r) ? "sel" : ""}" data-gtr="${r}">${gtSel.includes(r) ? "✔ " : ""}${ROLES[r].icon} ${esc(ROLES[r].name)}</button>`).join("");
+    const txt = $("#gtText").value; $("#gtHint").innerHTML = gtSel.length ? "Máy nhận lệnh sẽ tự mở: " + gtSel.map(r => `<b>${esc(ROLES[r].name)}</b> → ${gtGoal(r, txt).label}`).join(" · ") : `<span style="color:var(--bad)">Chưa có bộ phận – nói tên bộ phận (Bán hàng, Kỹ thuật, Kế toán, Kho, Vận chuyển, Bảo hành) hoặc bấm chọn.</span>`;
+    box.querySelectorAll("[data-gtr]").forEach(b => b.onclick = () => { const r = b.dataset.gtr; gtManual = true; gtSel = gtSel.includes(r) ? gtSel.filter(x => x !== r) : gtSel.concat(r); drawGtForm(); }); }
+  function drawGtList(){ const box = $("#gtList"); if (!box) return; const L = gtTasks().slice(0, 15);
+    const open = gtTasks().filter(x => Date.now() - new Date(x.at) < 7 * 864e5 && (x.to || []).some(r => !x.st?.[r]?.done)).length, bd = $("#gdTaskBadge"); if (bd) { bd.textContent = open; bd.classList.toggle("hide", !open); }
+    box.innerHTML = L.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Lệnh đã giao gần đây</div>` + L.map(x => `<div class="item" style="cursor:default"><div class="row"><div class="pname">📢 ${esc(x.text)}</div><span class="sub">${fmtTime(x.at)}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(x.to || []).map(r => { const st = x.st?.[r] || {}; return `<span class="chip" style="cursor:default;${st.done ? "background:#dcfce7;color:#166534" : st.seen ? "background:#dbeafe;color:#1e40af" : "background:#fee2e2;color:#991b1b"}">${ROLES[r]?.icon || ""} ${esc(ROLES[r]?.name || r)}: ${st.done ? "✅ xong " + fmtTime(st.done) : st.seen ? "👀 đã nhận " + fmtTime(st.seen) : "⏳ chưa xem"}</span>`; }).join("")}
+        <button type="button" class="chip" data-gtdel="${esc(x.id)}" style="font-size:12px">🗑️</button></div></div>`).join("") : ""; }
+  if ($("#gtSend")) {
+    $("#gtText").addEventListener("input", () => { if (!gtManual) gtSel = gtDetect($("#gtText").value); drawGtForm(); });
+    $("#gtMic").onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast("Máy này chưa hỗ trợ nói trực tiếp – bấm vào ô rồi dùng nút 🎤 micro trên bàn phím điện thoại"); $("#gtText").focus(); return; }
+      const rec = new SR(); rec.lang = "vi-VN"; rec.interimResults = true; rec.maxAlternatives = 1; const b = $("#gtMic"), base = $("#gtText").value.trim();
+      b.innerHTML = "🔴<br>Đang nghe"; b.disabled = true;
+      rec.onresult = e => { const t = [...e.results].map(r => r[0].transcript).join(" "); $("#gtText").value = (base ? base + " " : "") + t; gtManual = false; gtSel = gtDetect($("#gtText").value); drawGtForm(); };
+      rec.onerror = e => toast(e.error === "not-allowed" ? "Cho phép dùng micro để nói lệnh" : "Không nghe rõ – nói lại"); rec.onend = () => { b.innerHTML = "🎤<br>Nói"; b.disabled = false; };
+      try { rec.start(); } catch(e){ rec.onend(); } };
+    $("#gtSend").onclick = async () => { const text = $("#gtText").value.trim(); if (!text) { toast("Nói hoặc gõ việc cần giao"); return; } if (!gtSel.length) { toast("Chọn bộ phận nhận lệnh"); return; }
+      const now = new Date().toISOString(), x = {id: "gt_" + uid(), kind: "gdtask", amount: 0, text, to: gtSel.slice(), st: {}, by: actor(), at: now, date: iso(new Date())}, b = $("#gtSend"); b.disabled = true;
+      try { await put("ex", x); gtSel.forEach(r => pushTo(r, `📢 Giám đốc giao việc – ${ROLES[r].name}`, text, x.id)); toast(`Đã gửi lệnh cho ${gtSel.map(r => ROLES[r].name).join(", ")}`);
+        $("#gtText").value = ""; gtSel = []; gtManual = false; drawGtForm(); drawGtList(); } catch(e){} finally { b.disabled = false; } };
+    document.addEventListener("click", async e => { const b = e.target.closest("[data-gtdel]"); if (!b) return; if (!confirm("Xóa lệnh này?")) return; try { await delDoc("ex", b.dataset.gtdel); drawGtList(); } catch(err){} });
+    drawGtForm(); }
+  // ---- bên nhận: khung "Việc Giám đốc giao" + bảng lệnh hiện to, đọc to, tự chuyển tới đúng mục ----
+  const gtShown = new Set();
+  async function gtMark(x, r, k){ const c = JSON.parse(JSON.stringify(x)); c.st = c.st || {}; c.st[r] = Object.assign({}, c.st[r] || {}, {[k]: new Date().toISOString(), [k + "By"]: actor()}); if (k === "done" && !c.st[r].seen) c.st[r].seen = c.st[r].done; await put("ex", c); }
+  function gtGo(r, txt){ const g = gtGoal(r, txt);
+    if (role !== r) { if (boss) enter(r); else return; }
+    setTimeout(() => { if (g.open) g.open(); if (g.acrep) { const btn = document.querySelector(`[data-acrep="${g.acrep}"]`), bx = $("#" + g.acrep); if (btn && bx && bx.classList.contains("kthid")) btn.click(); }
+      const el = $(g.sel); if (el) { el.scrollIntoView({behavior: "smooth", block: "start"}); el.style.outline = "3px solid #f59e0b"; setTimeout(() => el.style.outline = "", 4000); } }, 150); }
+  function gtSay(txt){ try { const u = new SpeechSynthesisUtterance(txt); u.lang = "vi-VN"; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e){} }
+  function gtPopup(x, r){ gtShown.add(x.id + r); const g = gtGoal(r, x.text), ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px";
+    ov.innerHTML = `<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:18px;border:3px solid #f59e0b;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+      <div style="font-size:15px;color:#b45309;font-weight:700">📢 GIÁM ĐỐC GIAO VIỆC – ${esc(ROLES[r].name.toUpperCase())}</div>
+      <div style="font-size:21px;font-weight:700;margin:10px 0;line-height:1.35">${esc(x.text)}</div>
+      <div class="sub">${fmtTime(x.at)}${x.by ? " · " + esc(x.by) : ""} · mở mục <b>${g.label}</b></div>
+      <div class="btns"><button type="button" class="btn" data-gtx="later">Để sau</button><button type="button" class="btn pri" data-gtx="ok">✅ Đã nhận – làm ngay</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('[data-gtx="later"]').onclick = () => ov.remove();
+    ov.querySelector('[data-gtx="ok"]').onclick = async () => { ov.remove(); gtGo(r, x.text); try { await gtMark(x, r, "seen"); } catch(e){} };
+    try { navigator.vibrate?.([300, 150, 300]); } catch(e){}
+    gtSay(`Giám đốc giao việc cho bộ phận ${ROLES[r].name}: ${x.text}`); }
+  function gtCheck(){ const box = $("#gtMine"); if (!box) return;
+    if (!role || boss || $("#app").classList.contains("hide")) { box.classList.add("hide"); return; }
+    const L = gtOpenFor(role); box.classList.toggle("hide", !L.length);
+    box.innerHTML = L.length ? `<h3 style="margin:0 0 6px;color:#b45309">📢 Việc Giám đốc giao (${L.length})</h3>` + L.map(x => `<div style="border-top:1px dashed #f59e0b;padding:6px 0"><b style="font-size:16px">${esc(x.text)}</b><div class="sub">${fmtTime(x.at)} · ${x.st?.[role]?.seen ? "👀 đã nhận" : "⏳ chưa nhận"}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-gtgo="${esc(x.id)}" style="width:auto">➡️ Mở ${gtGoal(role, x.text).label}</button><button type="button" class="btn sm okb" data-gtdone="${esc(x.id)}" style="width:auto">✅ Xong việc</button></div></div>`).join("") : "";
+    box.querySelectorAll("[data-gtgo]").forEach(b => b.onclick = async () => { const x = gtTasks().find(t => t.id === b.dataset.gtgo); if (!x) return; gtGo(role, x.text); if (!x.st?.[role]?.seen) try { await gtMark(x, role, "seen"); } catch(e){} });
+    box.querySelectorAll("[data-gtdone]").forEach(b => b.onclick = async () => { const x = gtTasks().find(t => t.id === b.dataset.gtdone); if (!x) return; try { await gtMark(x, role, "done"); toast("Đã báo Giám đốc: xong việc"); pushTo("gd", `✅ ${ROLES[role].name} đã xong việc`, x.text, x.id); } catch(e){} });
+    // lệnh mới chưa nhận → hiện bảng to + tự chuyển tới đúng mục (nếu không đang gõ)
+    const fresh = L.find(x => !x.st?.[role]?.seen && !gtShown.has(x.id + role));
+    if (fresh) { const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") || document.querySelector(".sheet-bg.show");
+      if (!typing) gtGo(role, fresh.text); gtPopup(fresh, role); } }
+  function renderGD(){ try { drawGtList(); } catch(e){}
     drawKkReq(); try { drawGdOpen(); drawGdStock(); } catch(e){}
     drawGdLk(); drawGdWeek(); try { drawGdDay(); } catch(e){} drawBackup(); drawRiBatches(); drawTestBox();
     drawGdPay(); drawGdDebt(); if (!$("#gdWkDate").value) $("#gdWkDate").value = iso(new Date());
@@ -6496,7 +6577,7 @@ window.APP_BUILD = "2026-12-05.3";
     if (mode === "week") { const s = new Date(d); s.setDate(d.getDate() - (d.getDay() + 6) % 7); const e = new Date(s); e.setDate(s.getDate() + 7); const l = new Date(e); l.setDate(e.getDate() - 1); return {s, e, label: `Tuần ${fmt(iso(s))} – ${fmt(iso(l))}`}; }
     const s = new Date(d.getFullYear(), d.getMonth(), 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 1); return {s, e, label: `Tháng ${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`};
   }
-  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
+  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
   function exSum(L){
     const cat = {}; let cty = 0, nCty = 0, kh = 0, nKh = 0, goods = 0, goodsDebt = 0, shipCharge = 0;
     L.forEach(x => { const c = exCash(x), k = exKind(x);
@@ -7583,7 +7664,7 @@ window.APP_BUILD = "2026-12-05.3";
   const miniTable = (head, rows, numFrom = 1) => rows.length ? `<table class="ptable"><tr>${head.map((h, j) => `<th style="${j ? "" : "text-align:left;width:auto"}">${esc(h)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((v, j) => `<td>${j === 0 ? v : `<b>${typeof v === "number" ? v.toLocaleString("vi-VN") : esc(v)}</b>`}</td>`).join("")}</tr>`).join("")}</table>` : `<div class="empty">Không có dữ liệu trong kỳ.</div>`;
 
   /* ================= 📑 BÁO CÁO CUỐI NGÀY (Giám đốc): tồn kho + doanh thu, tải Excel ================= */
-  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout"];
+  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask"];
   const gdDayVal = () => $("#gdDay")?.value || iso(new Date());
   const gdDayTo = () => { const a = gdDayVal(), b = $("#gdDay2")?.value || a; return b < a ? a : b; };
   const gdLbl = () => { const a = gdDayVal(), b = gdDayTo(); return a === b ? `Ngày ${fmt(a)}` : `Từ ${fmt(a)} đến ${fmt(b)}`; };
