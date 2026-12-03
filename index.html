@@ -773,6 +773,7 @@
         <div class="seg" id="invSeg"><button type="button" data-d="in">📥 HĐ nhập (mua vào)</button><button type="button" data-d="out">📤 HĐ xuất (bán ra)</button></div>
         <div class="two" style="margin-top:8px"><div><label>Tháng</label><div style="display:flex;gap:6px"><input type="month" id="invMonth" style="flex:1;min-width:0"><button type="button" class="btn sm" id="invAll" style="width:auto;flex:0 0 auto">Tất cả</button></div></div>
           <div><label>Tìm</label><input id="invQ" type="search" placeholder="Số HĐ, công ty, MST, sản phẩm…" autocomplete="off"></div></div>
+        <label style="display:flex;align-items:center;gap:10px;margin:8px 0 0;color:var(--ink);font-size:15px"><input type="checkbox" id="invMulti" style="width:22px;height:22px;margin:0"> 🧺 Chỉ hóa đơn <b>1 khách mua nhiều sản phẩm</b> (từ 2 mặt hàng trở lên)</label>
         <div class="found" id="invSum" style="margin-top:8px"></div>
         <div class="btns" style="flex-wrap:wrap"><label class="btn" style="text-align:center">📥 Nhập file Excel Etax<input type="file" id="invFile" accept=".xlsx,.xls" hidden></label><button type="button" class="btn" id="invAdd">➕ Thêm hóa đơn</button><button type="button" class="btn" id="invXls">📊 Xuất Excel</button></div>
         <div id="invList" style="margin-top:8px"></div></div>
@@ -896,7 +897,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-05.2";
+window.APP_BUILD = "2026-12-05.3";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7281,7 +7282,7 @@ window.APP_BUILD = "2026-12-05.2";
     set("acbPay", [...tickets, ...orders].filter(x => x.stage === "cho_tt").length); set("acbDebt", [...tickets, ...orders].filter(x => x.stage === "cong_no").length); }
 
   /* ================= 📑 HÓA ĐƠN ETAX (Kế toán): theo dõi HĐ nhập (mua vào) / HĐ xuất (bán ra) – mỗi dòng hàng 1 bản ghi ex kind hdin / hdout ================= */
-  let invDir = "in", invYm = "", invShow = 30;
+  let invDir = "in", invYm = "", invShow = 30, invMulti = false;   // invMulti: chỉ hóa đơn có từ 2 mặt hàng trở lên
   const invRows = d => expenses.filter(x => x.kind === (d === "in" ? "hdin" : "hdout"));
   const invKey = x => [x.kh || "", x.so || "", x.date || "", x.party || ""].join("|");
   const invHash = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = (h * 33 ^ str.charCodeAt(i)) >>> 0; return h.toString(36); };
@@ -7290,13 +7291,14 @@ window.APP_BUILD = "2026-12-05.2";
   function invGroups(d){ const q = norm($("#invQ")?.value || "").trim(); const m = new Map();
     invRows(d).filter(x => !invYm || (x.date || "").slice(0, 7) === invYm).forEach(x => { const k = invKey(x); if (!m.has(k)) m.set(k, {k, kh: x.kh, so: x.so, date: x.date, party: x.party, mst: x.mst, addr: x.addr, lines: []}); m.get(k).lines.push(x); });
     let G = [...m.values()]; G.forEach(g => { g.lines.sort((a, b) => (a.ord || 0) - (b.ord || 0)); g.pre = g.lines.reduce((t, x) => t + (x.pre || 0), 0); g.vat = g.lines.reduce((t, x) => t + (x.vat || 0), 0); });
+    if (invMulti) G = G.filter(g => g.lines.length > 1);
     if (q) G = G.filter(g => norm([g.kh, g.so, g.party, g.mst, g.addr, ...g.lines.map(x => [x.mg, x.md, x.name].join(" "))].join(" ")).includes(q));
     return G.sort((a, b) => (b.date || "").localeCompare(a.date || "") || String(b.so).localeCompare(String(a.so))); }
   function drawInv(){ const box = $("#acInvBox"); if (!box || box.classList.contains("kthid")) return;
     $("#invSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.d === invDir)); $("#invMonth").value = invYm;
     const G = invGroups(invDir), pre = G.reduce((t, g) => t + g.pre, 0), vat = G.reduce((t, g) => t + g.vat, 0);
     const vIn = invRows("in").filter(x => !invYm || (x.date || "").slice(0, 7) === invYm).reduce((t, x) => t + (x.vat || 0), 0), vOut = invRows("out").filter(x => !invYm || (x.date || "").slice(0, 7) === invYm).reduce((t, x) => t + (x.vat || 0), 0);
-    $("#invSum").innerHTML = `<b>${invDir === "in" ? "📥 HĐ nhập" : "📤 HĐ xuất"} ${invYm ? "tháng " + invYm.slice(5) + "/" + invYm.slice(0, 4) : "– tất cả"}</b>: <b>${G.length}</b> hóa đơn · ${G.reduce((t, g) => t + g.lines.length, 0)} dòng hàng
+    $("#invSum").innerHTML = `<b>${invDir === "in" ? "📥 HĐ nhập" : "📤 HĐ xuất"} ${invYm ? "tháng " + invYm.slice(5) + "/" + invYm.slice(0, 4) : "– tất cả"}${invMulti ? " · 🧺 nhiều mặt hàng" : ""}</b>: <b>${G.length}</b> hóa đơn · ${G.reduce((t, g) => t + g.lines.length, 0)} dòng hàng
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;text-align:center"><div>Tiền chưa VAT<br><b>${money(r0(pre))}</b></div><div>Thuế VAT<br><b>${money(r0(vat))}</b></div><div>Tổng cộng<br><b style="color:var(--brand)">${money(r0(pre + vat))}</b></div></div>
       <div class="sub" style="margin-top:6px">🧮 VAT đầu vào (HĐ nhập) <b>${money(r0(vIn))}</b> · VAT đầu ra (HĐ xuất) <b>${money(r0(vOut))}</b> · ${vOut - vIn >= 0 ? `ước tính phải nộp <b style="color:var(--bad)">${money(r0(vOut - vIn))}</b>` : `còn được khấu trừ <b style="color:var(--ok)">${money(r0(vIn - vOut))}</b>`}</div>`;
     $("#invList").innerHTML = G.length ? G.slice(0, invShow).map(g => `<div class="item" style="cursor:default"><div class="row"><div class="pname">🧾 HĐ ${esc(g.so || "?")} <span class="sub">· ${esc(g.kh || "")} · ${g.date ? fmt(g.date) : ""}</span></div><b>${money(r0(g.pre + g.vat))}</b></div>
@@ -7310,6 +7312,7 @@ window.APP_BUILD = "2026-12-05.2";
     $("#invSeg").querySelectorAll("button").forEach(b => b.onclick = () => { invDir = b.dataset.d; invShow = 30; drawInv(); });
     $("#invMonth").onchange = e => { invYm = e.target.value || ""; invShow = 30; drawInv(); };
     $("#invAll").onclick = () => { invYm = ""; drawInv(); };
+    $("#invMulti").onchange = e => { invMulti = e.target.checked; invShow = 30; drawInv(); };
     $("#invQ").addEventListener("input", () => { invShow = 30; drawInv(); });
     document.addEventListener("click", e => { if (e.target.closest('[data-acrep="acInvBox"]')) setTimeout(drawInv, 0); });
     document.addEventListener("click", async e => { const b = e.target.closest("[data-invdel]"); if (!b) return; e.stopPropagation();
@@ -7375,10 +7378,14 @@ window.APP_BUILD = "2026-12-05.2";
       // thứ tự cột: Ngày · Số hóa đơn · Khách hàng / Nhà cung cấp · MST · Địa chỉ · Mặt hàng · Số lượng (+ tiền); dòng sắp theo ngày, số HĐ
       const head = ["STT", "Ngày", "Số hóa đơn", out ? "Khách hàng" : "Nhà cung cấp", "Mã số thuế", "Địa chỉ", "Mặt hàng", "Số lượng", "Đơn giá", "Tiền chưa VAT", "Thuế VAT", "Tổng cộng"];
       const L = G.flatMap(g => g.lines).sort((a, b) => (a.date || "").localeCompare(b.date || "") || String(a.so || "").localeCompare(String(b.so || ""), "vi", {numeric: true}) || (a.ord || 0) - (b.ord || 0));
-      const rows = L.map((x, i) => [i + 1, x.date ? fmt(x.date) : "", x.so || "", x.party || "", x.mst || "", x.addr || "", x.name || x.mg || "", x.qty || 0, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)]);
+      let rows = L.map((x, i) => [i + 1, x.date ? fmt(x.date) : "", x.so || "", x.party || "", x.mst || "", x.addr || "", x.name || x.mg || "", x.qty || 0, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)]);
+      if (invMulti) { rows = []; let n = 0;   // nhóm theo hóa đơn: các mặt hàng liền nhau + dòng "Cộng HĐ"
+        G.slice().sort((a, b) => (a.date || "").localeCompare(b.date || "") || String(a.so || "").localeCompare(String(b.so || ""), "vi", {numeric: true})).forEach(g => {
+          g.lines.forEach((x, i) => rows.push([++n, i ? "" : (x.date ? fmt(x.date) : ""), i ? "" : x.so || "", i ? "" : x.party || "", i ? "" : x.mst || "", i ? "" : x.addr || "", x.name || x.mg || "", x.qty || 0, r0(x.price), r0(x.pre), r0(x.vat), r0(x.pre + x.vat)]));
+          rows.push(["", "", "", `→ Cộng HĐ ${g.so || ""}`, "", "", `${g.lines.length} mặt hàng`, g.lines.reduce((t, x) => t + (x.qty || 0), 0), "", r0(g.pre), r0(g.vat), r0(g.pre + g.vat)]); }); }
       const P = L.reduce((t, x) => t + (x.pre || 0), 0), V = L.reduce((t, x) => t + (x.vat || 0), 0), Q = L.reduce((t, x) => t + (x.qty || 0), 0);
       const foot = ["", "", "", "TỔNG CỘNG", "", "", `${G.length} hóa đơn`, Q, "", r0(P), r0(V), r0(P + V)];
-      const title = `BẢNG KÊ HÓA ĐƠN ${out ? "XUẤT (BÁN RA)" : "NHẬP (MUA VÀO)"}${invYm ? " THÁNG " + invYm.slice(5) + "/" + invYm.slice(0, 4) : ""}`, file = `Hoa-don-${out ? "xuat" : "nhap"}${invYm ? "_" + invYm : ""}.xlsx`;
+      const title = `${invMulti ? "HÓA ĐƠN 1 " + (out ? "KHÁCH" : "NHÀ CUNG CẤP") + " – NHIỀU SẢN PHẨM" : "BẢNG KÊ HÓA ĐƠN"} ${out ? "XUẤT (BÁN RA)" : "NHẬP (MUA VÀO)"}${invYm ? " THÁNG " + invYm.slice(5) + "/" + invYm.slice(0, 4) : ""}`, file = `Hoa-don-${out ? "xuat" : "nhap"}${invMulti ? "-nhieu-mat-hang" : ""}${invYm ? "_" + invYm : ""}.xlsx`;
       try { await prettyXlsx(file, [{name: out ? "HĐ xuất" : "HĐ nhập", title, sub: `Sắp theo ngày, số hóa đơn · ${G.length} hóa đơn · ${L.length} dòng hàng · xuất lúc ${fmtTime(new Date().toISOString())}`, head,
         widths: [6, 12, 12, 34, 14, 36, 46, 9, 13, 15, 13, 15], num: [7, 8, 9, 10, 11], rows, foot, autoH: true}], "Đã lưu file hóa đơn"); }
       catch(e){ try { await loadScript(XLSX_URL); const X = window.XLSX, wsx = X.utils.aoa_to_sheet([[QUOTE_CO.name], [title], [], head, ...rows, foot]); wsx["!cols"] = [6, 12, 12, 34, 14, 36, 46, 9, 13, 15, 13, 15].map(w => ({wch: w}));
