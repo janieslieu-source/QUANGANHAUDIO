@@ -772,7 +772,8 @@
         <button type="button" class="gdrep" data-acrep="acWeekBox"><span class="ic">📊</span>Công nợ theo tuần</button>
         <button type="button" class="gdrep" data-acrep="plBox"><span class="ic">💵</span>Bảng lương</button>
         <button type="button" class="gdrep" data-acrep="exAc"><span class="ic">🧾</span>Chi phí</button>
-        <button type="button" class="gdrep" data-acrep="acInvBox"><span class="ic">📑</span>Hóa đơn Etax (nhập / xuất)</button></div>
+        <button type="button" class="gdrep" data-acrep="acInvBox"><span class="ic">📑</span>Hóa đơn Etax (nhập / xuất)</button>
+        <button type="button" class="gdrep" id="acStXls" style="background:#dcfce7;border-color:#16a34a"><span class="ic">📄</span>Xuất bảng công nợ khách (Excel)</button></div>
         <div class="seg" id="acSeg" style="margin-top:10px"><button data-g="tk">🛠️ Bảo hành & Sửa chữa<span class="cnt hide"></span></button><button data-g="od" class="yel">🛒 Đơn bán<span class="cnt hide"></span></button></div></div>
       <div class="panel odpanel hide" id="acReqBox"><h3>💵 Giám đốc báo khách đã trả – cần cập nhật <span class="sub" id="acReqCnt"></span></h3><div class="list" id="acReqList"></div></div>
       <div class="panel latebox hide" id="acBackBox"><h3>↩️ Giám đốc yêu cầu xem lại <span class="sub" id="acBackCnt"></span></h3><div class="list" id="acBackList"></div></div>
@@ -920,7 +921,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.6";
+window.APP_BUILD = "2026-12-09.7";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7477,6 +7478,7 @@ window.APP_BUILD = "2026-12-09.6";
     $("#invMulti").onchange = e => { invMulti = e.target.checked; invShow = 30; drawInv(); };
     $("#invQ").addEventListener("input", () => { invShow = 30; drawInv(); });
     document.addEventListener("click", e => { if (e.target.closest('[data-acrep="acInvBox"]')) setTimeout(drawInv, 0); });
+    $("#acStXls").onclick = () => $("#stDebt").click();
     document.addEventListener("click", async e => { const b = e.target.closest("[data-invdel]"); if (!b) return; e.stopPropagation();
       const L = invRows(invDir).filter(x => invKey(x) === b.dataset.invdel); if (!L.length) return;
       if (!confirm(`Xóa hóa đơn ${L[0].so || ""} – ${L[0].party || ""} (${L.length} dòng hàng)?`)) return;
