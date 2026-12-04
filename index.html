@@ -413,6 +413,13 @@
         <div class="seg" id="tKind" style="margin:4px 0 8px"><button type="button" data-tk="" class="on">🆕 Phiếu mới</button><button type="button" data-tk="1">🧪 Phiếu test</button></div>
         <div class="sub hide" id="tKindHint" style="margin:-4px 0 8px;color:#6d28d9">🧪 Phiếu test: chạy đủ quy trình như phiếu mới (Kho → Kỹ thuật → Vận chuyển → Kế toán). Xong quy trình bấm <b>🗑 Hủy đơn test</b> trên phiếu để xóa sạch.</div>
         <div id="batchBox"></div>
+        <h4 class="sechd" style="margin-top:6px">📦 Nhận hàng</h4>
+        <div class="seg" id="rcvHow"><button type="button" data-h="cty" class="on">🏢 Tại công ty</button><button type="button" data-h="chanh">🚛 Tại chành xe</button></div>
+        <div id="rcvChanhW" class="hide" style="margin-top:6px;padding:10px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">
+          <label style="margin-top:0">Tên chành xe * <span class="sub">(gõ xong mới quét được seri)</span></label><input name="rcvCarrier" list="carrierList" placeholder="VD: Chành xe Phương Trang" autocomplete="off">
+          <label>SĐT chành xe <span class="sub">(không bắt buộc)</span></label><input name="rcvCarrierPhone" type="tel" inputmode="tel" autocomplete="off">
+          <div class="sub" style="margin-top:4px">Thông tin chành được lưu theo phiếu – tab <b>Vận chuyển</b> gửi trả sẽ tự điền chành này.</div></div>
+        <div class="sub" id="rcvLock" style="color:var(--bad);font-weight:600;margin-top:4px"></div>
         <h4 class="sechd" style="margin-top:6px">① Quét hoặc gõ số seri</h4>
         <label style="margin-top:4px">Số seri *</label><div class="snrow"><input name="serial" required placeholder="525xxxxx – quét hoặc gõ seri"><button type="button" class="scanbtn" data-scan="#recvForm [name=serial]" data-scankh="#recvForm [name=actCode]" data-scankh2="#recvForm [name=actCode2]" aria-label="Quét mã seri bằng camera">📷 Quét</button></div>
         <div class="sub" id="snMulti" style="color:var(--ok)"></div><div class="sub" id="snWarn" style="color:var(--warn);margin-top:4px"></div>
@@ -909,7 +916,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-07.2";
+window.APP_BUILD = "2026-12-08.1";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1663,7 +1670,7 @@ window.APP_BUILD = "2026-12-07.2";
       ${accLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
-      ${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
+      ${rcvLine(t)}${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
         return d.length ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Trùng seri</b> với ${d.slice(0, 2).map(x => `${esc(x.code)} (nhận ${fmtTime(x.createdAt)})`).join(", ")} – nếu là phiếu nhập dư, Giám đốc mở phiếu → 🗑 Xóa vĩnh viễn</div>` : ""; })()}${t.snWarn?.length && !t.snOk && !CLOSED.includes(t.stage) && t.stage !== "kho_tra" ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Cảnh báo seri trùng – chờ Kho duyệt</b></div>` : ""}
       ${t.ship ? `<div class="sub" style="margin-top:4px">🚚 ${shipText(t)} · trả ${fmt(t.ship.date)}</div>` : ""}
       ${t.pay && !hidePrice() ? `<div class="sub" style="margin-top:4px">💰 ${PAY[t.pay.status]}: <b style="color:${t.pay.status === "cong_no" ? "var(--bad)" : "var(--ok)"}">${money(t.pay.amount)}</b>${t.pay.status === "cong_no" && t.pay.total && t.pay.advance ? ` <span class="sub">(tổng ${money(t.pay.total)}${t.pay.advance ? ` – tạm ứng ${money(t.pay.advance)}` : ""})</span>` : ""}${t.pay.status === "da_tt" && t.pay.paidDate ? " · " + fmt(t.pay.paidDate) : ""}${t.stage === "cong_no" ? ` · nợ ${debtAge(t)} ngày${debtAge(t) >= DEBT_DAYS ? ' <b style="color:var(--bad)">⏰ cần thu</b>' : ""}` : ""}</div>` : ""}
@@ -1964,6 +1971,19 @@ window.APP_BUILD = "2026-12-07.2";
     $("#itemHead").textContent = b && b.items.length ? `Hàng thứ ${b.items.length + 1} – Tên sản phẩm *` : "Tên sản phẩm *";
     if ($("#batchEnd")) $("#batchEnd").onclick = () => { recvBatch = null; F.reset(); setTKind(""); recvType = null; bhMode = "sua"; refreshRecv(); };
   }
+
+  // 📦 Nhận hàng: tại công ty / tại chành xe – chành xe phải gõ tên chành trước rồi mới cho quét / gõ seri
+  let rcvHow = "cty";
+  function rcvSync(){ const ch = rcvHow === "chanh", ok = !ch || !!F.rcvCarrier.value.trim();
+    $("#rcvHow").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === rcvHow));
+    $("#rcvChanhW").classList.toggle("hide", !ch);
+    F.serial.disabled = !ok; document.querySelectorAll('#recvForm [data-scan="#recvForm [name=serial]"]').forEach(b => b.disabled = !ok);
+    F.serial.placeholder = ok ? "525xxxxx – quét hoặc gõ seri" : "🔒 Gõ tên chành xe trước";
+    $("#rcvLock").textContent = ok ? "" : "🔒 Nhận tại chành xe: gõ tên chành xe trước rồi mới quét / gõ số seri."; }
+  $("#rcvHow").querySelectorAll("button").forEach(b => b.onclick = () => { rcvHow = b.dataset.h; rcvSync(); if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) setTimeout(() => F.rcvCarrier.focus(), 50); });
+  F.rcvCarrier.addEventListener("input", rcvSync);
+  const rcvKeep = () => { const c = F.rcvCarrier.value, ph = F.rcvCarrierPhone.value; return () => { F.rcvCarrier.value = c; F.rcvCarrierPhone.value = ph; rcvSync(); }; };   // giữ chành khi nhập tiếp hàng cùng khách
+  rcvSync();
   F.customer.addEventListener("input", () => { if (F.serial.value.trim()) refreshRecv(); });
   F.serial.addEventListener("input", () => {
     const r = regOfSn(F.serial.value);
@@ -1996,7 +2016,9 @@ window.APP_BUILD = "2026-12-07.2";
     // cập nhật sổ sản phẩm theo seri
     const regRec = Object.assign({}, r && !r.fromFile ? r : {id: uid(), createdAt: new Date().toISOString()}, r && r.fromFile ? {custCode: r.custCode || "", importedFrom: r.fromFile, replacedBy: r.replacedBy, replacedFrom: r.replacedFrom} : {}, base, pd ? {purchaseDate: pd, months: Number(mo)} : {}, {updatedAt: new Date().toISOString()});
     if (F.accOn.checked && !F.acc.value.trim()) { toast("Ghi rõ tên phụ kiện kèm theo máy – hoặc bỏ tick"); F.acc.focus(); return; }
+    if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Nhận tại chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
     const t0 = Object.assign({id: uid(), code: code(), type: recvType, issue, createdAt: new Date().toISOString(), }, F.accOn.checked ? {accessories: F.acc.value.trim()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.ttest.value ? {test: true} : {}, issueLater ? {issueLater: true} : {}, {history: []}, base);
+    t0.recv = rcvHow === "chanh" ? {how: "chanh", carrier: F.rcvCarrier.value.trim(), phone: F.rcvCarrierPhone.value.trim()} : {how: "cty"};
     if (recvType === "bh") { t0.purchaseDate = pd; t0.months = Number(mo); t0.warrantyText = remain(pd, mo).text; }
     const isEx = recvType === "bh" && bhMode === "doimoi";
     let newRec = null;
@@ -2023,13 +2045,13 @@ window.APP_BUILD = "2026-12-07.2";
     recvBatch.items.push({product: t.product, serial: t.serial, text: label});
     if (more) {   // giữ tên khách & SĐT, xóa phần hàng để nhập hàng tiếp theo
       const c = F.customer.value, ph = F.phone.value;
-      const tk = F.ttest.value; F.reset(); setTKind(tk); F.exProduct.dataset.touched = ""; F.customer.value = c; F.phone.value = ph; F.customer.dataset.auto = ""; F.phone.dataset.auto = ""; F.product.dataset.auto = ""; recvType = null; bhMode = "sua"; refreshRecv();
+      const tk = F.ttest.value, keepR = rcvKeep(); F.reset(); keepR(); setTKind(tk); F.exProduct.dataset.touched = ""; F.customer.value = c; F.phone.value = ph; F.customer.dataset.auto = ""; F.phone.dataset.auto = ""; F.product.dataset.auto = ""; recvType = null; bhMode = "sua"; refreshRecv();
       toast(`Đã lưu hàng ${recvBatch.items.length} (${label.replace(/^\S+\s/, "")}) – nhập hàng tiếp theo`);
       setTimeout(() => F.product.focus(), 50);
       return;
     }
     const many = recvBatch.items.length > 1; recvBatch = null;
-    F.reset(); setTKind(""); F.exProduct.dataset.touched = ""; recvType = null; bhMode = "sua"; refreshRecv();
+    F.reset(); rcvHow = "cty"; rcvSync(); setTKind(""); F.exProduct.dataset.touched = ""; recvType = null; bhMode = "sua"; refreshRecv();
     if (many) { toast("Đã lưu đủ hàng của khách – các bộ phận đã được báo"); return; }
     if (isEx) { toast("Đã gửi Giám đốc duyệt đổi hàng"); goTo("gd", `Hàng đổi chờ duyệt: ${t.product} – SN ${t.exchange.oldSerial} → ${t.exchange.newSerial}. Giám đốc duyệt → Kho xuất → Vận chuyển.`); }
     else if (stage === "cho_gd") { toast("Đã gửi giám đốc duyệt"); goTo("gd", `Có hàng sửa chữa mới: ${t.product} (SN ${t.serial}) cần giám đốc duyệt.`); }
@@ -4246,6 +4268,7 @@ window.APP_BUILD = "2026-12-07.2";
   $("#vcSeg").querySelectorAll("button").forEach(b => b.onclick = () => { vcGroup = b.dataset.g; drawVcDone(); });
 
   let shipMethod = null;
+  function rcvLine(t){ return t?.recv?.how === "chanh" ? `<div class="sub" style="color:#b45309;font-weight:600;margin-top:2px">🚛 Nhận hàng tại chành: ${esc(t.recv.carrier || "")}${t.recv.phone ? " · " + esc(t.recv.phone) : ""}</div>` : t?.recv?.how === "cty" ? `<div class="sub" style="margin-top:2px">🏢 Nhận hàng tại công ty</div>` : ""; }
   function openShip(id){
     const t = findAny(id); if (!t) return;
     const isOd = !!t.lines;
@@ -4257,7 +4280,7 @@ window.APP_BUILD = "2026-12-07.2";
         <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}${t.address ? " · " + esc(t.address) : ""}</div>
         <div class="sub">Bán hàng chọn: ${OSHIP[t.ship?.method] || "—"} ${esc(t.ship?.carrier || "")}</div>`
       : `<div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)}</span></div>
-        <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""} · ${esc(STAGES[t.stage].label)}</div>
+        <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""} · ${esc(STAGES[t.stage].label)}</div>${rcvLine(t)}
         ${!isOd && t.swapBack && !t.swapBack.done ? `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:2px solid #b45309;border-radius:12px;margin-top:8px;cursor:pointer;background:rgba(180,83,9,.07)"><input type="checkbox" name="sbChk" style="width:20px;height:20px;margin:0"> <span>🔁 <b>Đổi lại cho khách:</b> đã giao máy SN <b>${esc(t.swapBack.give || "")}</b> và <b>thu hồi máy tạm ${t.swapBack.take ? "SN " + esc(t.swapBack.take) : esc(t.swapBack.takeProduct || "")}</b> <span class="sub">(máy tạm tự cộng lại kho)</span></span></label>` : ""}
         ${t.accessories ? `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:2px solid #7c3aed;border-radius:12px;margin-top:8px;cursor:pointer;background:rgba(124,58,237,.06)"><input type="checkbox" name="accChk" style="width:20px;height:20px;margin:0"> <span>📦 Đã gửi kèm phụ kiện: <b>${esc(t.accessories)}</b></span></label>` : ""}`}
       <label>Hình thức gửi *</label>
@@ -4302,6 +4325,7 @@ window.APP_BUILD = "2026-12-07.2";
     };
     F3.querySelectorAll(".opt").forEach(o => o.onclick = () => { shipMethod = o.dataset.m; sync(); setTimeout(() => (shipMethod === "chanh" ? F3.carrier : isGrab(shipMethod) ? F3.gDriver : F3.post).focus(), 50); });
     if (isOd && t.ship) { if (t.ship.method === "chanh") F3.carrier.value = t.ship.carrier || ""; else if (t.ship.method === "buudien") F3.post.value = t.ship.carrier || ""; }
+    if (!isOd && t.recv?.how === "chanh") { shipMethod = "chanh"; F3.carrier.value = t.recv.carrier || ""; if (F3.carrierPhone) F3.carrierPhone.value = t.recv.phone || ""; }   // nhận qua chành nào → gửi trả qua chành đó
     // phí ship + phí gửi hàng (chành xe): tự cộng, ghi vào Chi phí – Ship hàng
     const feeNum = el => Number(String(el?.value || "").replace(/[^\d]/g, "")) || 0;
     const fpay = {ship: "", send: ""}, PAYER = {cty: "công ty trả", khach: "khách trả"};
