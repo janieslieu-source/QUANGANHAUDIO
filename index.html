@@ -774,7 +774,7 @@
         <button type="button" class="gdrep" data-acrep="exAc"><span class="ic">🧾</span>Chi phí</button>
         <button type="button" class="gdrep" data-acrep="acInvBox"><span class="ic">📑</span>Hóa đơn Etax (nhập / xuất)</button>
         <button type="button" class="gdrep" id="acStXls" style="background:#dcfce7;border-color:#16a34a"><span class="ic">📄</span>Xuất bảng công nợ khách (Excel)</button>
-        <button type="button" class="gdrep" id="acOld10" style="background:#fee2e2;border-color:#dc2626"><span class="ic">⏰</span>Xuất công nợ tồn quá 10 ngày (Excel)<b class="gdbadge hide" id="acbOld10"></b></button></div>
+        <button type="button" class="gdrep" id="acOld10" style="background:#fee2e2;border-color:#dc2626"><span class="ic">⏰</span>Xuất công nợ tồn quá 10 ngày – BH/SC + Đơn bán (Excel)<b class="gdbadge hide" id="acbOld10"></b></button></div>
         <div class="seg" id="acSeg" style="margin-top:10px"><button data-g="tk">🛠️ Bảo hành & Sửa chữa<span class="cnt hide"></span></button><button data-g="od" class="yel">🛒 Đơn bán<span class="cnt hide"></span></button></div></div>
       <div class="panel odpanel hide" id="acReqBox"><h3>💵 Giám đốc báo khách đã trả – cần cập nhật <span class="sub" id="acReqCnt"></span></h3><div class="list" id="acReqList"></div></div>
       <div class="panel latebox hide" id="acBackBox"><h3>↩️ Giám đốc yêu cầu xem lại <span class="sub" id="acBackCnt"></span></h3><div class="list" id="acBackList"></div></div>
@@ -922,7 +922,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.10";
+window.APP_BUILD = "2026-12-09.11";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -8065,13 +8065,19 @@ window.APP_BUILD = "2026-12-09.10";
   const OLD_DEBT_DAYS = 10;
   async function exportOldDebt(){
     const list = [...tickets.map(t => [t, "BH-SC"]), ...orders.map(t => [t, "Đơn bán"])].filter(([t]) => t.stage === "cong_no" && debtAge(t) >= OLD_DEBT_DAYS)
-      .sort((a, b) => debtAge(b[0]) - debtAge(a[0]));
+      .sort((a, b) => (a[1] === b[1] ? 0 : a[1] === "BH-SC" ? -1 : 1) || debtAge(b[0]) - debtAge(a[0]));
     if (!list.length) { toast(`Không có công nợ tồn quá ${OLD_DEBT_DAYS} ngày 👍`); return; }
     const total = list.reduce((a, [t]) => a + (Number(t.pay?.amount) || 0), 0), cust = new Set(list.map(([t]) => norm(t.customer || ""))).size;
     const rows = list.map(([t, g]) => [g, t.code, t.customer, t.phone || "", t.lines ? orderSummary(t) : `${TYPE[t.type] || ""}: ${t.product || ""}`, t.ship?.date ? fmt(t.ship.date) : "", fmt(debtStart(t)), debtAge(t), vnd(t.pay?.amount)]);
     await exportReportPdf({file: `Cong-no-ton-qua-${OLD_DEBT_DAYS}-ngay_${iso(new Date())}`, landscape: true,
-      title: `Công nợ tồn quá ${OLD_DEBT_DAYS} ngày`, period: "Tính đến " + fmt(iso(new Date())) + " · Bảo hành – Sửa chữa và Đơn bán · nợ lâu nhất xếp trên",
-      summary: [["Tổng công nợ quá hạn", vnd(total) + " đ"], ["Số đơn", list.length], ["Số khách", cust]],
+      title: `Công nợ tồn quá ${OLD_DEBT_DAYS} ngày`, period: "Tính đến " + fmt(iso(new Date())) + " · Bảo hành – Sửa chữa trước, Đơn bán sau · mỗi nhóm nợ lâu nhất xếp trên",
+      summary: [["Tổng công nợ quá hạn", vnd(total) + " đ"], ["Số đơn", list.length], ["Số khách", cust]].concat(["BH-SC", "Đơn bán"].map(g => { const L = list.filter(x => x[1] === g);
+        return [g === "BH-SC" ? "🛠️ Bảo hành – Sửa chữa" : "🛒 Đơn bán", `${L.length} đơn · ${vnd(L.reduce((a, [t]) => a + (Number(t.pay?.amount) || 0), 0))} đ`]; })),
+      extra: (() => { const M = new Map(); list.forEach(([t, g]) => { const k = norm(t.customer || "") || t.phone || t.id; const o = M.get(k) || {n: t.customer || "", ph: t.phone || "", bn: 0, bs: 0, on: 0, os: 0, age: 0}; const a = Number(t.pay?.amount) || 0;
+          if (g === "BH-SC") { o.bn++; o.bs += a; } else { o.on++; o.os += a; } o.age = Math.max(o.age, debtAge(t)); if (!o.ph && t.phone) o.ph = t.phone; M.set(k, o); });
+        const A = [...M.values()].sort((a, b) => (b.bs + b.os) - (a.bs + a.os));
+        return extraTable("Tổng hợp theo khách", ["Khách hàng – SĐT", "Số phiếu BH-SC", "Nợ BH-SC (đ)", "Số đơn bán", "Nợ đơn bán (đ)", "Tổng nợ (đ)", "Nợ lâu nhất (ngày)"],
+          A.map(o => [o.n + (o.ph ? " – " + o.ph : ""), o.bn, vnd(o.bs), o.on, vnd(o.os), vnd(o.bs + o.os), o.age]).concat([["TỔNG CỘNG", A.reduce((a, o) => a + o.bn, 0), vnd(A.reduce((a, o) => a + o.bs, 0)), A.reduce((a, o) => a + o.on, 0), vnd(A.reduce((a, o) => a + o.os, 0)), vnd(total), ""]])); })(),
       head: [{t:"Loại"},{t:"Mã"},{t:"Khách hàng"},{t:"SĐT"},{t:"Hàng"},{t:"Ngày giao"},{t:"Ngày ghi nợ"},{t:"Số ngày nợ", r:1},{t:"Số tiền (đ)", r:1}],
       rows, foot: ["TỔNG CỘNG", "", "", "", `${list.length} đơn`, "", "", "", vnd(total)]});
   }
