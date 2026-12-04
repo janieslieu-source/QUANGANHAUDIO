@@ -920,7 +920,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.3";
+window.APP_BUILD = "2026-12-09.4";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7389,7 +7389,11 @@ window.APP_BUILD = "2026-12-09.3";
   }
   let acGroup = "tk";
   const acPick = () => acGroup === "od" ? orders : tickets;
-  $("#acSeg").querySelectorAll("button").forEach(b => b.onclick = () => { acGroup = b.dataset.g; renderAC(); });
+  $("#acSeg").querySelectorAll("button").forEach(b => b.onclick = () => { acGroup = b.dataset.g; renderAC();
+    // chưa mở khung nào (chờ thanh toán / công nợ / đã thanh toán) → tự mở "Chờ ghi nhận thanh toán" để thấy ngay danh sách đơn
+    const boxes = ["acPayWrap", "debtBox", "acPaidBox"], open = boxes.find(id => !$("#" + id)?.classList.contains("kthid"));
+    const target = $("#" + (open || "acPayWrap")); if (!open) document.querySelector('[data-acrep="acPayWrap"]')?.click();
+    setTimeout(() => target?.scrollIntoView({behavior: "smooth", block: "start"}), 60); });
   function renderAC(){
     acMonth = acMonth || iso(new Date()).slice(0,7);
     $("#acSeg").querySelectorAll("button").forEach(b => {
