@@ -414,11 +414,15 @@
         <div class="sub hide" id="tKindHint" style="margin:-4px 0 8px;color:#6d28d9">🧪 Phiếu test: chạy đủ quy trình như phiếu mới (Kho → Kỹ thuật → Vận chuyển → Kế toán). Xong quy trình bấm <b>🗑 Hủy đơn test</b> trên phiếu để xóa sạch.</div>
         <div id="batchBox"></div>
         <h4 class="sechd" style="margin-top:6px">📦 Nhận hàng</h4>
-        <div class="seg" id="rcvHow"><button type="button" data-h="cty" class="on">🏢 Khách đến công ty</button><button type="button" data-h="chanh">🚛 Lấy hàng từ chành xe</button></div>
+        <div class="seg" id="rcvHow"><button type="button" data-h="cty" class="on">🏢 Khách đến công ty</button><button type="button" data-h="chanh">🚛 Lấy hàng từ chành xe</button><button type="button" data-h="grab">🛵 Grab gửi tới</button></div>
         <div id="rcvChanhW" class="hide" style="margin-top:6px;padding:10px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">
           <label style="margin-top:0">Tên chành xe * <span class="sub">(gõ xong mới quét được seri)</span></label><input name="rcvCarrier" list="carrierList" placeholder="VD: Chành xe Phương Trang" autocomplete="off">
           <label>SĐT chành xe <span class="sub">(không bắt buộc)</span></label><input name="rcvCarrierPhone" type="tel" inputmode="tel" autocomplete="off">
           <div class="sub" style="margin-top:4px">Thông tin chành được lưu theo phiếu – tab <b>Vận chuyển</b> gửi trả sẽ tự điền chành này.</div></div>
+        <div id="rcvGrabW" class="hide" style="margin-top:6px;padding:10px;border:2px solid #16a34a;border-radius:12px;background:#f0fdf4">
+          <label style="margin-top:0">SĐT người gửi * <span class="sub">(bắt buộc – nhập xong mới quét được seri)</span></label><input name="rcvGrabPhone" type="tel" inputmode="tel" placeholder="VD: 0909 123 456" autocomplete="off">
+          <label>Tên người gửi <span class="sub">(không bắt buộc)</span></label><input name="rcvGrabName" autocomplete="off" placeholder="VD: Anh Hùng / quán KOK Hello">
+          <label>Tài xế Grab / biển số <span class="sub">(không bắt buộc)</span></label><input name="rcvGrabDriver" autocomplete="off"></div>
         <div class="sub" id="rcvLock" style="color:var(--bad);font-weight:600;margin-top:4px"></div>
         <h4 class="sechd" style="margin-top:6px">① Quét hoặc gõ số seri</h4>
         <label style="margin-top:4px">Số seri *</label><div class="snrow"><input name="serial" required placeholder="525xxxxx – quét hoặc gõ seri"><button type="button" class="scanbtn" data-scan="#recvForm [name=serial]" data-scankh="#recvForm [name=actCode]" data-scankh2="#recvForm [name=actCode2]" aria-label="Quét mã seri bằng camera">📷 Quét</button></div>
@@ -916,7 +920,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.1";
+window.APP_BUILD = "2026-12-09.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1974,15 +1978,17 @@ window.APP_BUILD = "2026-12-09.1";
 
   // 📦 Nhận hàng: tại công ty / tại chành xe – chành xe phải gõ tên chành trước rồi mới cho quét / gõ seri
   let rcvHow = "cty";
-  function rcvSync(){ const ch = rcvHow === "chanh", ok = !ch || !!F.rcvCarrier.value.trim();
+  const rcvPhoneOk = v => String(v || "").replace(/\D/g, "").length >= 9;
+  function rcvSync(){ const ch = rcvHow === "chanh", gr = rcvHow === "grab", ok = ch ? !!F.rcvCarrier.value.trim() : gr ? rcvPhoneOk(F.rcvGrabPhone.value) : true;
+    $("#rcvGrabW").classList.toggle("hide", !gr);
     $("#rcvHow").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === rcvHow));
     $("#rcvChanhW").classList.toggle("hide", !ch);
     F.serial.disabled = !ok; document.querySelectorAll('#recvForm [data-scan="#recvForm [name=serial]"]').forEach(b => { b.disabled = !ok; b.style.opacity = ok ? "" : ".4"; });
-    F.serial.placeholder = ok ? "525xxxxx – quét hoặc gõ seri" : "🔒 Gõ tên chành xe trước";
-    $("#rcvLock").textContent = ok ? "" : "🔒 Lấy hàng từ chành xe: gõ tên chành xe trước rồi mới quét / gõ số seri."; }
-  $("#rcvHow").querySelectorAll("button").forEach(b => b.onclick = () => { rcvHow = b.dataset.h; rcvSync(); if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) setTimeout(() => F.rcvCarrier.focus(), 50); });
-  F.rcvCarrier.addEventListener("input", rcvSync);
-  const rcvKeep = () => { const c = F.rcvCarrier.value, ph = F.rcvCarrierPhone.value; return () => { F.rcvCarrier.value = c; F.rcvCarrierPhone.value = ph; rcvSync(); }; };   // giữ chành khi nhập tiếp hàng cùng khách
+    F.serial.placeholder = ok ? "525xxxxx – quét hoặc gõ seri" : gr ? "🔒 Nhập SĐT người gửi trước" : "🔒 Gõ tên chành xe trước";
+    $("#rcvLock").textContent = ok ? "" : gr ? "🔒 Grab gửi tới: nhập số điện thoại người gửi trước rồi mới quét / gõ số seri." : "🔒 Lấy hàng từ chành xe: gõ tên chành xe trước rồi mới quét / gõ số seri."; }
+  $("#rcvHow").querySelectorAll("button").forEach(b => b.onclick = () => { rcvHow = b.dataset.h; rcvSync(); if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) setTimeout(() => F.rcvCarrier.focus(), 50); if (rcvHow === "grab" && !rcvPhoneOk(F.rcvGrabPhone.value)) setTimeout(() => F.rcvGrabPhone.focus(), 50); });
+  F.rcvCarrier.addEventListener("input", rcvSync); F.rcvGrabPhone.addEventListener("input", rcvSync);
+  const rcvKeep = () => { const keep = ["rcvCarrier", "rcvCarrierPhone", "rcvGrabPhone", "rcvGrabName", "rcvGrabDriver"].map(n => [n, F[n].value]); return () => { keep.forEach(([n, v]) => F[n].value = v); rcvSync(); }; };   // giữ chành khi nhập tiếp hàng cùng khách
   rcvSync();
   F.customer.addEventListener("input", () => { if (F.serial.value.trim()) refreshRecv(); });
   F.serial.addEventListener("input", () => {
@@ -2017,8 +2023,10 @@ window.APP_BUILD = "2026-12-09.1";
     const regRec = Object.assign({}, r && !r.fromFile ? r : {id: uid(), createdAt: new Date().toISOString()}, r && r.fromFile ? {custCode: r.custCode || "", importedFrom: r.fromFile, replacedBy: r.replacedBy, replacedFrom: r.replacedFrom} : {}, base, pd ? {purchaseDate: pd, months: Number(mo)} : {}, {updatedAt: new Date().toISOString()});
     if (F.accOn.checked && !F.acc.value.trim()) { toast("Ghi rõ tên phụ kiện kèm theo máy – hoặc bỏ tick"); F.acc.focus(); return; }
     if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Lấy hàng từ chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
+    if (rcvHow === "grab" && !rcvPhoneOk(F.rcvGrabPhone.value)) { toast("Grab gửi tới: nhập số điện thoại người gửi (bắt buộc)"); F.rcvGrabPhone.focus(); return; }
     const t0 = Object.assign({id: uid(), code: code(), type: recvType, issue, createdAt: new Date().toISOString(), }, F.accOn.checked ? {accessories: F.acc.value.trim()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.ttest.value ? {test: true} : {}, issueLater ? {issueLater: true} : {}, {history: []}, base);
-    t0.recv = rcvHow === "chanh" ? {how: "chanh", carrier: F.rcvCarrier.value.trim(), phone: F.rcvCarrierPhone.value.trim()} : {how: "cty"};
+    t0.recv = rcvHow === "chanh" ? {how: "chanh", carrier: F.rcvCarrier.value.trim(), phone: F.rcvCarrierPhone.value.trim()}
+      : rcvHow === "grab" ? {how: "grab", phone: F.rcvGrabPhone.value.trim(), name: F.rcvGrabName.value.trim(), driver: F.rcvGrabDriver.value.trim()} : {how: "cty"};
     if (recvType === "bh") { t0.purchaseDate = pd; t0.months = Number(mo); t0.warrantyText = remain(pd, mo).text; }
     const isEx = recvType === "bh" && bhMode === "doimoi";
     let newRec = null;
@@ -4268,7 +4276,7 @@ window.APP_BUILD = "2026-12-09.1";
   $("#vcSeg").querySelectorAll("button").forEach(b => b.onclick = () => { vcGroup = b.dataset.g; drawVcDone(); });
 
   let shipMethod = null;
-  function rcvLine(t){ return t?.recv?.how === "chanh" ? `<div class="sub" style="color:#b45309;font-weight:600;margin-top:2px">🚛 Lấy hàng từ chành: ${esc(t.recv.carrier || "")}${t.recv.phone ? " · " + esc(t.recv.phone) : ""}</div>` : t?.recv?.how === "cty" ? `<div class="sub" style="margin-top:2px">🏢 Khách đến công ty</div>` : ""; }
+  function rcvLine(t){ return t?.recv?.how === "grab" ? `<div class="sub" style="color:#15803d;font-weight:600;margin-top:2px">🛵 Grab gửi tới · người gửi: ${t.recv.name ? esc(t.recv.name) + " · " : ""}📞 ${esc(t.recv.phone || "")}${t.recv.driver ? " · tài xế " + esc(t.recv.driver) : ""}</div>` : t?.recv?.how === "chanh" ? `<div class="sub" style="color:#b45309;font-weight:600;margin-top:2px">🚛 Lấy hàng từ chành: ${esc(t.recv.carrier || "")}${t.recv.phone ? " · " + esc(t.recv.phone) : ""}</div>` : t?.recv?.how === "cty" ? `<div class="sub" style="margin-top:2px">🏢 Khách đến công ty</div>` : ""; }
   function openShip(id){
     const t = findAny(id); if (!t) return;
     const isOd = !!t.lines;
@@ -4325,6 +4333,7 @@ window.APP_BUILD = "2026-12-09.1";
     };
     F3.querySelectorAll(".opt").forEach(o => o.onclick = () => { shipMethod = o.dataset.m; sync(); setTimeout(() => (shipMethod === "chanh" ? F3.carrier : isGrab(shipMethod) ? F3.gDriver : F3.post).focus(), 50); });
     if (isOd && t.ship) { if (t.ship.method === "chanh") F3.carrier.value = t.ship.carrier || ""; else if (t.ship.method === "buudien") F3.post.value = t.ship.carrier || ""; }
+    if (!isOd && t.recv?.how === "grab" && F3.snote && !F3.snote.value) F3.snote.value = `Nhận qua Grab – người gửi ${t.recv.name ? t.recv.name + " " : ""}${t.recv.phone || ""}`;
     if (!isOd && t.recv?.how === "chanh") { shipMethod = "chanh"; F3.carrier.value = t.recv.carrier || ""; if (F3.carrierPhone) F3.carrierPhone.value = t.recv.phone || ""; }   // nhận qua chành nào → gửi trả qua chành đó
     // phí ship + phí gửi hàng (chành xe): tự cộng, ghi vào Chi phí – Ship hàng
     const feeNum = el => Number(String(el?.value || "").replace(/[^\d]/g, "")) || 0;
