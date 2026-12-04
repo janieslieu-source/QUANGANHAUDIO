@@ -921,7 +921,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.8";
+window.APP_BUILD = "2026-12-09.9";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7597,9 +7597,10 @@ window.APP_BUILD = "2026-12-09.8";
     const rowsG = [], sumR = []; let cumCh = 0;
     gen.forEach((x, gi) => { const ch = stCharge(x), d = fmt(stDate(x));
       rowsG.push({sub: `Lần mua ${gi + 1} · ${d} · ${x.code || ""}${x.lines ? "" : x.type === "bh" ? " (Bảo hành)" : " (Sửa chữa)"}`});
-      if (x.lines) { const L = [...x.lines.filter(l => l.product), ...(x.services || []).map(v => ({product: "Dịch vụ: " + v.name + (v.code ? " – mã " + v.code : v.soft ? " – " + v.soft : ""), qty: 1, price: Number(v.amount) || 0, svc: true}))];
+      const tkL = !x.lines && (x.pay?.items?.length || x.services?.length) ? (x.pay?.items || []).map(i => ({product: i.name, qty: i.qty, price: i.price})) : null;
+      if (x.lines || tkL) { const L = [...(x.lines || tkL).filter(l => l.product), ...(x.services || []).map(v => ({product: "Dịch vụ: " + v.name + (v.code ? " – mã " + v.code : v.soft ? " – " + v.soft : ""), qty: 1, price: Number(v.amount) || 0, svc: true}))];
         const priced = L.filter(l => !l.gift && Number(l.price)).reduce((t, l) => t + Number(l.price) * (Number(l.qty) || 1), 0);
-        L.forEach((l, i) => rowsG.push([d, "Xuất bán", l.product, l.svc ? "Lần" : qUnit(l.product), Number(l.qty) || 1, priced && !l.gift ? Number(l.price) || "" : "", priced && !l.gift && Number(l.price) ? Number(l.price) * (Number(l.qty) || 1) : !priced && i === 0 ? ch : "", l.gift ? "Hàng tặng" : !priced && i === 0 ? `Cả đơn ${x.code || ""}` : ""]));
+        L.forEach((l, i) => rowsG.push([d, l.svc ? "Dịch vụ" : x.lines ? "Xuất bán" : x.type === "bh" ? "Bảo hành" : "Sửa chữa", l.product, l.svc ? "Lần" : qUnit(l.product), Number(l.qty) || 1, priced && !l.gift ? Number(l.price) || "" : "", priced && !l.gift && Number(l.price) ? Number(l.price) * (Number(l.qty) || 1) : !priced && i === 0 ? ch : "", l.gift ? "Hàng tặng" : !priced && i === 0 ? `Cả đơn ${x.code || ""}` : ""]));
         if (priced && ch - priced) rowsG.push([d, "Phí khác / điều chỉnh", `Đơn ${x.code || ""}${x.pay?.shipFees ? " (phí ship / gửi hàng)" : ""}`, "", "", "", ch - priced, ""]); }
       else rowsG.push([d, x.type === "bh" ? "Bảo hành" : "Sửa chữa", `${x.product || ""}${x.serial ? " – SN " + x.serial : ""}`, "Cái", 1, ch, ch, x.code || ""]);
       cumCh += ch; const paidTo = pays.filter(p => stPayDate(p) <= stDate(x) || p.id === x.id).reduce((t, p) => t + stPaid(p), 0), cum = open + cumCh - paidTo;
@@ -7667,6 +7668,19 @@ window.APP_BUILD = "2026-12-09.8";
     const p = req ? Object.assign({}, t.pay, preset === "cong_no" ? {amount: Math.max(0, debt0 - Number(req.amount)), note: `Khách trả ${money(req.amount)} ngày ${fmt(req.date)} (${req.method})${req.note ? " – " + req.note : ""}`}
       : {amount: Number(req.amount), paidDate: req.date, method: req.method, note: req.note || ""}) : t.pay?.gd === "tra" && t.pay.gdFix ? Object.assign({}, t.pay, t.pay.gdFix, {total: t.pay.gdFix.total, advance: t.pay.gdFix.advance}) : (t.pay || (t.loanTotal ? {amount: t.loanTotal, total: t.loanTotal, advance: 0} : t.ctTotal ? {amount: t.ctTotal, total: t.ctTotal, advance: 0} : t.svcTotal ? {amount: t.svcTotal, total: t.svcTotal, advance: 0} : t.tradeIn?.diff > 0 ? {amount: t.tradeIn.diff, total: t.tradeIn.diff, advance: 0} : {}));
     payStatus = preset || p.status || null;
+    // bảng đơn giá từng sản phẩm / linh kiện → tự cộng thành tiền hàng
+    const piOld = t.pay?.items || [];
+    const piList = isOd ? (t.lines || []).map((l, li) => ({li, name: l.product, qty: Number(l.qty) || 1, price: Number(l.price) || 0, gift: !!l.gift, unit: qUnit(l.product)})).filter(x => x.name)
+      : partsOf(t).filter(x => x.name).map((x, i) => { const o = piOld.find(q => norm(q.name) === norm(x.name)) || piOld[i] || {}; return {name: x.name, qty: Number(x.qty) || 1, price: Number(o.price) || 0, unit: qUnit(x.name)}; });
+    const piSvc = (t.services || []).filter(v => Number(v.amount)).map(v => ({name: "💼 " + v.name, amount: Number(v.amount)}));
+    const piHtml = piList.length ? `<div id="piBox" style="margin:6px 0 4px;padding:10px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb">
+        <b style="color:#92400e">🧾 Đơn giá từng sản phẩm</b> <span class="sub">(gõ đơn giá – app tự nhân số lượng và cộng tổng)</span>
+        ${piList.map((x, i) => `<div style="display:grid;grid-template-columns:1fr 120px 110px;gap:6px;align-items:center;margin-top:6px;font-size:14px">
+          <span><b>${esc(x.name)}</b> <span class="sub">× ${x.qty} ${esc(x.unit || "")}</span></span>
+          ${x.gift ? `<span class="sub" style="grid-column:2/4">🎁 Hàng tặng – 0 đ</span>` : `<input class="piPrice" data-i="${i}" inputmode="numeric" placeholder="Đơn giá" value="${x.price ? x.price.toLocaleString("vi-VN") : ""}" style="margin:0;padding:8px">
+          <b class="piSum" data-i="${i}" style="text-align:right;white-space:nowrap"></b>`}</div>`).join("")}
+        ${piSvc.map(v => `<div style="display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:14px"><span>${esc(v.name)}</span><b>${money(v.amount)}</b></div>`).join("")}
+        <div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #f59e0b;font-size:15px"><b>Tổng cộng cần thanh toán</b><b id="piTotal" style="color:var(--bad);white-space:nowrap"></b></div></div>` : "";
     const F4 = $("#actForm");
     F4.innerHTML = `<div class="grab"></div>
       <h2>${edit ? "✏️ Sửa chi phí" : "💰 Thanh toán"} – ${esc(t.code)}</h2>
@@ -7693,6 +7707,7 @@ window.APP_BUILD = "2026-12-09.8";
         <button type="button" class="opt" data-ps="da_tt"><span class="ic">✅</span>Đã thanh toán</button>
       </div>
       <div id="payWrap" class="hide">
+        ${piHtml}
         <label>Tiền hàng (đ)</label><input name="pgoods" inputmode="numeric" value="${p.goods ? Number(p.goods).toLocaleString("vi-VN") : !t.pay && p.amount ? Number(p.amount).toLocaleString("vi-VN") : ""}" placeholder="Tiền hàng chưa gồm phí ship">
         <div class="sub" id="goodsInfo" style="margin-top:4px"></div>
         <div id="debtCalc" class="hide"><div class="two">
@@ -7717,7 +7732,8 @@ window.APP_BUILD = "2026-12-09.8";
     const amt = () => Number(String(F4.amount.value).replace(/[^\d]/g, "")) || 0;
     F4.querySelector("#payXls").onclick = () => { if (!payStatus) { toast("Chọn Công nợ hoặc Đã thanh toán trước"); return; }
       const total = F4.ptotal?.value.trim() ? numOf(F4.ptotal) : 0, a = amt(), pay = {status: payStatus, amount: a, total: payStatus === "cong_no" && total ? total : undefined, advance: payStatus === "cong_no" && F4.padv?.value.trim() ? numOf(F4.padv) : undefined, paidDate: payStatus === "da_tt" ? F4.paidDate.value : "", at: new Date().toISOString(), goods: numOf(F4.pgoods) || undefined};
-      debtStatement(t.customer, t.phone, F4.stFrom.value, F4.stTo.value, Object.assign({}, t, {pay}), F4.stAll.checked); };
+      const pi = piSave(); if (pi.items) pay.items = pi.items;
+      debtStatement(t.customer, t.phone, F4.stFrom.value, F4.stTo.value, Object.assign({}, t, {pay}, pi.lines ? {lines: pi.lines} : {}), F4.stAll.checked); };
     const numOf = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
     // tổng công nợ – tạm ứng = còn nợ (tự điền vào ô số tiền còn nợ)
     const calcDebt = () => { if (payStatus !== "cong_no") return;
@@ -7754,6 +7770,16 @@ window.APP_BUILD = "2026-12-09.8";
       if (!g && !f) return;
       if (payStatus === "cong_no") { F4.ptotal.value = (g + f).toLocaleString("vi-VN"); calcDebt(); } else F4.amount.value = (g + f).toLocaleString("vi-VN"); };
     F4.pgoods.addEventListener("input", () => { F4.pgoods.value = F4.pgoods.value.trim() === "" ? "" : numOf(F4.pgoods).toLocaleString("vi-VN"); recalc(); sync(); });
+    const piPrices = () => piList.map((x, i) => { const el = F4.querySelector(`.piPrice[data-i="${i}"]`); return el ? numOf(el) : 0; });
+    const piCalc = push => { if (!piList.length) return; const pr = piPrices(); let sum = 0;
+      piList.forEach((x, i) => { const v = pr[i] * x.qty; sum += v; const e = F4.querySelector(`.piSum[data-i="${i}"]`); if (e) e.textContent = pr[i] ? money(v) : "—"; });
+      const svc = piSvc.reduce((a, v) => a + v.amount, 0), tot = sum + svc; $("#piTotal").textContent = money(tot);
+      if (push && sum) { F4.pgoods.value = tot.toLocaleString("vi-VN"); recalc(); sync(); } };
+    F4.querySelectorAll(".piPrice").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : numOf(el).toLocaleString("vi-VN"); piCalc(true); }));
+    piCalc(!t.pay && piPrices().some(Boolean));
+    const piSave = () => { if (!piList.length) return {}; const pr = piPrices();
+      if (isOd) { const lines = JSON.parse(JSON.stringify(t.lines)); piList.forEach((x, i) => { if (!x.gift && pr[i]) lines[x.li].price = pr[i]; }); return {lines}; }
+      return {items: piList.map((x, i) => ({name: x.name, qty: x.qty, price: pr[i] || 0}))}; };
     F4.querySelectorAll(".feeAdd").forEach(c => c.onchange = () => { feeAdded[c.dataset.k] = c.checked; recalc(); feeAddSum(); sync(); });
     if (!t.pay && t.ship?.fee) F4.querySelectorAll(".feeAdd").forEach(c => { if (t.ship.fee[c.dataset.k + "Payer"] === "khach") c.checked = true; });
     if (!t.pay) recalc();
@@ -7785,7 +7811,8 @@ window.APP_BUILD = "2026-12-09.8";
       if (fixOk) note += " – đúng số Giám đốc sửa, hoàn tất";
       if (req) note += ` (theo Giám đốc báo khách trả ${money(req.amount)})`;
       const shipDone = !edit && t.shipCharge && !t.shipChargeDone ? {shipChargeDone: true} : {};
-      if (isOd) await advanceOrder(t, payStatus, note, Object.assign({pay, payReq: null}, shipDone)); else await advance(t, payStatus, note, Object.assign({pay, payReq: null}, shipDone));
+      const pi = piSave(); if (pi.items) pay.items = pi.items;
+      if (isOd) await advanceOrder(t, payStatus, note, Object.assign({pay, payReq: null}, shipDone, pi.lines ? {lines: pi.lines} : {})); else await advance(t, payStatus, note, Object.assign({pay, payReq: null}, shipDone));
       if (!boss && !reqOk && !fixOk) pushTo("gd", `👔 Giám đốc duyệt ${PAY[payStatus].toLowerCase()}: ${t.code} – ${t.customer}`, `${money(pay.amount)}${edit ? " (Kế toán đã sửa)" : ""}`, t.id);
       toast(fixOk ? "Đã lưu theo số Giám đốc sửa – hoàn tất, không cần duyệt lại" : edit ? "Đã sửa chi phí" : payStatus === "cong_no" ? "Đã ghi công nợ" : "Đã ghi nhận thanh toán");
     }};
