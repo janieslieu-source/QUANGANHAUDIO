@@ -23,6 +23,8 @@
   .warn{display:none;text-align:left;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;border-radius:14px;padding:12px 14px;margin:16px 0 0;font-size:14px;line-height:1.5}
   .chrome{display:none;margin:10px 0;padding:14px;border-radius:16px;background:#16a34a;color:#fff;font-weight:700;font-size:17px;text-decoration:none}
   .alt{display:block;font-size:13px;color:var(--brand);margin-top:8px}
+  .win{display:block;margin:12px 0 10px;padding:14px;border-radius:16px;background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
+  .wbox{text-align:left;font-size:14px;margin-top:14px;padding:12px;border-radius:14px;background:#f0fdf4;color:#14532d;border:1.5px solid #86efac}
 </style>
 </head>
 <body>
@@ -35,12 +37,15 @@
     <a class="btn" id="dl" href="QuangAnhMT.apk" download="QuangAnhMT.apk" type="application/vnd.android.package-archive">⬇️ Tải app cho Android</a>
     <div class="ver" id="ver"></div>
     <a class="alt" href="https://github.com/janieslieu-source/QUANGANHAUDIO/releases/latest/download/QuangAnhMT.apk">Không tải được? Bấm link tải dự phòng</a>
+    <a class="win" href="../?install=1">💻 Tải app cho máy tính Windows</a>
     <a class="web" href="../">🌐 Mở bản web (iPhone / máy tính)</a>
     <ol>
       <li>Bấm <b>Tải app cho Android</b>.</li>
       <li>Tải xong, bấm mở file <b>QuangAnhMT.apk</b>.</li>
       <li>Nếu máy hỏi, bật <b>Cho phép cài từ nguồn này</b> rồi bấm <b>Cài đặt</b>.</li>
     </ol>
+    <div class="wbox"><b>💻 Máy tính Windows</b> (dùng Chrome hoặc Edge):
+      <ol style="margin-top:4px"><li>Bấm <b>Tải app cho máy tính Windows</b>.</li><li>Trang app mở ra → bấm nút xanh lá <b>💻 Cài app lên máy tính</b> → <b>Cài đặt</b>.</li><li>Xong: có biểu tượng <b>Quang Anh MT</b> trên Desktop + menu Start, mở thành cửa sổ riêng, tự cập nhật.</li></ol></div>
   </div>
 <script>
   // trình duyệt trong Zalo / Facebook / Messenger / app khác không tải được file .apk → hướng dẫn mở bằng Chrome
@@ -48,6 +53,7 @@
     const inApp = /Zalo/i.test(ua) ? "Zalo" : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? "Facebook / Messenger" : /Instagram/i.test(ua) ? "Instagram" : /Line\//i.test(ua) ? "Line" : /TikTok|musical_ly|Bytedance/i.test(ua) ? "TikTok" : /QuangAnhMT-Android/i.test(ua) ? "app Quang Anh MT" : /; wv\)/.test(ua) ? "ứng dụng khác" : "";
     if (android) { const c = document.getElementById("chrome"); c.href = "intent://" + location.host + location.pathname.replace(/[^/]*$/, "") + "QuangAnhMT.apk#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(location.href) + ";end"; if (inApp) c.style.display = "block"; }
     if (inApp) { document.getElementById("warn").style.display = "block"; document.getElementById("where").textContent = inApp; }
+    if (!android && !/iPhone|iPad/i.test(ua)) { const w = document.querySelector(".win"), d = document.getElementById("dl"); d.parentNode.insertBefore(w, d); }   // máy tính: nút Windows lên đầu
   })();
   fetch("version.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(v => {
     if (v) document.getElementById("ver").textContent = "Bản " + v.version + " · cập nhật " + v.date;
