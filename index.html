@@ -909,7 +909,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-06.2";
+window.APP_BUILD = "2026-12-07.1";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7017,7 +7017,7 @@ window.APP_BUILD = "2026-12-06.2";
      ② Kế toán / Giám đốc chấm trên bảng tháng (X, ½, P, L, R, K) → bản ghi "chamcong" theo tháng (ưu tiên hơn ①)
      Bảng lương lấy số ngày công + ngày nghỉ (L,P,R) từ đây. */
   const CC_CODES = ["", "X", "H", "P", "L", "R", "K"];
-  const CC_LABEL = {X: "Cả ngày", H: "½ ngày", P: "Nghỉ phép (có lương)", L: "Nghỉ lễ (có lương)", R: "Việc riêng (có lương)", K: "Nghỉ không lương"};
+  const CC_LABEL = {X: "Cả ngày", F: "Công theo giờ làm (chưa đủ 8 giờ)", H: "½ ngày", P: "Nghỉ phép (có lương)", L: "Nghỉ lễ (có lương)", R: "Việc riêng (có lương)", K: "Nghỉ không lương"};
   const CC_SHOW = {X: "X", H: "½", P: "P", L: "L", R: "R", K: "K"};
   const ccSheet = ym => expenses.find(x => x.kind === "chamcong" && x.month === ym);
   const ccLogs = ym => expenses.filter(x => x.kind === "cclog" && (x.date || "").startsWith(ym));
@@ -7027,7 +7027,9 @@ window.APP_BUILD = "2026-12-06.2";
     const man = ccSheet(ym)?.codes?.[nvId]?.[d]; if (man) return {c: man, src: "kt"};
     const lg = expenses.find(x => x.kind === "cclog" && x.nvId === nvId && x.date === `${ym}-${String(d).padStart(2, "0")}`);
     if (lg && lg.in) { const h = lg.out ? ccHC(lg) / 60 : 99; if (!h && ccOT(lg)) return {c: "", src: "nv", lg, otOnly: true};   // chỉ làm tăng ca (sau 17:00): không tính công, chỉ tính giờ tăng ca
-      return {c: h <= 4 ? "H" : "X", src: "nv", lg}; }
+      // công theo giờ thật: phút hành chính ÷ 480 (8 giờ = 1 công), làm tròn 2 số lẻ; chưa chấm tan ca thì tạm tính 1 công
+      const fr = h >= 99 ? 1 : Math.round(Math.min(CC_DAY, h * 60) / CC_DAY * 100) / 100;
+      return fr >= 1 ? {c: "X", src: "nv", lg} : {c: "F", frac: fr, src: "nv", lg}; }
     return {c: "", src: ""};
   }
   // giờ làm: (tan ca – vào ca) tính ra phút, quy đổi 60 phút = 1 giờ
@@ -7057,8 +7059,9 @@ window.APP_BUILD = "2026-12-06.2";
   function ccSummary(ym, nvId){
     const n = ccDays(ym), s = {work: 0, leave: 0, unpaid: 0, marks: 0, mins: 0, ot: 0, otDays: 0};
     ccLogs(ym).forEach(lg => { if (lg.nvId === nvId) { s.mins += ccMin(lg); const o = ccOT(lg); if (o) { s.ot += o; s.otDays++; } } });
-    for (let d = 1; d <= n; d++) { const {c} = ccCode(ym, nvId, d); if (!c) continue; s.marks++;
-      if (c === "X") s.work += 1; else if (c === "H") s.work += 0.5; else if ("PLR".includes(c)) s.leave += 1; else if (c === "K") s.unpaid += 1; }
+    for (let d = 1; d <= n; d++) { const {c, frac} = ccCode(ym, nvId, d); if (!c) continue; s.marks++;
+      if (c === "F") s.work += frac || 0; else if (c === "X") s.work += 1; else if (c === "H") s.work += 0.5; else if ("PLR".includes(c)) s.leave += 1; else if (c === "K") s.unpaid += 1; }
+    s.work = Math.round(s.work * 100) / 100;
     return s;
   }
   let ccYm = null, ccDay = null;   // ccDay: ngày đang xem trong ô 🔍 Xem chấm công theo ngày
@@ -7089,7 +7092,7 @@ window.APP_BUILD = "2026-12-06.2";
     const emps = ccPeople(), n = ccDays(ccYm), [y, m] = ccYm.split("-"), sh = ccSheet(ccYm), tdy = iso(new Date());
     const wd = d => new Date(+y, +m - 1, d).getDay();
     host.innerHTML = `<div class="row" style="align-items:center"><h3 style="margin:0">📅 Chấm công tháng ${m}/${y} <span class="sub" style="font-weight:400">(tự động từ tab Chấm công)</span></h3><input type="month" id="ccMonth" value="${ccYm}" style="width:auto;padding:7px 9px;font-size:14px"></div>
-      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (đến sớm trước 8:00 tối đa 20 phút vẫn tính – từ 7:40; đến sớm hơn và nghỉ trưa 12–13 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00 (chung cho mọi người) – <b>bù vào giờ đi trễ / thiếu trước</b> cho đủ 8 giờ, phần dư mới tính tăng ca. Làm ≤ 4 giờ hành chính = ½ công. Chạm vào ô để xem giờ vào / ra.</div>
+      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (đến sớm trước 8:00 tối đa 20 phút vẫn tính – từ 7:40; đến sớm hơn và nghỉ trưa 12–13 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00 (chung cho mọi người) – <b>bù vào giờ đi trễ / thiếu trước</b> cho đủ 8 giờ, phần dư mới tính tăng ca. Công tính theo giờ thật: số phút hành chính ÷ 480 (đủ 8 giờ = 1 công; VD 4 giờ 58 phút = 0,62 công). Chạm vào ô để xem giờ vào / ra.</div>
       <div class="reason" style="margin:6px 0;background:#dcfce7;color:#166534">✏️ <b>Chạm vào ô trong bảng để sửa chấm công</b> (cả ngày, ½, phép, nghỉ… hoặc sửa giờ vào / tan ca) – lưu xong tự cập nhật Ngày công, tổng giờ và bảng lương. Vẫn có thể sửa nhiều ô bằng Excel.</div>
       ${(() => { if (!ccDay || ccDay.slice(0, 7) !== ccYm) ccDay = tdy.slice(0, 7) === ccYm ? tdy : ccYm + "-01";
         const dd = +ccDay.slice(8), dym = ccDay.slice(0, 7), past = ccDay < tdy, isT = ccDay === tdy, TH = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date(ccDay + "T00:00:00").getDay()];
@@ -7101,7 +7104,7 @@ window.APP_BUILD = "2026-12-06.2";
         <tr><th style="position:sticky;left:0;background:var(--card);text-align:left;min-width:110px;padding:4px">Nhân viên</th>${Array.from({length: n}, (_, i) => `<th data-ccth="${ccYm}-${String(i + 1).padStart(2, "0")}" style="padding:2px;min-width:30px;cursor:pointer;${wd(i + 1) === 0 ? "background:var(--line)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === tdy ? ";color:var(--brand)" : ""}${`${ccYm}-${String(i + 1).padStart(2, "0")}` === ccDay ? ";outline:2px solid var(--brand);outline-offset:-2px;border-radius:6px" : ""}">${i + 1}<div class="sub" style="font-size:10px">${["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]}</div></th>`).join("")}<th style="padding:4px">Công</th><th style="padding:4px">Giờ</th><th style="padding:4px;color:#7c3aed" title="Giờ làm thêm sau 17:00">Tăng ca</th><th style="padding:4px">Nghỉ</th><th style="padding:4px">K</th></tr>
         ${emps.map(e => { const s = ccSummary(ccYm, e.id); return `<tr><td style="position:sticky;left:0;background:var(--card);padding:4px;font-weight:600;white-space:nowrap">${esc(e.name)}</td>
           ${Array.from({length: n}, (_, i) => { const r = ccCode(ccYm, e.id, i + 1); return `<td class="cccell" data-nv="${esc(e.id)}" data-d="${i + 1}" title="${esc(r.lg ? `Vào ${tm(r.lg.in)}${r.lg.out ? " · ra " + tm(r.lg.out) + " · làm " + hm(ccMin(r.lg)) : ""}${r.lg.inLoc ? ` · cách công ty ${r.lg.inLoc.dist ?? "?"} m` : ""}` : CC_LABEL[r.c] || "Chưa chấm")}"
-            style="border:1px solid var(--line);text-align:center;cursor:pointer;height:34px;font-weight:700;${wd(i + 1) === 0 ? "background:var(--line);" : ""}${r.src === "nv" ? "background:#dcfce7;color:#16a34a;" : ""}${r.c === "K" ? "color:var(--bad);" : "PLR".includes(r.c) && r.c ? "color:var(--warn);" : ""}">${r.otOnly ? '<span style="color:#7c3aed">⏰</span>' : r.src === "nv" && r.c === "X" ? "✔" : CC_SHOW[r.c] || ""}</td>`; }).join("")}
+            style="border:1px solid var(--line);text-align:center;cursor:pointer;height:34px;font-weight:700;${wd(i + 1) === 0 ? "background:var(--line);" : ""}${r.src === "nv" ? "background:#dcfce7;color:#16a34a;" : ""}${r.c === "K" ? "color:var(--bad);" : "PLR".includes(r.c) && r.c ? "color:var(--warn);" : ""}">${r.otOnly ? '<span style="color:#7c3aed">⏰</span>' : r.c === "F" ? `<span style="font-size:11px">${String(r.frac).replace(".", ",")}</span>` : r.src === "nv" && r.c === "X" ? "✔" : CC_SHOW[r.c] || ""}</td>`; }).join("")}
           <td style="text-align:center;font-weight:700;padding:4px">${s.work}</td><td style="text-align:center;padding:4px" title="${s.mins ? hm(s.mins) : ""}">${s.mins ? hDec(s.mins) : ""}</td><td style="text-align:center;padding:4px;color:#7c3aed;font-weight:700" title="${s.ot ? `Làm thêm sau 17:00: ${hm(s.ot)} (${s.otDays} ngày)` : ""}">${s.ot ? hDec(s.ot) : ""}</td><td style="text-align:center;padding:4px">${s.leave}</td><td style="text-align:center;padding:4px;color:var(--bad)">${s.unpaid || ""}</td></tr>`; }).join("")}</table></div>`
         : `<div class="empty">Chưa có nhân viên.</div>`}
       ${(() => { const O = ccLogs(ccYm).filter(lg => !emps.some(e => e.id === lg.nvId)); return O.length ? `<div class="reason" style="margin:8px 0;background:var(--badbg);color:var(--bad)">⚠️ <b>${O.length} lượt chấm công không khớp tên nhân viên nào trong bảng</b> (tên trong danh mục nhân viên bị đổi / xóa):${O.sort((a, b) => a.date.localeCompare(b.date)).map(lg => `<br>• <b>${esc(lg.name || lg.nvId)}</b> ngày ${fmt(lg.date)}: vào ${lg.in ? tm(lg.in) : "?"}${lg.out ? ` · tan ${tm(lg.out)} · ${hm(ccMin(lg))}` : ""}`).join("")}</div>` : ""; })()}
@@ -7190,7 +7193,7 @@ window.APP_BUILD = "2026-12-06.2";
       } catch(e){ toast("Không đọc được file Excel"); } };
     $("#ccXls").onclick = async () => { try { await loadScript(XLSX_URL); const X = window.XLSX;
       const head = ["STT", "Họ và tên", ...Array.from({length: n}, (_, i) => String(i + 1)), "Ngày công", "Tổng giờ làm", "Nghỉ có lương (L,P,R)", "Nghỉ không lương"];
-      const rows = emps.map((e, i) => { const s = ccSummary(ccYm, e.id); return [i + 1, e.name, ...Array.from({length: n}, (_, d) => CC_SHOW[ccCode(ccYm, e.id, d + 1).c] || ""), s.work, hDec(s.mins), s.leave, s.unpaid]; });
+      const rows = emps.map((e, i) => { const s = ccSummary(ccYm, e.id); return [i + 1, e.name, ...Array.from({length: n}, (_, d) => { const r = ccCode(ccYm, e.id, d + 1); return r.c === "F" ? r.frac : CC_SHOW[r.c] || ""; }), s.work, hDec(s.mins), s.leave, s.unpaid]; });
       const aoa = [[COMPANY], [`BẢNG CHẤM CÔNG THÁNG ${m}/${y}`], [`Ký hiệu: X cả ngày · ½ nửa ngày · P phép · L lễ · R việc riêng · K không lương`], [], ["", "", ...Array.from({length: n}, (_, i) => ["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]), "", "", "", ""], head, ...rows, [], ["", "Người chấm công", ...Array(n - 4).fill(""), "Giám đốc duyệt"]];
       const ws = X.utils.aoa_to_sheet(aoa); ws["!cols"] = [{wch: 5}, {wch: 24}, ...Array(n).fill({wch: 4}), {wch: 10}, {wch: 11}, {wch: 12}, {wch: 12}];
       ws["!merges"] = [0, 1, 2].map(r => ({s: {r, c: 0}, e: {r, c: n + 5}}));
@@ -7206,7 +7209,7 @@ window.APP_BUILD = "2026-12-06.2";
       ws2["!merges"] = [0, 1, 2].map(r => ({s: {r, c: 0}, e: {r, c: n + 3}})); ws2["!freeze"] = {xSplit: 2, ySplit: 6};
       X.utils.book_append_sheet(wb, ws2, `Gio vao ra T${m}-${y}`);
       const det = []; emps.forEach(e => { for (let d = 1; d <= n; d++) { const lg = lgOf(e.id, d); if (!lg?.in) continue; const mi = ccMin(lg);
-        det.push([det.length + 1, e.name, `${String(d).padStart(2, "0")}/${m}/${y}`, ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][wd(d)], tm(lg.in), lg.out ? tm(lg.out) : "chưa chấm ra", mi ? hm(mi) : "", mi ? hDec(mi) : "", lg.inLoc?.dist != null ? lg.inLoc.dist : "", CC_SHOW[ccCode(ccYm, e.id, d).c] || "", ccOT(lg) ? hm(ccOT(lg)) : "", ccOT(lg) ? hDec(ccOT(lg)) : ""]); } });
+        det.push([det.length + 1, e.name, `${String(d).padStart(2, "0")}/${m}/${y}`, ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][wd(d)], tm(lg.in), lg.out ? tm(lg.out) : "chưa chấm ra", mi ? hm(mi) : "", mi ? hDec(mi) : "", lg.inLoc?.dist != null ? lg.inLoc.dist : "", (r => r.c === "F" ? r.frac : CC_SHOW[r.c] || "")(ccCode(ccYm, e.id, d)), ccOT(lg) ? hm(ccOT(lg)) : "", ccOT(lg) ? hDec(ccOT(lg)) : ""]); } });
       const ws3 = X.utils.aoa_to_sheet([[COMPANY], [`CHI TIẾT CHẤM CÔNG THÁNG ${m}/${y}`], [], ["STT", "Họ và tên", "Ngày", "Thứ", "Giờ vào", "Giờ ra", "Thời gian làm", "Số giờ", "Cách công ty (m)", "Công", "Tăng ca (sau 17h)", "Giờ tăng ca"], ...det]);
       ws3["!cols"] = [{wch: 5}, {wch: 24}, {wch: 12}, {wch: 9}, {wch: 9}, {wch: 13}, {wch: 16}, {wch: 8}, {wch: 15}, {wch: 6}, {wch: 16}, {wch: 11}];
       X.utils.book_append_sheet(wb, ws3, `Chi tiet T${m}-${y}`);
