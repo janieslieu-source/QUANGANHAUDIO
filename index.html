@@ -780,7 +780,7 @@
       <div class="panel kthid" id="debtBox"><div class="row" style="align-items:center"><h3 style="margin:0">📒 Công nợ</h3><b id="debtSum" style="color:var(--bad)"></b></div>
         <div style="margin:10px 0"><input id="acQ" type="search" placeholder="Tìm khách, SĐT, seri, mã phiếu…" autocomplete="off"></div>
         <div class="list" id="debtList"></div>
-        <div class="btns"><button class="btn" id="fileDebt">📊 Excel công nợ</button></div></div>
+        <div class="btns"><button class="btn" id="fileDebt">📊 Excel công nợ</button><button class="btn" id="stDebt" style="background:#16a34a;color:#fff;border-color:#16a34a">📄 Bảng công nợ theo khách</button></div></div>
       <div class="panel kthid" id="acPaidBox"><div class="row" style="align-items:center"><h3 style="margin:0">✅ Đã thanh toán</h3>
         <input type="month" id="acMonth" style="width:auto;padding:7px 9px;font-size:14px"></div>
         <div class="stats" style="grid-template-columns:repeat(2,1fr);margin:10px 0"><div class="stat c-ok"><b id="paidSum">0</b><span>Đã thu trong tháng</span></div><div class="stat"><b id="paidCnt">0</b><span>Số phiếu</span></div></div>
@@ -920,7 +920,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.4";
+window.APP_BUILD = "2026-12-09.6";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7574,6 +7574,63 @@ window.APP_BUILD = "2026-12-09.4";
   $("#fileDebt").onclick = () => exportPay("cong_no");
   $("#filePaid").onclick = () => exportPay("da_tt");
 
+
+  /* ================= 📄 BẢNG CHI TIẾT CÔNG NỢ THEO KHÁCH (theo mẫu: I. Số dư đầu kỳ · II. Phát sinh · III. Tổng thanh toán trong kỳ · Tổng cộng I + II − III) ================= */
+  const stCharge = x => { const p = x.pay || {}; return Number(p.total) || (p.status === "cong_no" ? (Number(p.amount) || 0) + (Number(p.advance) || 0) : Number(p.amount) || 0); };
+  const stPaid = x => { const p = x.pay || {}; return Math.max(0, stCharge(x) - (p.status === "cong_no" ? Number(p.amount) || 0 : 0)); };
+  const stDate = x => x.saleDate || (x.createdAt ? iso(new Date(x.createdAt)) : "");
+  const stPayDate = x => x.pay?.paidDate || (x.pay?.at ? iso(new Date(x.pay.at)) : stDate(x));
+  async function debtStatement(cus, phone, from, to, cur){
+    if (!cus) { toast("Chưa có tên khách"); return; } if (!from || !to || from > to) { toast("Chọn kỳ: từ ngày – đến ngày"); return; }
+    const same = x => norm(x.customer || "") === norm(cus) || (phone && x.phone && String(x.phone).replace(/\D/g, "") === String(phone).replace(/\D/g, ""));
+    let recs = [...orders, ...tickets].filter(x => x.pay && same(x) && !x.test);
+    if (cur) { recs = recs.filter(x => x.id !== cur.id); recs.push(cur); }
+    let open = 0; recs.forEach(x => { if (stDate(x) < from) open += stCharge(x); if (stPayDate(x) < from) open -= stPaid(x); });
+    const inR = d => d >= from && d <= to;
+    const gen = recs.filter(x => inR(stDate(x))).sort((a, b) => stDate(a).localeCompare(stDate(b)));
+    const pays = recs.filter(x => stPaid(x) > 0 && inR(stPayDate(x))).sort((a, b) => stPayDate(a).localeCompare(stPayDate(b)));
+    const rowsG = []; gen.forEach(x => { const ch = stCharge(x), d = fmt(stDate(x));
+      if (x.lines) { const L = [...x.lines.filter(l => l.product), ...(x.services || []).map(v => ({product: "Dịch vụ: " + v.name + (v.code ? " – mã " + v.code : v.soft ? " – " + v.soft : ""), qty: 1, price: Number(v.amount) || 0, svc: true}))];
+        const priced = L.filter(l => !l.gift && Number(l.price)).reduce((t, l) => t + Number(l.price) * (Number(l.qty) || 1), 0);
+        L.forEach((l, i) => rowsG.push([d, "Xuất bán", l.product, l.svc ? "Lần" : qUnit(l.product), Number(l.qty) || 1, priced && !l.gift ? Number(l.price) || "" : "", priced && !l.gift && Number(l.price) ? Number(l.price) * (Number(l.qty) || 1) : !priced && i === 0 ? ch : "", l.gift ? "Hàng tặng" : !priced && i === 0 ? `Cả đơn ${x.code || ""}` : ""]));
+        if (priced && ch - priced) rowsG.push([d, "Phí khác / điều chỉnh", `Đơn ${x.code || ""}${x.pay?.shipFees ? " (phí ship / gửi hàng)" : ""}`, "", "", "", ch - priced, ""]); }
+      else rowsG.push([d, x.type === "bh" ? "Bảo hành" : "Sửa chữa", `${x.product || ""}${x.serial ? " – SN " + x.serial : ""}`, "Cái", 1, ch, ch, x.code || ""]); });
+    const rowsP = pays.map(x => [fmt(stPayDate(x)), "Thanh toán", `${x.code || ""}${x.pay?.method ? " – " + x.pay.method : ""}`, "", "", "", stPaid(x), x.pay?.note || ""]);
+    const G = gen.reduce((t, x) => t + stCharge(x), 0), P = pays.reduce((t, x) => t + stPaid(x), 0), T = open + G - P;
+    try { await loadScript(EXCELJS_URL); } catch(e){ toast("Không tải được thư viện Excel – kiểm tra mạng"); return; }
+    const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet(`${fmt(from).replace(/\//g, "-")} – ${fmt(to).replace(/\//g, "-")}`.slice(0, 31), {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .3, right: .3, top: .4, bottom: .4, header: .2, footer: .2}}, views: [{showGridLines: false}]});
+    const FN = "Times New Roman", thin = {style: "thin"}, box = {top: thin, left: thin, bottom: thin, right: thin}, fill = c => ({type: "pattern", pattern: "solid", fgColor: {argb: c}});
+    ws.columns = [5, 13, 16, 42, 7, 9, 13, 15, 16].map(w => ({width: w}));
+    const cell = (r, c, v, o = {}) => { const x = ws.getCell(r, c); x.value = v === "" ? null : v; x.font = {name: FN, size: o.size || 12, bold: !!o.bold, italic: !!o.italic, color: {argb: o.color || "FF000000"}}; x.alignment = {horizontal: o.align || "left", vertical: "middle", wrapText: true}; if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; if (o.fmt) x.numFmt = o.fmt; return x; };
+    const merge = (r, c1, c2, v, o) => { ws.mergeCells(r, c1, r, c2); cell(r, c1, v, o); if (o?.box || o?.fill) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); if (o.box) x.border = box; if (o.fill) x.fill = fill(o.fill); } };
+    // đầu trang: logo + tên cơ sở (theo mẫu)
+    ws.getRow(1).height = 80; ws.mergeCells(1, 3, 1, 9);
+    const h = ws.getCell(1, 3); h.value = {richText: [{text: "TTDV ĐIỆN TỬ ÂM THANH - ÁNH SÁNG QUANG ANH\n", font: {name: FN, size: 13, bold: true}}, {text: "525/9/55 Quang Trung, Phường 10, Quận Gò Vấp, Tp.HCM\nTel : 098.818.6314 - Website: http://quanganhaudio.com\nEmail: cskh.quanganhaudio@gmail.com - quanganhaudio.com@gmail.com", font: {name: FN, size: 12}}]};
+    h.alignment = {horizontal: "center", vertical: "middle", wrapText: true};
+    for (let c = 1; c <= 9; c++) ws.getCell(1, c).border = {top: {style: "thin", color: {argb: "FF2E7D32"}}, bottom: {style: "thin", color: {argb: "FF2E7D32"}}, left: c === 1 ? {style: "thin", color: {argb: "FF2E7D32"}} : undefined, right: c === 9 ? {style: "thin", color: {argb: "FF2E7D32"}} : undefined};
+    try { const lg = wb.addImage({base64: QUOTE_LOGO, extension: "png"}); ws.addImage(lg, {tl: {col: 1.1, row: 0.08}, ext: {width: 120, height: 96}}); } catch(e){}
+    ws.getRow(2).height = 34; merge(2, 1, 9, `BẢNG CHI TIẾT CÔNG NỢ ${String(cus).toUpperCase()}`, {bold: true, size: 17, align: "center", color: "FF1F4E79"});
+    merge(3, 1, 9, `Kỳ: ${fmt(from)} – ${fmt(to)}${phone ? " · SĐT " + phone : ""}`, {italic: true, size: 11, align: "center"});
+    const head = ["Stt", "Ngày chứng từ", "Nội dung", "Tên sản phẩm", "Đvt", "Số lượng", "Đơn giá", "Thành tiền", "Ghi chú"]; let r = 4;
+    head.forEach((t, i) => cell(r, i + 1, t, {bold: true, align: "center", fill: "FFB4C6E7", box: true})); ws.getRow(r).height = 24;
+    const sec = (label, val) => { r++; merge(r, 1, 4, label, {bold: true, align: "center", fill: "FFF8CBAD", box: true}); [5, 6, 7, 9].forEach(c => cell(r, c, "", {fill: "FFF8CBAD", box: true})); cell(r, 8, val, {bold: true, align: "right", fill: "FFF8CBAD", box: true, fmt: "#,##0;-#,##0;\"-\""}); ws.getRow(r).height = 22; };
+    const line = (i, v) => { r++; const vals = [i, ...v]; vals.forEach((x, k) => cell(r, k + 1, x, {align: [0, 1, 2, 4, 5].includes(k) ? "center" : [6, 7].includes(k) ? "right" : "left", box: true, fmt: [5, 6, 7].includes(k) ? "#,##0" : undefined}));
+      ws.getRow(r).height = Math.max(22, 17 * Math.max(Math.ceil(String(v[2] || "").length / 34), Math.ceil(String(v[7] || "").length / 13), Math.ceil(String(v[1] || "").length / 13)) + 6); };
+    sec("I. Số dư đầu kỳ", open);
+    sec("II. Phát sinh", G); rowsG.forEach((v, i) => line(i + 1, v)); if (!rowsG.length) line("", ["", "", "(không có phát sinh trong kỳ)", "", "", "", "", ""]);
+    sec("III. Tổng thanh toán trong kỳ", P); rowsP.forEach((v, i) => line(i + 1, v)); if (!rowsP.length) line(1, ["", "", "", "", "", "", "", ""]);
+    r++; merge(r, 1, 4, "Tổng cộng (I + II - III)", {bold: true, align: "center", fill: "FFC4D79B", box: true, color: "FFC00000"}); [5, 6, 7, 9].forEach(c => cell(r, c, "", {fill: "FFC4D79B", box: true})); cell(r, 8, T, {bold: true, align: "right", fill: "FFC4D79B", box: true, color: "FFC00000", fmt: "#,##0;-#,##0;\"-\""}); ws.getRow(r).height = 24;
+    r += 2; const dt = new Date(to + "T00:00:00"); merge(r, 6, 9, `Ngày ${dt.getDate()} tháng ${dt.getMonth() + 1} năm ${dt.getFullYear()}`, {italic: true, size: 13, align: "center"});
+    const buf = await wb.xlsx.writeBuffer();
+    await saveBlob(`Cong-no_${norm(cus).replace(/[^a-z0-9]+/g, "-").slice(0, 40)}_${to}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất bảng công nợ ${cus}: còn nợ ${money(T)}`);
+  }
+  $("#stDebt").onclick = () => { const F = $("#actForm"), names = [...new Map([...orders, ...tickets].filter(x => x.pay && x.customer).map(x => [norm(x.customer), x])).values()];
+    F.innerHTML = `<div class="grab"></div><h2>📄 Bảng chi tiết công nợ theo khách</h2><div class="sub">Theo mẫu: Số dư đầu kỳ · Phát sinh · Thanh toán trong kỳ · Tổng cộng.</div>
+      <label>Khách hàng *</label><input name="stCus" list="stCusList" autocomplete="off" placeholder="Gõ tên khách" value="${esc(($("#acQ").value || "").trim())}"><datalist id="stCusList">${names.map(x => `<option value="${esc(x.customer)}">${esc(x.phone || "")}</option>`).join("")}</datalist>
+      <div class="two"><div><label>Từ ngày</label><input type="date" name="stF" value="${iso(new Date()).slice(0, 7)}-01"></div><div><label>Đến ngày</label><input type="date" name="stT" value="${iso(new Date())}"></div></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">📄 Xuất Excel</button></div>`;
+    actCtx = {run: async () => { const c = F.stCus.value.trim(); if (!c) { toast("Gõ tên khách"); throw new Error("x"); } const x = names.find(n => norm(n.customer) === norm(c)); await debtStatement(x?.customer || c, x?.phone || "", F.stF.value, F.stT.value); }};
+    open("actBg"); };
   let payStatus = null;
   // edit = true: sửa lại thanh toán / công nợ đã ghi (nhập nhầm số tiền…) – chỉ Kế toán, Giám đốc
   const canEditPay = x => !!(x && x.pay) && (role === "ac" || boss);
@@ -7628,8 +7685,13 @@ window.APP_BUILD = "2026-12-09.4";
         </div>
         <label>Ghi chú</label><textarea name="pnote">${esc(p.note)}</textarea>
       </div>
-      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri" id="payOk" disabled>Lưu</button></div>`;
+      <div style="margin-top:10px;padding:10px;border:1.5px dashed #16a34a;border-radius:12px;background:#f0fdf4"><div class="sub" style="color:#166534;font-weight:600">📄 Bảng chi tiết công nợ khách <b>${esc(t.customer || "")}</b></div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap"><span class="sub">Kỳ từ</span><input type="date" name="stFrom" value="${iso(new Date()).slice(0, 7)}-01" style="width:auto;flex:1;min-width:130px"><span class="sub">đến</span><input type="date" name="stTo" value="${iso(new Date())}" style="width:auto;flex:1;min-width:130px"></div></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="button" class="btn" id="payXls" style="background:#16a34a;color:#fff;border-color:#16a34a">📄 Xuất công nợ (Excel)</button><button type="submit" class="btn pri" id="payOk" disabled>Lưu</button></div>`;
     const amt = () => Number(String(F4.amount.value).replace(/[^\d]/g, "")) || 0;
+    F4.querySelector("#payXls").onclick = () => { if (!payStatus) { toast("Chọn Công nợ hoặc Đã thanh toán trước"); return; }
+      const total = F4.ptotal?.value.trim() ? numOf(F4.ptotal) : 0, a = amt(), pay = {status: payStatus, amount: a, total: payStatus === "cong_no" && total ? total : undefined, advance: payStatus === "cong_no" && F4.padv?.value.trim() ? numOf(F4.padv) : undefined, paidDate: payStatus === "da_tt" ? F4.paidDate.value : "", at: new Date().toISOString(), goods: numOf(F4.pgoods) || undefined};
+      debtStatement(t.customer, t.phone, F4.stFrom.value, F4.stTo.value, Object.assign({}, t, {pay})); };
     const numOf = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
     // tổng công nợ – tạm ứng = còn nợ (tự điền vào ô số tiền còn nợ)
     const calcDebt = () => { if (payStatus !== "cong_no") return;
