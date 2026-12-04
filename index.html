@@ -909,7 +909,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-07.1";
+window.APP_BUILD = "2026-12-07.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7045,7 +7045,10 @@ window.APP_BUILD = "2026-12-07.1";
   const ccHCraw = lg => !lg || !lg.in || !lg.out ? 0 : CC_SHIFTS.reduce((t, [h1, h2]) => t + ccSpan(lg, h1, h2), 0);   // giờ hành chính thực làm
   const CC_DAY = 480;   // 1 ngày đủ 8 giờ hành chính
   // giờ làm sau 17h BÙ vào chỗ đi trễ / về sớm trước (cho đủ 8 giờ), phần còn dư mới là tăng ca
-  const ccHC = lg => { const h = ccHCraw(lg); return !h ? 0 : h >= CC_DAY ? h : Math.min(CC_DAY, h + ccOTraw(lg)); };
+  // CHỈ bù phần đi trễ so với giờ vào làm 8:00 (buổi sáng, tối đa tới 12:00) – về sớm / nghỉ trưa quá giờ không được bù
+  const ccLate = lg => { if (!lg || !lg.in) return 0; const a = new Date(lg.in), s8 = new Date(lg.in), s12 = new Date(lg.in); s8.setHours(8, 0, 0, 0); s12.setHours(12, 0, 0, 0);
+    return Math.max(0, Math.round((Math.min(a, s12) - s8) / 60000)); };
+  const ccHC = lg => { const h = ccHCraw(lg); return !h ? 0 : h >= CC_DAY ? h : Math.min(CC_DAY, h + Math.min(ccLate(lg), ccOTraw(lg))); };
   const ccMin = lg => ccHC(lg) + ccOT(lg);   // tổng giờ tính công = giờ hành chính + tăng ca
   // ⏰ làm thêm giờ: phần thời gian làm SAU 17:00 (vào ca sau 17:00 thì tính từ giờ vào)
   const CC_OT_FROM = 17;   // mọi nhân viên: làm sau 17:00 đều tính tăng ca
@@ -7092,7 +7095,7 @@ window.APP_BUILD = "2026-12-07.1";
     const emps = ccPeople(), n = ccDays(ccYm), [y, m] = ccYm.split("-"), sh = ccSheet(ccYm), tdy = iso(new Date());
     const wd = d => new Date(+y, +m - 1, d).getDay();
     host.innerHTML = `<div class="row" style="align-items:center"><h3 style="margin:0">📅 Chấm công tháng ${m}/${y} <span class="sub" style="font-weight:400">(tự động từ tab Chấm công)</span></h3><input type="month" id="ccMonth" value="${ccYm}" style="width:auto;padding:7px 9px;font-size:14px"></div>
-      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (đến sớm trước 8:00 tối đa 20 phút vẫn tính – từ 7:40; đến sớm hơn và nghỉ trưa 12–13 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00 (chung cho mọi người) – <b>bù vào giờ đi trễ / thiếu trước</b> cho đủ 8 giờ, phần dư mới tính tăng ca. Công tính theo giờ thật: số phút hành chính ÷ 480 (đủ 8 giờ = 1 công; VD 4 giờ 58 phút = 0,62 công). Chạm vào ô để xem giờ vào / ra.</div>
+      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (đến sớm trước 8:00 tối đa 20 phút vẫn tính – từ 7:40; đến sớm hơn và nghỉ trưa 12–13 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00 (chung cho mọi người) – <b>chỉ bù vào phần đi trễ so với giờ vào làm 8:00</b> (tối đa đủ 8 giờ), phần dư mới tính tăng ca. Công tính theo giờ thật: số phút hành chính ÷ 480 (đủ 8 giờ = 1 công; VD 4 giờ 58 phút = 0,62 công). Chạm vào ô để xem giờ vào / ra.</div>
       <div class="reason" style="margin:6px 0;background:#dcfce7;color:#166534">✏️ <b>Chạm vào ô trong bảng để sửa chấm công</b> (cả ngày, ½, phép, nghỉ… hoặc sửa giờ vào / tan ca) – lưu xong tự cập nhật Ngày công, tổng giờ và bảng lương. Vẫn có thể sửa nhiều ô bằng Excel.</div>
       ${(() => { if (!ccDay || ccDay.slice(0, 7) !== ccYm) ccDay = tdy.slice(0, 7) === ccYm ? tdy : ccYm + "-01";
         const dd = +ccDay.slice(8), dym = ccDay.slice(0, 7), past = ccDay < tdy, isT = ccDay === tdy, TH = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date(ccDay + "T00:00:00").getDay()];
