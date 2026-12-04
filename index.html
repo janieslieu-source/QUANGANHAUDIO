@@ -372,6 +372,9 @@
     <input id="pw" type="password" placeholder="Mật mã" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="err" id="pwErr"></div>
     <div class="btns" style="margin-top:8px"><button class="btn pri" type="submit">Vào</button></div>
+    <div id="pwaBox" class="hide" style="margin-top:12px;padding:12px;border:2px dashed #16a34a;border-radius:14px;background:#f0fdf4;text-align:left">
+      <button type="button" class="btn" id="pwaBtn" style="width:100%;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700">💻 Cài app lên máy tính (Windows)</button>
+      <div class="sub" id="pwaTip" style="margin-top:6px;font-size:13px">Cài xong có biểu tượng <b>Quang Anh MT</b> ở màn hình Desktop + menu Start, mở thành cửa sổ riêng như phần mềm, tự cập nhật bản mới.</div></div>
   </form>
 </div>
 
@@ -906,7 +909,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-05.5";
+window.APP_BUILD = "2026-12-06.2";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7037,11 +7040,15 @@ window.APP_BUILD = "2026-12-05.5";
   const CC_FIXED = ["anh", "yen", "danh"];
   const ccFixed = lg => { const nm = lg?.name || ccPeople().find(e => e.id === lg?.nvId)?.name || ""; return CC_FIXED.includes(norm(ccShort(nm))); };
   const ccRaw = lg => lg && lg.in && lg.out ? Math.max(0, Math.round((new Date(lg.out) - new Date(lg.in)) / 60000)) : 0;
-  const ccHC = lg => !lg || !lg.in || !lg.out ? 0 : CC_SHIFTS.reduce((t, [h1, h2]) => t + ccSpan(lg, h1, h2), 0);   // giờ hành chính
+  const ccHCraw = lg => !lg || !lg.in || !lg.out ? 0 : CC_SHIFTS.reduce((t, [h1, h2]) => t + ccSpan(lg, h1, h2), 0);   // giờ hành chính thực làm
+  const CC_DAY = 480;   // 1 ngày đủ 8 giờ hành chính
+  // giờ làm sau 17h BÙ vào chỗ đi trễ / về sớm trước (cho đủ 8 giờ), phần còn dư mới là tăng ca
+  const ccHC = lg => { const h = ccHCraw(lg); return !h ? 0 : h >= CC_DAY ? h : Math.min(CC_DAY, h + ccOTraw(lg)); };
   const ccMin = lg => ccHC(lg) + ccOT(lg);   // tổng giờ tính công = giờ hành chính + tăng ca
   // ⏰ làm thêm giờ: phần thời gian làm SAU 17:00 (vào ca sau 17:00 thì tính từ giờ vào)
   const CC_OT_FROM = 17;   // mọi nhân viên: làm sau 17:00 đều tính tăng ca
-  const ccOT = lg => { if (!lg || !lg.in || !lg.out) return 0; const f = CC_OT_FROM, o = new Date(lg.in); o.setHours(Math.floor(f), Math.round(f % 1 * 60), 0, 0);
+  const ccOT = lg => { const r = ccOTraw(lg); return r ? Math.max(0, r - (ccHC(lg) - ccHCraw(lg))) : 0; };   // tăng ca sau khi đã bù giờ thiếu
+  const ccOTraw = lg => { if (!lg || !lg.in || !lg.out) return 0; const f = CC_OT_FROM, o = new Date(lg.in); o.setHours(Math.floor(f), Math.round(f % 1 * 60), 0, 0);
     const st = Math.max(o.getTime(), new Date(lg.in).getTime()); return Math.max(0, Math.round((new Date(lg.out).getTime() - st) / 60000)); };
   const hm = m => `${Math.floor(m / 60)} giờ${m % 60 ? ` ${m % 60} phút` : ""}`;
   const hDec = m => Math.round(m / 60 * 100) / 100;
@@ -7082,7 +7089,7 @@ window.APP_BUILD = "2026-12-05.5";
     const emps = ccPeople(), n = ccDays(ccYm), [y, m] = ccYm.split("-"), sh = ccSheet(ccYm), tdy = iso(new Date());
     const wd = d => new Date(+y, +m - 1, d).getDay();
     host.innerHTML = `<div class="row" style="align-items:center"><h3 style="margin:0">📅 Chấm công tháng ${m}/${y} <span class="sub" style="font-weight:400">(tự động từ tab Chấm công)</span></h3><input type="month" id="ccMonth" value="${ccYm}" style="width:auto;padding:7px 9px;font-size:14px"></div>
-      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (đến sớm trước 8:00 tối đa 20 phút vẫn tính – từ 7:40; đến sớm hơn và nghỉ trưa 12–13 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00 (chung cho mọi người). Làm ≤ 4 giờ hành chính = ½ công. Chạm vào ô để xem giờ vào / ra.</div>
+      <div class="sub" style="margin:6px 0">Ký hiệu: <b>X</b> cả ngày · <b>½</b> nửa ngày · <b>P</b> phép · <b>L</b> lễ · <b>R</b> việc riêng (P, L, R có lương) · <b>K</b> không lương · <b style="color:#16a34a">✔</b> nhân viên tự chấm. Giờ làm tính theo quy định <b>8:00–12:00 + 13:00–17:00</b> (đến sớm trước 8:00 tối đa 20 phút vẫn tính – từ 7:40; đến sớm hơn và nghỉ trưa 12–13 không tính). Cột <b>Giờ</b> = tổng giờ tính công (giờ hành chính + tăng ca, 60 phút = 1 giờ). Cột <b style="color:#7c3aed">Tăng ca</b> = giờ làm sau 17:00 (chung cho mọi người) – <b>bù vào giờ đi trễ / thiếu trước</b> cho đủ 8 giờ, phần dư mới tính tăng ca. Làm ≤ 4 giờ hành chính = ½ công. Chạm vào ô để xem giờ vào / ra.</div>
       <div class="reason" style="margin:6px 0;background:#dcfce7;color:#166534">✏️ <b>Chạm vào ô trong bảng để sửa chấm công</b> (cả ngày, ½, phép, nghỉ… hoặc sửa giờ vào / tan ca) – lưu xong tự cập nhật Ngày công, tổng giờ và bảng lương. Vẫn có thể sửa nhiều ô bằng Excel.</div>
       ${(() => { if (!ccDay || ccDay.slice(0, 7) !== ccYm) ccDay = tdy.slice(0, 7) === ccYm ? tdy : ccYm + "-01";
         const dd = +ccDay.slice(8), dym = ccDay.slice(0, 7), past = ccDay < tdy, isT = ccDay === tdy, TH = ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date(ccDay + "T00:00:00").getDay()];
@@ -7279,6 +7286,23 @@ window.APP_BUILD = "2026-12-05.5";
       draw(); };
     q(".ccIn").onclick = () => stamp("in"); q(".ccOut").onclick = () => stamp("out");
   }
+
+  /* ================= 💻 CÀI APP LÊN MÁY TÍNH (Windows – Chrome / Edge): dùng lời mời cài đặt của trình duyệt ================= */
+  (function(){ let bip = null; const box = $("#pwaBox"), btn = $("#pwaBtn"), tip = $("#pwaTip");
+    const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent), want = /[?&]install=1/.test(location.search);
+    const show = () => { if (!box || installed()) return; if (!mobile || bip) box.classList.remove("hide"); };
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); bip = e; show(); });
+    window.addEventListener("appinstalled", () => { bip = null; box?.classList.add("hide"); toast("✅ Đã cài app Quang Anh MT lên máy – mở từ biểu tượng trên Desktop / menu Start"); });
+    if (want && !mobile) show();
+    if (btn) btn.onclick = async () => {
+      if (bip) { bip.prompt(); try { const r = await bip.userChoice; if (r.outcome !== "accepted") toast("Đã hủy cài đặt – bấm lại khi cần"); } catch(e){} bip = null; return; }
+      const edge = /Edg\//.test(navigator.userAgent);
+      tip.innerHTML = installed() ? "App đã được cài trên máy này." : edge
+        ? "Bấm <b>⋯</b> (góc trên bên phải Edge) → <b>Ứng dụng</b> → <b>Cài đặt trang web này dưới dạng ứng dụng</b> → <b>Cài đặt</b>. Hoặc bấm biểu tượng <b>⊞</b> trên thanh địa chỉ."
+        : "Bấm biểu tượng <b>màn hình có mũi tên ⤓</b> ở cuối thanh địa chỉ Chrome → <b>Cài đặt</b>. Hoặc bấm <b>⋮</b> → <b>Truyền, lưu và chia sẻ</b> → <b>Cài đặt trang dưới dạng ứng dụng</b>. Nếu không thấy, có thể app đã được cài – tìm <b>Quang Anh MT</b> trong menu Start.";
+      tip.style.color = "#166534"; };
+  })();
   const openCheckin = () => drawSelf($("#actForm"), true);
   // tab Chấm công: chỉ để nhân viên chấm; bảng tổng hợp nằm ở tab Kế toán
   function drawCCView(){ const F = $("#ccSelf"); if (!F.contains(document.activeElement) && !F.querySelector(".ccok")) drawSelf(F, false); }
