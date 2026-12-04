@@ -414,7 +414,7 @@
         <div class="sub hide" id="tKindHint" style="margin:-4px 0 8px;color:#6d28d9">🧪 Phiếu test: chạy đủ quy trình như phiếu mới (Kho → Kỹ thuật → Vận chuyển → Kế toán). Xong quy trình bấm <b>🗑 Hủy đơn test</b> trên phiếu để xóa sạch.</div>
         <div id="batchBox"></div>
         <h4 class="sechd" style="margin-top:6px">📦 Nhận hàng</h4>
-        <div class="seg" id="rcvHow"><button type="button" data-h="cty" class="on">🏢 Tại công ty</button><button type="button" data-h="chanh">🚛 Tại chành xe</button></div>
+        <div class="seg" id="rcvHow"><button type="button" data-h="cty" class="on">🏢 Khách đến công ty</button><button type="button" data-h="chanh">🚛 Lấy hàng từ chành xe</button></div>
         <div id="rcvChanhW" class="hide" style="margin-top:6px;padding:10px;border:2px solid #f59e0b;border-radius:12px;background:#fffbeb">
           <label style="margin-top:0">Tên chành xe * <span class="sub">(gõ xong mới quét được seri)</span></label><input name="rcvCarrier" list="carrierList" placeholder="VD: Chành xe Phương Trang" autocomplete="off">
           <label>SĐT chành xe <span class="sub">(không bắt buộc)</span></label><input name="rcvCarrierPhone" type="tel" inputmode="tel" autocomplete="off">
@@ -916,7 +916,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-08.2";
+window.APP_BUILD = "2026-12-08.3";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1977,9 +1977,9 @@ window.APP_BUILD = "2026-12-08.2";
   function rcvSync(){ const ch = rcvHow === "chanh", ok = !ch || !!F.rcvCarrier.value.trim();
     $("#rcvHow").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === rcvHow));
     $("#rcvChanhW").classList.toggle("hide", !ch);
-    F.serial.disabled = !ok; document.querySelectorAll('#recvForm [data-scan="#recvForm [name=serial]"]').forEach(b => b.disabled = !ok);
+    F.serial.disabled = !ok; document.querySelectorAll('#recvForm [data-scan="#recvForm [name=serial]"]').forEach(b => { b.disabled = !ok; b.style.opacity = ok ? "" : ".4"; });
     F.serial.placeholder = ok ? "525xxxxx – quét hoặc gõ seri" : "🔒 Gõ tên chành xe trước";
-    $("#rcvLock").textContent = ok ? "" : "🔒 Nhận tại chành xe: gõ tên chành xe trước rồi mới quét / gõ số seri."; }
+    $("#rcvLock").textContent = ok ? "" : "🔒 Lấy hàng từ chành xe: gõ tên chành xe trước rồi mới quét / gõ số seri."; }
   $("#rcvHow").querySelectorAll("button").forEach(b => b.onclick = () => { rcvHow = b.dataset.h; rcvSync(); if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) setTimeout(() => F.rcvCarrier.focus(), 50); });
   F.rcvCarrier.addEventListener("input", rcvSync);
   const rcvKeep = () => { const c = F.rcvCarrier.value, ph = F.rcvCarrierPhone.value; return () => { F.rcvCarrier.value = c; F.rcvCarrierPhone.value = ph; rcvSync(); }; };   // giữ chành khi nhập tiếp hàng cùng khách
@@ -2016,7 +2016,7 @@ window.APP_BUILD = "2026-12-08.2";
     // cập nhật sổ sản phẩm theo seri
     const regRec = Object.assign({}, r && !r.fromFile ? r : {id: uid(), createdAt: new Date().toISOString()}, r && r.fromFile ? {custCode: r.custCode || "", importedFrom: r.fromFile, replacedBy: r.replacedBy, replacedFrom: r.replacedFrom} : {}, base, pd ? {purchaseDate: pd, months: Number(mo)} : {}, {updatedAt: new Date().toISOString()});
     if (F.accOn.checked && !F.acc.value.trim()) { toast("Ghi rõ tên phụ kiện kèm theo máy – hoặc bỏ tick"); F.acc.focus(); return; }
-    if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Nhận tại chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
+    if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Lấy hàng từ chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
     const t0 = Object.assign({id: uid(), code: code(), type: recvType, issue, createdAt: new Date().toISOString(), }, F.accOn.checked ? {accessories: F.acc.value.trim()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.ttest.value ? {test: true} : {}, issueLater ? {issueLater: true} : {}, {history: []}, base);
     t0.recv = rcvHow === "chanh" ? {how: "chanh", carrier: F.rcvCarrier.value.trim(), phone: F.rcvCarrierPhone.value.trim()} : {how: "cty"};
     if (recvType === "bh") { t0.purchaseDate = pd; t0.months = Number(mo); t0.warrantyText = remain(pd, mo).text; }
@@ -4268,7 +4268,7 @@ window.APP_BUILD = "2026-12-08.2";
   $("#vcSeg").querySelectorAll("button").forEach(b => b.onclick = () => { vcGroup = b.dataset.g; drawVcDone(); });
 
   let shipMethod = null;
-  function rcvLine(t){ return t?.recv?.how === "chanh" ? `<div class="sub" style="color:#b45309;font-weight:600;margin-top:2px">🚛 Nhận hàng tại chành: ${esc(t.recv.carrier || "")}${t.recv.phone ? " · " + esc(t.recv.phone) : ""}</div>` : t?.recv?.how === "cty" ? `<div class="sub" style="margin-top:2px">🏢 Nhận hàng tại công ty</div>` : ""; }
+  function rcvLine(t){ return t?.recv?.how === "chanh" ? `<div class="sub" style="color:#b45309;font-weight:600;margin-top:2px">🚛 Lấy hàng từ chành: ${esc(t.recv.carrier || "")}${t.recv.phone ? " · " + esc(t.recv.phone) : ""}</div>` : t?.recv?.how === "cty" ? `<div class="sub" style="margin-top:2px">🏢 Khách đến công ty</div>` : ""; }
   function openShip(id){
     const t = findAny(id); if (!t) return;
     const isOd = !!t.lines;

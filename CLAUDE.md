@@ -28,7 +28,7 @@ Mỗi tab có mật mã riêng (lưu trong app, không ghi ở đây).
 
 ## Quy trình chính
 - **Phiếu sửa chữa / bảo hành:** Bảo hành nhận → Giám đốc duyệt (nếu "liên hệ khách sau" thì GĐ điền lỗi) → Kho nhận hàng → Kỹ thuật kiểm tra lỗi, xử lý → Vận chuyển gửi trả → Kế toán thu tiền / công nợ.
-- **Tiếp nhận – Nhận hàng tại công ty / tại chành xe:** seg `#rcvHow` (mặc định 🏢 Tại công ty); chọn 🚛 Tại chành xe → ô tên chành `rcvCarrier` (bắt buộc) + SĐT; chưa gõ tên chành thì KHÓA ô seri + nút Quét (`rcvSync`). Lưu `tk.recv` {how cty|chanh, carrier, phone}; nhập tiếp hàng cùng khách giữ nguyên chành (`rcvKeep`). Thẻ phiếu / form gửi trả hiện `rcvLine`; Vận chuyển `openShip` phiếu nhận qua chành → tự chọn Chành xe + điền tên, SĐT chành.
+- **Tiếp nhận – Nhận hàng tại công ty / tại chành xe:** seg `#rcvHow` (mặc định 🏢 Khách đến công ty); chọn 🚛 Lấy hàng từ chành xe → ô tên chành `rcvCarrier` (bắt buộc) + SĐT; chưa gõ tên chành thì KHÓA ô seri + nút Quét (`rcvSync`). Lưu `tk.recv` {how cty|chanh, carrier, phone}; nhập tiếp hàng cùng khách giữ nguyên chành (`rcvKeep`). Thẻ phiếu / form gửi trả hiện `rcvLine`; Vận chuyển `openShip` phiếu nhận qua chành → tự chọn Chành xe + điền tên, SĐT chành.
 - **Phụ kiện kèm theo máy:** lúc nhận phiếu tick "Có phụ kiện" + ghi tên (tk.accessories) → hiện trên thẻ / chi tiết phiếu, bảng Kỹ thuật; Vận chuyển gửi trả bắt buộc tick "Đã gửi kèm phụ kiện".
 - **Đổi hàng bảo hành:** Giám đốc duyệt → Kho xuất → Vận chuyển.
 - **Đơn hàng (Bán hàng):** Bán hàng tạo đơn → Kho xuất (seri) → Vận chuyển gửi → Kế toán.
