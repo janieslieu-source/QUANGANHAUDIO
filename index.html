@@ -923,7 +923,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.16";
+window.APP_BUILD = "2026-12-09.17";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2090,11 +2090,36 @@ window.APP_BUILD = "2026-12-09.16";
     const L = bhIdx.get(keySN(sn)); if (!L || !L.length) return "";
     return `<div class="found" style="margin-top:8px;text-align:left"><b>📜 Lịch sử bảo hành cũ – ${L.length} lần</b>${L.slice(0, 8).map(x => `<div style="margin-top:4px;font-size:13px">• <b>${x.d ? fmt(x.d) : "?"}</b>${x.t ? " " + esc(x.t) : ""} · ${esc(x.c || "—")} · ${esc(x.p || "")}${x.n ? ` · <i>${esc(x.n)}</i>` : ""}${x.cn ? ` · công nợ ${money(x.cn)}` : ""}</div>`).join("")}${L.length > 8 ? `<div class="sub">… và ${L.length - 8} lần khác</div>` : ""}</div>`;
   }
+  // seri không có trong sổ BH → tìm trong kho (st) / đơn bán để biết đã xuất cho ai
+  function snMissInfo(sn){ const k = keySN(sn); if (!k) return null;
+    const o = orders.find(o => !o.test && snAll(o).some(x => keySN(x) === k)), st = findStock(sn);
+    const li = o ? (o.lines || []).findIndex((l, i) => snOf(o, i).some(x => keySN(x) === k)) : -1, l = o && li >= 0 ? o.lines[li] : null;
+    if (o) return {can: true, o, l, product: l?.product || st?.product || "", customer: o.customer, phone: o.phone || "", date: o.saleDate || iso(new Date(o.createdAt || Date.now())), months: Number(l?.months) || 0,
+      text: `đã <b>xuất bán</b> cho <b>${esc(o.customer || "")}</b>${o.phone ? " · " + esc(o.phone) : ""} – đơn <b>${esc(o.code || "")}</b> ngày ${fmt(o.saleDate || o.createdAt)} (${esc(l?.product || "")}${l && !Number(l.months) ? " – đơn ghi <b>không bảo hành</b>" : ""}), nhưng chưa có trong sổ bảo hành.` };
+    if (st && st.status !== "in") return {can: true, product: st.product, customer: st.customer || "", phone: "", date: st.outAt ? iso(new Date(st.outAt)) : "", months: Number(st.months) || Number(findProduct(st.product)?.months) || 0, orderCode: st.orderCode || "",
+      text: `đã <b>xuất kho</b> (${esc(st.product || "")})${st.customer ? ` cho <b>${esc(st.customer)}</b>` : ""}${st.orderCode ? ` – phiếu ${esc(st.orderCode)}` : ""}${st.outAt ? ` ngày ${fmt(st.outAt)}` : ""}, nhưng chưa có trong sổ bảo hành.` };
+    if (st) return {can: false, text: `đang <b>còn trong kho</b> (${esc(st.product || "")}) – chưa bán nên chưa có bảo hành.`};
+    return null; }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-snreg]"); if (!b) return; const sn = b.dataset.snreg, ms = snMissInfo(sn); if (!ms) return; const F = $("#actForm");
+    F.innerHTML = `<div class="grab"></div><h2>➕ Ghi vào sổ bảo hành</h2><div class="sub">Seri <b>${esc(sn)}</b></div>
+      <label>Sản phẩm *</label><input name="rgP" value="${esc(ms.product || "")}">
+      <div class="two"><div><label>Khách mua *</label><input name="rgC" value="${esc(ms.customer || "")}"></div><div><label>SĐT</label><input name="rgPh" inputmode="tel" value="${esc(ms.phone || "")}"></div></div>
+      <div class="two"><div><label>Ngày bán *</label><input type="date" name="rgD" value="${esc(ms.date || iso(new Date()))}"></div><div><label>Bảo hành (tháng) *</label><input name="rgM" type="number" min="0" inputmode="numeric" value="${ms.months || findProduct(ms.product)?.months || 12}"></div></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Ghi sổ bảo hành</button></div>`;
+    actCtx = {run: async () => { const p = F.rgP.value.trim(), c = F.rgC.value.trim(); if (!p || !c || !F.rgD.value) { toast("Điền sản phẩm, khách, ngày bán"); throw new Error("x"); }
+      const now = new Date().toISOString();
+      await put("reg", {id: uid(), createdAt: now, updatedAt: now, serial: sn, product: p, customer: c, phone: F.rgPh.value.trim(), purchaseDate: F.rgD.value, months: Math.max(0, parseInt(F.rgM.value) || 0), orderCode: ms.o?.code || ms.orderCode || "", addedBy: actor(), addedNote: "Ghi bổ sung từ tra cứu"});
+      toast(`Đã ghi seri ${sn} vào sổ bảo hành`); setTimeout(() => document.querySelectorAll(".wlq").forEach(q => q.value.trim() && q.dispatchEvent(new Event("input"))), 300); }};
+    open("actBg"); });
   function wResultHtml(sn){
     sn = String(sn || "").trim(); if (!sn) return "";
     const S = wStatus(sn), hist = tickets.filter(t => keySN(t.serial) === keySN(sn) || keySN(t.exchange?.newSerial) === keySN(sn)).sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     let h = "";
-    if (!S.r) h = bhIdx.has(keySN(sn)) ? "" : `<div class="wbox b-bad"><b>❓ KHÔNG TÌM THẤY</b>Seri ${esc(sn)} chưa có trong sổ bảo hành (app hoặc file thống kê).</div>`;
+    if (!S.r) { const ms = snMissInfo(sn);
+      h = ms ? `<div class="wbox b-warn"><b>⚠️ CHƯA GHI SỔ BẢO HÀNH</b><div style="text-align:left;font-size:15px;line-height:1.5">Seri <b style="display:inline;font-size:inherit">${esc(sn)}</b> ${ms.text.replace(/<b>/g, '<b style="display:inline;font-size:inherit">')}</div></div>
+        ${ms.can ? "" : "<!--"}<div class="sub" style="margin-top:6px">Lý do thường gặp: dòng hàng trong đơn chọn <b>Không bảo hành</b>, hàng tạm xuất công trình <b>chưa Chốt đã lắp</b>, hoặc xuất kho không theo đơn bán.</div>${ms.can ? "" : "-->"}
+        ${ms.can && ["wh", "bh", "gd", "sa", "kt"].includes(role) ? `<button type="button" class="btn pri" data-snreg="${esc(sn)}" style="margin-top:8px;width:100%">➕ Ghi seri này vào sổ bảo hành</button>` : ""}`
+        : bhIdx.has(keySN(sn)) ? "" : `<div class="wbox b-bad"><b>❓ KHÔNG TÌM THẤY</b>Seri ${esc(sn)} chưa có trong sổ bảo hành (app hoặc file thống kê).</div>`; }
     else {
       const r = S.r, m = Number(r.months);
       h = S.noDate ? `<div class="wbox b-warn"><b>⚠️ CHƯA RÕ NGÀY BÁN</b>Sổ không ghi ngày bán – hỏi khách hóa đơn / ngày mua.</div>`
