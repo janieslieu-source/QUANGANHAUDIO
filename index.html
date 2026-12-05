@@ -923,7 +923,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.13";
+window.APP_BUILD = "2026-12-09.14";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7248,15 +7248,25 @@ window.APP_BUILD = "2026-12-09.13";
       const cellT = lg => !lg?.in ? "" : `${tm(lg.in)} - ${lg.out ? tm(lg.out) : "chưa ra"}`;
       const aoa2 = [[COMPANY], [`GIỜ VÀO – GIỜ RA THÁNG ${m}/${y}`], ["Mỗi ô: giờ vào - giờ ra (nhân viên tự chấm). Cột Tổng giờ = tổng giờ làm trong tháng"], [],
         ["", "", ...Array.from({length: n}, (_, i) => ["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]), "", "", ""],
-        ["STT", "Họ và tên", ...Array.from({length: n}, (_, i) => String(i + 1)), "Ngày công", "Tổng giờ làm", "Giờ tăng ca (sau 17h)"],
-        ...emps.map((e, i) => { const s = ccSummary(ccYm, e.id); return [i + 1, e.name, ...Array.from({length: n}, (_, d) => cellT(lgOf(e.id, d + 1))), s.work, hDec(s.mins), s.ot ? hDec(s.ot) : ""]; })];
+        ["STT", "Họ và tên", ...Array.from({length: n}, (_, i) => String(i + 1)), "Ngày công", "Tổng giờ làm", "Giờ tăng ca (sau 17h)", "Tổng phút làm", "Phút tăng ca"],
+        ...emps.map((e, i) => { const s = ccSummary(ccYm, e.id); return [i + 1, e.name, ...Array.from({length: n}, (_, d) => cellT(lgOf(e.id, d + 1))), s.work, hDec(s.mins), s.ot ? hDec(s.ot) : "", Math.round(s.mins), Math.round(s.ot) || ""]; })];
       const ws2 = X.utils.aoa_to_sheet(aoa2); ws2["!cols"] = [{wch: 5}, {wch: 24}, ...Array(n).fill({wch: 14}), {wch: 10}, {wch: 11}, {wch: 12}];
       ws2["!merges"] = [0, 1, 2].map(r => ({s: {r, c: 0}, e: {r, c: n + 3}})); ws2["!freeze"] = {xSplit: 2, ySplit: 6};
       X.utils.book_append_sheet(wb, ws2, `Gio vao ra T${m}-${y}`);
+      // trang "Số phút làm": mỗi ô = số phút làm trong ngày (giờ quy ra phút: 1 giờ = 60 phút)
+      const mOf = lg => lg?.in && lg.out ? Math.round(ccMin(lg)) : "";
+      const aoaM = [[COMPANY], [`SỐ PHÚT LÀM THÁNG ${m}/${y}`], ["Giờ quy ra phút (1 giờ = 60 phút). Mỗi ô = tổng phút làm trong ngày (giờ hành chính + tăng ca). 480 phút = 8 giờ = 1 công"], [],
+        ["", "", ...Array.from({length: n}, (_, i) => ["CN","T2","T3","T4","T5","T6","T7"][wd(i + 1)]), "", "", "", "", ""],
+        ["STT", "Họ và tên", ...Array.from({length: n}, (_, i) => String(i + 1)), "Phút giờ hành chính", "Phút tăng ca (sau 17h)", "Tổng phút làm", "Ngày công", "Số ngày chấm"],
+        ...emps.map((e, i) => { const s = ccSummary(ccYm, e.id), days = Array.from({length: n}, (_, d) => mOf(lgOf(e.id, d + 1)));
+          return [i + 1, e.name, ...days, Math.round(s.mins - s.ot), Math.round(s.ot), Math.round(s.mins), s.work, days.filter(v => v !== "").length]; })];
+      const wsM = X.utils.aoa_to_sheet(aoaM); wsM["!cols"] = [{wch: 5}, {wch: 24}, ...Array(n).fill({wch: 6}), {wch: 12}, {wch: 12}, {wch: 11}, {wch: 9}, {wch: 9}];
+      wsM["!merges"] = [0, 1, 2].map(r => ({s: {r, c: 0}, e: {r, c: n + 6}})); wsM["!freeze"] = {xSplit: 2, ySplit: 6};
+      X.utils.book_append_sheet(wb, wsM, `So phut lam T${m}-${y}`);
       const det = []; emps.forEach(e => { for (let d = 1; d <= n; d++) { const lg = lgOf(e.id, d); if (!lg?.in) continue; const mi = ccMin(lg);
-        det.push([det.length + 1, e.name, `${String(d).padStart(2, "0")}/${m}/${y}`, ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][wd(d)], tm(lg.in), lg.out ? tm(lg.out) : "chưa chấm ra", mi ? hm(mi) : "", mi ? hDec(mi) : "", lg.inLoc?.dist != null ? lg.inLoc.dist : "", (r => r.c === "F" ? r.frac : CC_SHOW[r.c] || "")(ccCode(ccYm, e.id, d)), ccOT(lg) ? hm(ccOT(lg)) : "", ccOT(lg) ? hDec(ccOT(lg)) : ""]); } });
-      const ws3 = X.utils.aoa_to_sheet([[COMPANY], [`CHI TIẾT CHẤM CÔNG THÁNG ${m}/${y}`], [], ["STT", "Họ và tên", "Ngày", "Thứ", "Giờ vào", "Giờ ra", "Thời gian làm", "Số giờ", "Cách công ty (m)", "Công", "Tăng ca (sau 17h)", "Giờ tăng ca"], ...det]);
-      ws3["!cols"] = [{wch: 5}, {wch: 24}, {wch: 12}, {wch: 9}, {wch: 9}, {wch: 13}, {wch: 16}, {wch: 8}, {wch: 15}, {wch: 6}, {wch: 16}, {wch: 11}];
+        det.push([det.length + 1, e.name, `${String(d).padStart(2, "0")}/${m}/${y}`, ["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][wd(d)], tm(lg.in), lg.out ? tm(lg.out) : "chưa chấm ra", mi ? hm(mi) : "", mi ? hDec(mi) : "", lg.inLoc?.dist != null ? lg.inLoc.dist : "", (r => r.c === "F" ? r.frac : CC_SHOW[r.c] || "")(ccCode(ccYm, e.id, d)), ccOT(lg) ? hm(ccOT(lg)) : "", ccOT(lg) ? hDec(ccOT(lg)) : "", lg.out ? Math.round(ccHC(lg)) : "", lg.out ? Math.round(ccOT(lg)) : "", mi ? Math.round(mi) : ""]); } });
+      const ws3 = X.utils.aoa_to_sheet([[COMPANY], [`CHI TIẾT CHẤM CÔNG THÁNG ${m}/${y}`], [], ["STT", "Họ và tên", "Ngày", "Thứ", "Giờ vào", "Giờ ra", "Thời gian làm", "Số giờ", "Cách công ty (m)", "Công", "Tăng ca (sau 17h)", "Giờ tăng ca", "Phút giờ hành chính", "Phút tăng ca", "Tổng phút làm"], ...det]);
+      ws3["!cols"] = [{wch: 5}, {wch: 24}, {wch: 12}, {wch: 9}, {wch: 9}, {wch: 13}, {wch: 16}, {wch: 8}, {wch: 15}, {wch: 6}, {wch: 16}, {wch: 11}, {wch: 12}, {wch: 10}, {wch: 11}];
       X.utils.book_append_sheet(wb, ws3, `Chi tiet T${m}-${y}`);
       await saveBlob(`Cham-cong_${ccYm}.xlsx`, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), "Đã lưu bảng chấm công"); } catch(e){ toast("Không tạo được file Excel"); } };
   }
