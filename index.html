@@ -925,7 +925,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.21";
+window.APP_BUILD = "2026-12-09.22";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -989,7 +989,8 @@ window.APP_BUILD = "2026-12-09.21";
     da_tra:   {label:"Đã trả khách",                       cls:"b-ok",   to:null}
   };
   const TYPE = {bh:"Bảo hành", sc:"Sửa chữa"};
-  const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi đầu thu / phát", guihang:"Gửi hãng", guisc:"Gửi SC ngoài", capnhat:"Cập nhật phần mềm"};
+  const DD_LB = {man: "Màn hình", de: "Chân đế", phat: "Đầu phát", thu: "Đầu thu"};
+  const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi bộ phận cho khách", guihang:"Gửi hãng", guisc:"Gửi SC ngoài", capnhat:"Cập nhật phần mềm"};
   const exText = t => t.exchange ? `${t.exchange.temp ? "🔁 Tạm đổi: " : ""}SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial} · BH đến ${fmt(t.exchange.until)}` : "";
   const SHIP = {chanh:"Chành xe", buudien:"Bưu điện", grab:"Grab thường", grabgap:"🚨 Grab gấp", khachgiu:"🤝 Khách đang giữ hàng (đã mượn)", congtrinh:"🏗️ Lắp tại công trình"};
   // Quy định seri hàng công ty: bắt đầu bằng 525, tổng cộng 8 chữ số (VD: 52526789)
@@ -1677,7 +1678,7 @@ window.APP_BUILD = "2026-12-09.21";
         <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
       ${accLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
-      ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
+      ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
       ${rcvLine(t)}${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
         return d.length ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Trùng seri</b> với ${d.slice(0, 2).map(x => `${esc(x.code)} (nhận ${fmtTime(x.createdAt)})`).join(", ")} – nếu là phiếu nhập dư, Giám đốc mở phiếu → 🗑 Xóa vĩnh viễn</div>` : ""; })()}${t.snWarn?.length && !t.snOk && !CLOSED.includes(t.stage) && t.stage !== "kho_tra" ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Cảnh báo seri trùng – chờ Kho duyệt</b></div>` : ""}
@@ -3162,7 +3163,7 @@ window.APP_BUILD = "2026-12-09.21";
       <div class="choice jachoice">
         <button type="button" class="opt" data-a="sua"><span class="ic">🛠️</span>Sửa chữa</button>
         <button type="button" class="opt" data-a="thaymoi"><span class="ic">🔄</span>Thay mới</button>
-        <button type="button" class="opt" data-a="doidau"><span class="ic">🔁</span>Đổi đầu thu/phát <span class="sub" style="display:block;font-weight:400">(HDMI không dây)</span></button>
+        <button type="button" class="opt" data-a="doidau"><span class="ic">🔁</span>Đổi bộ phận cho khách <span class="sub" style="display:block;font-weight:400">(màn / đế Tomko · đầu thu/phát HDMI)</span></button>
         ${inWarranty(t) ? `<button type="button" class="opt" data-a="guihang"><span class="ic">🏭</span>Gửi hãng <span class="sub" style="display:block;font-weight:400">(còn bảo hành)</span></button>` : ""}
         <button type="button" class="opt" data-a="guisc"><span class="ic">🚚</span>Gửi SC ngoài</button>
         <button type="button" class="opt" data-a="capnhat"><span class="ic">💿</span>Cập nhật PM</button>
@@ -3190,7 +3191,7 @@ window.APP_BUILD = "2026-12-09.21";
       </div>
       <div id="ddWrap" class="hide">
         <label>Đổi bộ phận nào? *</label>
-        <div class="seg" id="ddPart"><button type="button" data-p="phat">📡 Đầu phát</button><button type="button" data-p="thu">📺 Đầu thu</button></div>
+        <div class="seg" id="ddPart" style="flex-wrap:wrap"><button type="button" data-p="man">🖥️ Màn hình</button><button type="button" data-p="de">🦶 Chân đế</button><button type="button" data-p="phat">📡 Đầu phát</button><button type="button" data-p="thu">📺 Đầu thu</button></div>
         <label>Seri bộ phận cũ (bị lỗi) *</label>
         <div class="chips" id="ddOldChips" style="flex-wrap:wrap;margin-bottom:6px"></div>
         <input name="ddOld" placeholder="Bấm chọn seri ở trên hoặc gõ" autocomplete="off">
@@ -3294,13 +3295,15 @@ window.APP_BUILD = "2026-12-09.21";
     };
     // ---- đổi đầu thu / đầu phát: chọn bộ phận + seri cũ / seri mới ----
     let ddPart = t.partSwap?.part || "";
+    { const pn = norm(t.product || ""), hd = /hdmi|khong day|dau thu|dau phat/.test(pn), tm = /tomko|man hinh|chan de|\bde\b/.test(pn);   // chỉ hiện bộ phận đúng loại hàng (không nhận ra thì hiện cả 4)
+      F2.querySelectorAll("#ddPart button").forEach(b => b.classList.toggle("hide", (hd && !tm && ["man", "de"].includes(b.dataset.p)) || (tm && !hd && ["phat", "thu"].includes(b.dataset.p)))); }
     const rg0 = findReg(t.serial), setSns = [...new Set([t.serial, ...(rg0?.subSerials || [])].filter(Boolean))];
     $("#ddOldChips").innerHTML = setSns.map(sn => `<button type="button" class="chip" data-ddo="${esc(sn)}">${esc(sn)}</button>`).join("") + (setSns.length > 1 ? "" : `<span class="sub">Seri trong bộ của khách</span>`);
     if (t.partSwap) { F2.ddOld.value = t.partSwap.oldSerial || ""; F2.ddNew.value = t.partSwap.newSerial || ""; }
     const ddSync = () => { F2.querySelectorAll("#ddPart button").forEach(b => b.classList.toggle("on", b.dataset.p === ddPart));
       F2.querySelectorAll("[data-ddo]").forEach(c => c.classList.toggle("sel", keySN(c.dataset.ddo) === keySN(F2.ddOld.value)));
       const o = F2.ddOld.value.trim(), n = F2.ddNew.value.trim(), st = n && findStock(n), r = findReg(o) || rg0;
-      $("#ddPreview").innerHTML = `🔁 ${ddPart === "phat" ? "Đầu phát" : ddPart === "thu" ? "Đầu thu" : "…"}: SN <b>${esc(o || "…")}</b> → SN <b>${esc(n || "…")}</b>`
+      $("#ddPreview").innerHTML = `🔁 ${DD_LB[ddPart] || "…"}: SN <b>${esc(o || "…")}</b> → SN <b>${esc(n || "…")}</b>`
         + (n && !snOk(n) ? `<br><b style="color:var(--bad)">Seri mới sai định dạng (${SN_HINT})</b>` : "")
         + (st ? (st.status === "in" ? `<br>📦 Có trong kho (${esc(st.product)}) – sẽ xuất cho khách` : `<br><b style="color:var(--bad)">Seri này đã xuất (${esc(st.orderCode || "")})</b>`) : n ? `<br><span class="sub">Seri không có trong kho – vẫn ghi được</span>` : "")
         + `<br>🛡️ Sổ bảo hành của khách cập nhật seri mới, giữ hạn bảo hành cũ${r?.purchaseDate ? ` (mua ${fmt(r.purchaseDate)}, ${r.months || "?"} tháng)` : ""}`; };
@@ -3458,13 +3461,13 @@ window.APP_BUILD = "2026-12-09.21";
         if (oldR) await put("reg", Object.assign({}, oldR, {replacedBy: newSerial, updatedAt: now}));
       } else if (jobAction === "doidau") {
         const o = F2.ddOld.value.trim(), n = F2.ddNew.value.trim();
-        if (!ddPart) { toast("Chọn đổi Đầu phát hay Đầu thu"); throw new Error("x"); }
+        if (!ddPart) { toast("Chọn bộ phận cần đổi (Màn hình / Chân đế / Đầu phát / Đầu thu)"); throw new Error("x"); }
         if (!o) { toast("Chọn / nhập seri bộ phận cũ"); F2.ddOld.focus(); throw new Error("x"); }
         if (!n) { toast("Nhập seri bộ phận mới thay cho khách"); F2.ddNew.focus(); throw new Error("x"); }
         if (!snOk(n)) { toast(`Seri mới sai định dạng – phải ${SN_HINT}`); F2.ddNew.focus(); throw new Error("x"); }
         if (keySN(o) === keySN(n)) { toast("Seri mới phải khác seri cũ"); throw new Error("x"); }
         const stN = findStock(n); if (stN && stN.status !== "in" && stN.orderCode !== t.code) { toast(`Seri ${n} đã xuất ở ${stN.orderCode || "đơn khác"}`); throw new Error("x"); }
-        const now = new Date().toISOString(), lb = ddPart === "phat" ? "Đầu phát" : "Đầu thu";
+        const now = new Date().toISOString(), lb = DD_LB[ddPart] || "Bộ phận";
         extra.exchange = null; extra.partSwap = {part: ddPart, label: lb, oldSerial: o, newSerial: n, at: now};
         note = `🔁 Đổi ${lb.toLowerCase()}: SN ${o} → SN ${n}${parts ? " · " + parts : ""}${svcNote}`;
         // sổ bảo hành: thay seri cũ bằng seri mới trong bộ của khách (giữ hạn bảo hành)
@@ -7913,7 +7916,7 @@ window.APP_BUILD = "2026-12-09.21";
       ${isOd ? `<div style="margin-bottom:4px"><span class="tag vc">${t.congtrinh ? "🏗️ Công trình" : "Bán hàng"}</span><b>${esc(orderSummary(t))}</b></div>`
         : `<div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)}</span></div>`}
       <div class="sub">${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div>
-      ${t.action ? `<div class="sub">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.parts ? " · " + esc(t.parts) : ""}</div>` : ""}
+      ${t.action ? `<div class="sub">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · " + esc(t.parts) : ""}</div>` : ""}
       ${t.services?.length ? `<div class="reason" style="margin-top:6px;background:rgba(8,145,178,.07);color:var(--ink);border:1.5px solid #0891b2"><b style="color:#0e7490">💼 Phí dịch vụ ${isOd ? "Bán hàng" : "Kỹ thuật"} báo</b>
         ${t.services.map(v => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:14px"><span>${esc(v.name)}${v.code ? ` <span class="sub">(mã ${esc(v.code)})</span>` : v.soft ? ` <span class="sub">(${esc(v.soft)})</span>` : ""}</span><b style="white-space:nowrap">${v.amount ? money(v.amount) : "—"}</b></div>`).join("")}
         ${t.svcTotal ? `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;padding-top:6px;border-top:1px dashed #0891b2"><b>Tổng tiền dịch vụ</b><b style="color:#0e7490;white-space:nowrap">${money(t.svcTotal)}</b></div>` : ""}
