@@ -925,7 +925,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.19";
+window.APP_BUILD = "2026-12-09.20";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3157,6 +3157,7 @@ window.APP_BUILD = "2026-12-09.19";
         <div class="chips kichips" style="flex-wrap:wrap"></div>
         <div style="display:flex;gap:6px;margin-top:6px"><input class="kiadd" placeholder="Gõ lỗi khác…" autocomplete="off"><button type="button" class="btn sm kiaddb" style="white-space:nowrap">+ Thêm</button></div>
       </div>
+      <div id="tpUseBox"></div>
       <label>Phương án xử lý *</label>
       <div class="choice jachoice">
         <button type="button" class="opt" data-a="sua"><span class="ic">🛠️</span>Sửa chữa</button>
@@ -3214,7 +3215,6 @@ window.APP_BUILD = "2026-12-09.19";
       <div id="partsWrap" class="hide">
         <label id="partsLbl">Linh kiện cần thay *</label>
         <div class="sub">Gõ tên linh kiện: <b>có trong kho → tự trừ kho</b>; <b>không có tên trong kho → trừ vào danh mục 🧩 Linh kiện ngoài</b>. Kho có tên nhưng hết hàng → chọn 🔩 Tháo từ máy (nhập seri máy bị tháo).</div>
-        <div id="tpUseBox"></div>
         <div id="prows"></div>
         <button type="button" class="btn sm" id="addPart" style="margin-top:8px">+ Thêm linh kiện</button>
         <div class="svcbox" style="margin-top:14px;padding:10px 12px;border:1.5px dashed #0891b2;border-radius:14px;background:rgba(8,145,178,.05)">
@@ -3356,7 +3356,7 @@ window.APP_BUILD = "2026-12-09.19";
     const tpDraw = () => { const b = $("#tpUseBox"); if (!tpL.length && !tpW.length && !tpDone.length) { b.innerHTML = ""; return; }
       b.innerHTML = `<div style="margin:8px 0;padding:10px 12px;border:2px solid #7c3aed;border-radius:14px;background:rgba(124,58,237,.06)">
         <div style="font-weight:700;color:#7c3aed">🧪 Linh kiện đã mượn test cho phiếu này</div>
-        <div class="sub">Bấm <b>🔧 Dùng thay thế</b> để lắp cho khách – đã trừ kho lúc mượn nên <b>không trừ thêm</b>. Không chọn thì lúc Hoàn tất chọn Thay cho khách / Trả về kho.</div>
+        <div class="sub">Bấm <b>🔧 Dùng thay thế</b> để lắp cho khách – đã trừ kho lúc mượn nên <b>không trừ thêm</b> (không cần gõ lại ở ô Linh kiện). Không chọn thì lúc Hoàn tất chọn Thay cho khách / Trả về kho.</div>
         ${tpL.map(p => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(p.name)}</b> ×${p.qty}${p.src === "ngoai" ? ' <span class="sub">(ngoài kho)</span>' : ""}${p.due ? ` <span class="sub">· hạn trả ${fmt(iso(new Date(p.due)))}</span>` : ""}</div>
           <button type="button" class="btn sm ${tpPick.has(p.id) ? "okb" : ""}" data-tpuse="${esc(p.id)}" style="width:auto">${tpPick.has(p.id) ? "✅ Đã chọn thay thế" : "🔧 Dùng thay thế"}</button></div>`).join("")}
         ${tpW.map(p => `<div class="sub" style="margin-top:6px">⏳ ${esc(p.name)} ×${p.qty} – <b style="color:#b45309">chờ Kho đồng ý cho mượn</b></div>`).join("")}
