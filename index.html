@@ -844,7 +844,7 @@
         <button type="button" class="gdrep" data-ktrep="ktLkm"><span class="ic">🧪</span>Linh kiện mượn test<b class="gdbadge hide" id="ktbLkm"></b></button>
         <button type="button" class="gdrep" data-ktrep="ktCtBox"><span class="ic">🏗️</span>Tạm xuất công trình<b class="gdbadge hide" id="ktbCt"></b></button>
         <button type="button" class="gdrep" data-ktrep="ktLmBox"><span class="ic">🆕</span>Xuất làm mới SP</button>
-        <button type="button" class="gdrep" data-ktrep="ktUpBox"><span class="ic">⬆️</span>Nâng cấp sản phẩm</button>
+        <button type="button" class="gdrep" data-ktrep="ktUpBox"><span class="ic">⬆️</span>Nâng cấp / Ráp sản phẩm</button>
         <button type="button" class="gdrep" data-ktrep="wlKt"><span class="ic">🔍</span>Tra cứu bảo hành</button>
         <button type="button" class="gdrep" data-ktrep="fwBox"><span class="ic">💾</span>Phần mềm khác</button></div></div>
       <div class="panel kthid" id="ktJobBox"><div class="chips" id="ktChips"></div>
@@ -871,15 +871,17 @@
         <div class="sub" id="ctDraftInfo" style="margin-top:8px"></div>
         <div class="btns"><button type="button" class="btn" id="ctSave">💾 Lưu nháp</button><button type="button" class="btn pri" id="ctGo">📨 Gửi Kho duyệt xuất</button></div>
         <div id="ctMine" style="margin-top:8px"></div></div>
-      <div class="panel kthid" id="ktUpBox"><h3>⬆️ Xuất linh kiện nâng cấp sản phẩm</h3>
-        <div class="sub" style="margin:-4px 0 6px">Sản phẩm cũ trong kho + linh kiện nâng cấp → làm thành sản phẩm mới. Bấm xuất: <b>tự trừ kho</b> sản phẩm cũ và linh kiện, gửi <b>Kho duyệt nhập sản phẩm mới</b>.</div>
-        <label>Sản phẩm cũ (trong kho) *</label>
+      <div class="panel kthid" id="ktUpBox"><h3>⬆️ Nâng cấp / 🔧 Ráp sản phẩm</h3>
+        <div class="seg" id="upMode" style="margin-bottom:8px"><button type="button" class="on" data-um="up">⬆️ Nâng cấp sản phẩm cũ</button><button type="button" data-um="asm">🔧 Ráp từ linh kiện</button></div>
+        <div class="sub" id="upHelp" style="margin:-2px 0 6px">Sản phẩm cũ trong kho + linh kiện nâng cấp → làm thành sản phẩm mới. Bấm xuất: <b>tự trừ kho</b> sản phẩm cũ và linh kiện, gửi <b>Kho duyệt nhập sản phẩm mới</b>.</div>
+        <div id="upOldWrap"><label>Sản phẩm cũ (trong kho) *</label>
         <div style="display:flex;gap:6px"><div style="position:relative;flex:1;min-width:0"><input id="upOld" placeholder="Gõ model, hãng hoặc tên sản phẩm cũ" autocomplete="off"><div class="sugg hide"></div></div><input id="upOldQ" type="number" min="1" inputmode="numeric" value="1" style="width:70px"></div>
         <div class="sub" id="upOldH" style="margin-top:2px"></div>
         <div id="upOldSnW" class="hide"><div class="sub" style="margin-top:4px">Seri máy cũ trong kho – bấm để chọn:</div><div class="chips" id="upOldSn" style="flex-wrap:wrap;max-height:140px;overflow:auto;margin-top:4px"></div></div>
-        <label>Linh kiện nâng cấp (xuất kho)</label>
+        </div>
+        <label id="uppLbl">Linh kiện nâng cấp (xuất kho)</label>
         <div id="uppRows"></div><button type="button" class="btn sm" id="uppAdd" style="margin-top:6px">+ Thêm linh kiện</button>
-        <label>Sản phẩm mới *</label>
+        <label id="upNewLbl">Sản phẩm mới *</label>
         <div class="chips" id="upQuick" style="flex-wrap:wrap;margin-bottom:6px"><button type="button" class="chip" data-uq="kd">📶 Màn hình có dây → không dây</button><button type="button" class="chip" data-uq="3in1">🖥️ Màn hình có dây → đầu liền màn 3 in 1</button></div>
         <div style="display:flex;gap:6px"><div style="position:relative;flex:1;min-width:0"><input id="upNew" placeholder="Tên sản phẩm mới sau nâng cấp" autocomplete="off"><div class="sugg hide"></div></div><input id="upNewQ" type="number" min="1" inputmode="numeric" value="1" style="width:70px"></div>
         <div class="sub" id="upNewH" style="margin-top:2px"></div>
@@ -923,7 +925,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.17";
+window.APP_BUILD = "2026-12-09.18";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3967,19 +3969,20 @@ window.APP_BUILD = "2026-12-09.17";
 
   /* ================= ⬆️ NÂNG CẤP SẢN PHẨM: sp cũ + linh kiện → sp mới (trừ kho ngay, Kho duyệt nhập sp mới) ================= */
   const upReqs = () => expenses.filter(x => x.kind === "upreq");
+  const upFrom = x => x.asm ? "🔧 Ráp từ linh kiện" : x.old.name;
   function drawUpReq(){
     const box = $("#upReqList"); if (box) { const L = upReqs().filter(x => x.status === "cho").sort((a, b) => (a.at || "").localeCompare(b.at || ""));
       box.classList.toggle("hide", !L.length);
-      box.innerHTML = L.length ? `<h4 style="margin:0 0 6px;font-size:15px;color:#7c3aed">⬆️ Nhập sản phẩm nâng cấp – chờ Kho duyệt (${L.length})</h4>` + L.map(x => `<div class="item" style="cursor:default;border:2px solid #7c3aed">
-        <div class="pname">⬆️ ${esc(x.newName)} × ${x.newQty} <span class="sub">· ${esc(x.code)}</span></div>
-        <div class="sub">Từ: <b>${esc(x.old.name)}</b> × ${x.old.qty}${(x.old.serials || []).length ? ` (SN ${x.old.serials.map(esc).join(", ")})` : ""}${x.parts.length ? ` + ${x.parts.map(r => esc(r.name) + " ×" + r.qty).join(", ")}` : ""} <span style="color:var(--ok)">(đã trừ kho)</span></div>
+      box.innerHTML = L.length ? `<h4 style="margin:0 0 6px;font-size:15px;color:#7c3aed">⬆️ Nhập sản phẩm nâng cấp / ráp – chờ Kho duyệt (${L.length})</h4>` + L.map(x => `<div class="item" style="cursor:default;border:2px solid #7c3aed">
+        <div class="pname">${x.asm ? "🔧" : "⬆️"} ${esc(x.newName)} × ${x.newQty} <span class="sub">· ${esc(x.code)}</span></div>
+        <div class="sub">${x.asm ? `🔧 Ráp từ linh kiện: ${x.parts.map(r => esc(r.name) + " ×" + r.qty).join(", ")}` : `Từ: <b>${esc(x.old.name)}</b> × ${x.old.qty}`}${(x.old.serials || []).length ? ` (SN ${x.old.serials.map(esc).join(", ")})` : ""}${x.parts.length && !x.asm ? ` + ${x.parts.map(r => esc(r.name) + " ×" + r.qty).join(", ")}` : ""} <span style="color:var(--ok)">(đã trừ kho)</span></div>
         ${(x.newSerials || []).length ? `<div class="sub">🔢 Seri sản phẩm mới: <b>${x.newSerials.map(esc).join(", ")}</b></div>` : ""}
         <div class="sub">👨‍🔧 ${esc(x.by || "Kỹ thuật")} · ${fmtTime(x.at)}${x.note ? " · 📝 " + esc(x.note) : ""}${findProduct(x.newName) ? ` · tồn hiện tại ${stockOf(x.newName) ?? 0}` : " · 🆕 sản phẩm mới chưa có trong kho"}</div>
         ${(boss || role === "wh") ? `<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn okb sm" data-upok="${esc(x.id)}">✅ Duyệt nhập kho</button><button type="button" class="btn sm" data-upno="${esc(x.id)}">✖ Từ chối (hoàn kho)</button></div>` : ""}</div>`).join("") : "";
-      if ((boss || role === "wh") && L.length > (drawUpReq._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "upreq", title: `⬆️ ${L.length} sản phẩm nâng cấp – chờ Kho duyệt nhập`, text: L.map(x => `${x.old.name} → ${x.newName}`).join("; "), to: "wh"}); nextBanner(); }
+      if ((boss || role === "wh") && L.length > (drawUpReq._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "upreq", title: `⬆️ ${L.length} sản phẩm nâng cấp / ráp – chờ Kho duyệt nhập`, text: L.map(x => `${upFrom(x)} → ${x.newName}`).join("; "), to: "wh"}); nextBanner(); }
       if (!$("#app").classList.contains("hide")) drawUpReq._n = L.length; }
     const mine = $("#upMine"); if (mine) { const L = upReqs().filter(x => x.status === "cho" || iso(new Date(x.doneAt || x.at)) === iso(new Date())).sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 8);
-      mine.innerHTML = L.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Đã gửi</div>` + L.map(x => `<div style="font-size:14px;padding:6px 0;border-top:1px dashed var(--line)">⬆️ <b>${esc(x.old.name)}</b> → <b>${esc(x.newName)}</b> × ${x.newQty}<br>${x.status === "cho" ? `<b style="color:#b45309">⏳ đã trừ kho – chờ Kho duyệt nhập</b>` : x.status === "ok" ? `<b style="color:var(--ok)">✅ Kho đã nhập sản phẩm mới</b>` : `<b style="color:var(--bad)">✖ Kho từ chối – đã hoàn kho${x.reply ? ": " + esc(x.reply) : ""}</b>`}</div>`).join("") : ""; }
+      mine.innerHTML = L.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Đã gửi</div>` + L.map(x => `<div style="font-size:14px;padding:6px 0;border-top:1px dashed var(--line)">${x.asm ? "" : "⬆️ "}<b>${esc(upFrom(x))}</b> → <b>${esc(x.newName)}</b> × ${x.newQty}<br>${x.status === "cho" ? `<b style="color:#b45309">⏳ đã trừ kho – chờ Kho duyệt nhập</b>` : x.status === "ok" ? `<b style="color:var(--ok)">✅ Kho đã nhập sản phẩm mới</b>` : `<b style="color:var(--bad)">✖ Kho từ chối – đã hoàn kho${x.reply ? ": " + esc(x.reply) : ""}</b>`}</div>`).join("") : ""; }
   }
   if ($("#upGo")) {
     const oldI = $("#upOld"), newI = $("#upNew");
@@ -4008,29 +4011,42 @@ window.APP_BUILD = "2026-12-09.17";
       let nm = b.dataset.uq === "kd" ? (/có dây/i.test(o) ? o.replace(/có dây/i, "không dây") : o + " không dây")
         : "Đầu karaoke online liền màn 3 in 1" + (size ? " " + size + " inch" : "") + (/tomko/i.test(o) ? " Tomko" : "");
       const ex = productNames().find(p => norm(p) === norm(nm)); newI.value = ex || nm; newH(); newI.focus(); });
+    let upAsm = false;
+    const upModeSet = asm => { upAsm = asm; $("#upMode").querySelectorAll("[data-um]").forEach(b => b.classList.toggle("on", (b.dataset.um === "asm") === asm));
+      $("#upOldWrap").classList.toggle("hide", asm); $("#upQuick").classList.toggle("hide", asm); $("#upSnCopy").classList.toggle("hide", asm);
+      $("#uppLbl").textContent = asm ? "Linh kiện dùng để ráp (xuất kho) *" : "Linh kiện nâng cấp (xuất kho)";
+      $("#upNewLbl").textContent = asm ? "Sản phẩm ráp xong *" : "Sản phẩm mới *";
+      newI.placeholder = asm ? "Tên sản phẩm ráp được" : "Tên sản phẩm mới sau nâng cấp";
+      $("#upHelp").innerHTML = asm ? "Chọn các linh kiện trong kho → ráp thành sản phẩm. Bấm xuất: <b>tự trừ kho</b> linh kiện, gửi <b>Kho duyệt nhập sản phẩm ráp xong</b>." : "Sản phẩm cũ trong kho + linh kiện nâng cấp → làm thành sản phẩm mới. Bấm xuất: <b>tự trừ kho</b> sản phẩm cũ và linh kiện, gửi <b>Kho duyệt nhập sản phẩm mới</b>.";
+      $("#upGo").textContent = asm ? "🔧 Xuất linh kiện ráp & gửi Kho duyệt nhập" : "⬆️ Xuất kho nâng cấp & gửi Kho duyệt nhập";
+      if (asm) { oldI.value = ""; oldSn = []; drawOldSn(); $("#upOldH").innerHTML = ""; } };
+    $("#upMode").querySelectorAll("[data-um]").forEach(b => b.onclick = () => upModeSet(b.dataset.um === "asm"));
     lmAddRow("upp"); $("#uppAdd").onclick = () => { lmAddRow("upp"); $("#uppRows").lastElementChild.querySelector(".lmn").focus(); };
     $("#upGo").onclick = async () => {
       const oq = Math.max(1, parseInt($("#upOldQ").value) || 1), nq = Math.max(1, parseInt($("#upNewQ").value) || 1), newName = newI.value.trim(), note = $("#upNote").value.trim();
       const old = {name: oldI.value.trim(), qty: oq}, parts = [...document.querySelectorAll("#uppRows .lmrow")].map(el => ({name: el.querySelector(".lmn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lmq").value) || 1)})).filter(r => r.name);
-      if (!old.name) { toast("Chọn sản phẩm cũ trong kho"); oldI.focus(); return; }
-      if (!newName) { toast("Nhập tên sản phẩm mới"); newI.focus(); return; }
-      const all = [old, ...parts]; if (!lmStockOk(all)) return;
-      if (norm(newName) === norm(old.name)) { toast("Sản phẩm mới phải khác sản phẩm cũ"); newI.focus(); return; }
-      const nsn = snList(), osn = oldSn.slice(0, oq);
+      if (upAsm) { old.name = ""; old.qty = 0; }
+      if (!upAsm && !old.name) { toast("Chọn sản phẩm cũ trong kho"); oldI.focus(); return; }
+      if (upAsm && !parts.length) { toast("Chọn ít nhất 1 linh kiện để ráp"); $("#uppRows .lmn")?.focus(); return; }
+      if (!newName) { toast(upAsm ? "Nhập tên sản phẩm ráp xong" : "Nhập tên sản phẩm mới"); newI.focus(); return; }
+      const all = upAsm ? parts : [old, ...parts]; if (!lmStockOk(all)) return;
+      if (upAsm && parts.some(r => norm(r.name) === norm(newName))) { toast("Sản phẩm ráp xong phải khác tên linh kiện"); newI.focus(); return; }
+      if (!upAsm && norm(newName) === norm(old.name)) { toast("Sản phẩm mới phải khác sản phẩm cũ"); newI.focus(); return; }
+      const nsn = snList(), osn = upAsm ? [] : oldSn.slice(0, oq);
       if (nsn.length > nq) { toast(`Seri sản phẩm mới nhiều hơn số lượng (${nsn.length}/${nq})`); $("#upNewSn").focus(); return; }
       { const k = nsn.map(keySN), d = k.find((x, i) => k.indexOf(x) !== i); if (d) { toast("Seri bị trùng: " + d); return; } }
       { const bad = nsn.find(x => { const st = findStock(x); return st && st.status === "in" && !osn.some(o => keySN(o) === keySN(x)); }); if (bad) { toast(`Seri ${bad} đang có trong kho – kiểm tra lại`); return; } }
       const exNew = productNames().find(p => norm(p) === norm(newName)) || newName;
-      if (!confirm(`Xuất kho: ${old.name} ×${oq}${parts.length ? " + " + parts.map(r => r.name + " ×" + r.qty).join(", ") : ""}\n→ nâng cấp thành ${exNew} ×${nq}\nKho duyệt mới nhập sản phẩm mới. Tiếp tục?`)) return;
-      const now = new Date().toISOString(), code = "NC" + iso(new Date()).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase(), b = $("#upGo"); b.disabled = true;
+      if (!confirm(upAsm ? `Xuất kho linh kiện: ${parts.map(r => r.name + " ×" + r.qty).join(", ")}\n→ ráp thành ${exNew} ×${nq}\nKho duyệt mới nhập sản phẩm ráp xong. Tiếp tục?` : `Xuất kho: ${old.name} ×${oq}${parts.length ? " + " + parts.map(r => r.name + " ×" + r.qty).join(", ") : ""}\n→ nâng cấp thành ${exNew} ×${nq}\nKho duyệt mới nhập sản phẩm mới. Tiếp tục?`)) return;
+      const now = new Date().toISOString(), code = (upAsm ? "RAP" : "NC") + iso(new Date()).slice(2).replace(/-/g, "") + "-" + uid().slice(-3).toUpperCase(), b = $("#upGo"); b.disabled = true;
       try {
         // seri máy cũ chọn trong kho → đánh dấu đã xuất (không trừ thêm theo số lượng)
         const outs = osn.map(findStock).filter(x => x && x.status === "in").map(x => Object.assign({}, x, {status: "out", orderCode: code, outAt: now, outKind: "nangcap"}));
         if (outs.length) await putMany("st", outs);
-        const mvs = all.map((r, i) => ({id: "mv_" + uid(), product: r.name, qty: -(i === 0 ? r.qty - outs.length : r.qty), at: now, kind: "nangcap", ref: code, note: `Nâng cấp ${old.name}${osn.length ? " (SN " + osn.join(", ") + ")" : ""} → ${exNew}${note ? " · " + note : ""}`, by: actor()})).filter(m => m.qty < 0);
+        const mvs = all.map((r, i) => ({id: "mv_" + uid(), product: r.name, qty: -(i === 0 && !upAsm ? r.qty - outs.length : r.qty), at: now, kind: "nangcap", ref: code, note: upAsm ? `Ráp thành ${exNew}${note ? " · " + note : ""}` : `Nâng cấp ${old.name}${osn.length ? " (SN " + osn.join(", ") + ")" : ""} → ${exNew}${note ? " · " + note : ""}`, by: actor()})).filter(m => m.qty < 0);
         if (mvs.length) await putMany("mv", mvs);
-        await put("ex", {id: "up_" + uid(), kind: "upreq", code, old: {name: old.name, qty: oq, serials: outs.map(x => x.serial)}, parts, newName: exNew, newQty: nq, newSerials: nsn, note, status: "cho", by: actor(), at: now, date: iso(new Date()), amount: 0});
-        pushTo("wh", "⬆️ Sản phẩm nâng cấp chờ nhập kho", `${old.name} → ${exNew} ×${nq}`); toast(`Đã trừ kho – gửi Kho duyệt nhập ${exNew} ×${nq}`);
+        await put("ex", {id: "up_" + uid(), kind: "upreq", code, old: {name: old.name, qty: upAsm ? 0 : oq, serials: outs.map(x => x.serial)}, asm: upAsm || undefined, parts, newName: exNew, newQty: nq, newSerials: nsn, note, status: "cho", by: actor(), at: now, date: iso(new Date()), amount: 0});
+        pushTo("wh", upAsm ? "🔧 Sản phẩm ráp chờ nhập kho" : "⬆️ Sản phẩm nâng cấp chờ nhập kho", `${upAsm ? "Ráp từ linh kiện" : old.name} → ${exNew} ×${nq}`); toast(`Đã trừ kho – gửi Kho duyệt nhập ${exNew} ×${nq}`);
         oldI.value = ""; newI.value = ""; $("#upNote").value = ""; $("#upNewSn").value = ""; oldSn = []; drawOldSn(); snH(); $("#upOldQ").value = 1; $("#upNewQ").value = 1; $("#upNewQ")._t = false; $("#upOldH").innerHTML = ""; $("#upNewH").innerHTML = ""; $("#uppRows").innerHTML = ""; lmAddRow("upp"); drawUpReq();
       } catch(e){} finally { b.disabled = false; }
     };
@@ -4041,11 +4057,11 @@ window.APP_BUILD = "2026-12-09.17";
     const now = new Date().toISOString();
     if (ok) { if (!confirm(`Duyệt nhập kho ${x.newName} ×${x.newQty}?`)) return; ok.disabled = true;
       try { if (!findProduct(x.newName)) { const used = new Set(products.map(p => p.id)); let pid = prId(x.newName), k = 2; while (used.has(pid)) pid = prId(x.newName) + "-" + (k++);
-          await put("pr", {id: pid, name: x.newName, months: findProduct(x.old.name)?.months ?? 12, noSerial: true, createdAt: now, updatedAt: now}); }
+          await put("pr", {id: pid, name: x.newName, months: findProduct(x.old.name)?.months ?? 12, noSerial: !(x.newSerials || []).length, createdAt: now, updatedAt: now}); }
         const sns = x.newSerials || [], months = findProduct(x.newName)?.months ?? findProduct(x.old.name)?.months ?? 12;
         if (sns.length) await putMany("st", sns.map(sn => Object.assign({}, findStock(sn) || {}, {id: findStock(sn)?.id || stId(sn), serial: sn, product: x.newName, months, status: "in", importedAt: now, ref: "Nâng cấp " + x.code, orderCode: "", outAt: "", customer: ""})));
-        if (x.newQty - sns.length > 0) await put("mv", {id: "mv_" + uid(), product: x.newName, qty: x.newQty - sns.length, at: now, kind: "nangcap_nhap", ref: x.code, note: `Nâng cấp từ ${x.old.name}`, by: actor()});
-        await put("ex", Object.assign({}, x, {status: "ok", doneAt: now, doneBy: actor()})); pushTo("kt", "✅ Kho đã nhập sản phẩm nâng cấp", `${x.newName} ×${x.newQty}`); toast(`Đã nhập kho ${x.newName} ×${x.newQty}`); } catch(err){ ok.disabled = false; } }
+        if (x.newQty - sns.length > 0) await put("mv", {id: "mv_" + uid(), product: x.newName, qty: x.newQty - sns.length, at: now, kind: "nangcap_nhap", ref: x.code, note: x.asm ? "Ráp từ linh kiện" : `Nâng cấp từ ${x.old.name}`, by: actor()});
+        await put("ex", Object.assign({}, x, {status: "ok", doneAt: now, doneBy: actor()})); pushTo("kt", x.asm ? "✅ Kho đã nhập sản phẩm ráp" : "✅ Kho đã nhập sản phẩm nâng cấp", `${x.newName} ×${x.newQty}`); toast(`Đã nhập kho ${x.newName} ×${x.newQty}`); } catch(err){ ok.disabled = false; } }
     if (no) { const why = prompt(`Từ chối nhập "${x.newName}" – hàng đã trừ sẽ được hoàn lại kho. Lý do:`, ""); if (why == null) return; if (!why.trim()) { toast("Ghi lý do từ chối"); return; }
       try { const osn = (x.old.serials || []).map(findStock).filter(z => z && z.status === "out" && z.orderCode === x.code).map(z => { const c = Object.assign({}, z, {status: "in", returnedAt: now}); delete c.orderCode; delete c.outAt; delete c.outKind; return c; });
         if (osn.length) await putMany("st", osn);
