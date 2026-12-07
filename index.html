@@ -925,7 +925,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.18";
+window.APP_BUILD = "2026-12-09.19";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3214,6 +3214,7 @@ window.APP_BUILD = "2026-12-09.18";
       <div id="partsWrap" class="hide">
         <label id="partsLbl">Linh kiện cần thay *</label>
         <div class="sub">Gõ tên linh kiện: <b>có trong kho → tự trừ kho</b>; <b>không có tên trong kho → trừ vào danh mục 🧩 Linh kiện ngoài</b>. Kho có tên nhưng hết hàng → chọn 🔩 Tháo từ máy (nhập seri máy bị tháo).</div>
+        <div id="tpUseBox"></div>
         <div id="prows"></div>
         <button type="button" class="btn sm" id="addPart" style="margin-top:8px">+ Thêm linh kiện</button>
         <div class="svcbox" style="margin-top:14px;padding:10px 12px;border:1.5px dashed #0891b2;border-radius:14px;background:rgba(8,145,178,.05)">
@@ -3349,7 +3350,19 @@ window.APP_BUILD = "2026-12-09.18";
       el.querySelector(".rm").onclick = () => el.remove();
       refresh(!p.src);
     };
-    const used0 = t.partsUsed || parseParts(t.parts).map(x => ({name: x.name, qty: x.qty}));
+    const used0 = (t.partsUsed || parseParts(t.parts).map(x => ({name: x.name, qty: x.qty}))).filter(u => !u.fromTest);
+    // 🧪 linh kiện đã mượn test cho phiếu này → bấm chọn để dùng thay thế cho khách (đã trừ kho lúc mượn, không trừ thêm)
+    const tpPick = new Set(), tpL = tpOpen(t), tpW = tpWait(t), tpDone = (t.partsUsed || []).filter(u => u.fromTest);
+    const tpDraw = () => { const b = $("#tpUseBox"); if (!tpL.length && !tpW.length && !tpDone.length) { b.innerHTML = ""; return; }
+      b.innerHTML = `<div style="margin:8px 0;padding:10px 12px;border:2px solid #7c3aed;border-radius:14px;background:rgba(124,58,237,.06)">
+        <div style="font-weight:700;color:#7c3aed">🧪 Linh kiện đã mượn test cho phiếu này</div>
+        <div class="sub">Bấm <b>🔧 Dùng thay thế</b> để lắp cho khách – đã trừ kho lúc mượn nên <b>không trừ thêm</b>. Không chọn thì lúc Hoàn tất chọn Thay cho khách / Trả về kho.</div>
+        ${tpL.map(p => `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(p.name)}</b> ×${p.qty}${p.src === "ngoai" ? ' <span class="sub">(ngoài kho)</span>' : ""}${p.due ? ` <span class="sub">· hạn trả ${fmt(iso(new Date(p.due)))}</span>` : ""}</div>
+          <button type="button" class="btn sm ${tpPick.has(p.id) ? "okb" : ""}" data-tpuse="${esc(p.id)}" style="width:auto">${tpPick.has(p.id) ? "✅ Đã chọn thay thế" : "🔧 Dùng thay thế"}</button></div>`).join("")}
+        ${tpW.map(p => `<div class="sub" style="margin-top:6px">⏳ ${esc(p.name)} ×${p.qty} – <b style="color:#b45309">chờ Kho đồng ý cho mượn</b></div>`).join("")}
+        ${tpDone.map(u => `<div class="sub" style="margin-top:6px">✔ ${esc(u.name)} ×${u.qty} – <span style="color:var(--ok)">đã dùng thay cho khách</span></div>`).join("")}</div>`;
+      b.querySelectorAll("[data-tpuse]").forEach(x => x.onclick = () => { const id = x.dataset.tpuse; if (tpPick.has(id)) tpPick.delete(id); else tpPick.add(id); tpDraw(); }); };
+    tpDraw();
     (used0.length ? used0 : [{}]).forEach(addPart);
     $("#addPart").onclick = () => { addPart(); $("#prows").lastElementChild.querySelector(".pn").focus(); };
     // ---- phí dịch vụ: không trừ kho ----
@@ -3409,7 +3422,7 @@ window.APP_BUILD = "2026-12-09.18";
         donor: el.querySelector(".pdn").value.trim(), donorSerial: el.querySelector(".pds").value.trim()})).filter(x => x.name);
       const services = svcRead();
       if (jobAction !== "doimoi") {
-        if (!used.length && !services.length && jobAction !== "doidau" && jobAction !== "capnhat") { toast("Hãy chọn linh kiện cần thay, hoặc thêm phí dịch vụ"); $("#prows .pn")?.focus(); throw new Error("x"); }
+        if (!used.length && !tpPick.size && !tpDone.length && !services.length && jobAction !== "doidau" && jobAction !== "capnhat") { toast("Hãy chọn linh kiện cần thay, hoặc thêm phí dịch vụ"); $("#prows .pn")?.focus(); throw new Error("x"); }
         const need = {};
         used.filter(u => u.src === "kho" || u.src === "tam").forEach(u => { const k = norm(u.name); need[k] = (need[k] || {name: u.name, q: 0}); need[k].q += u.qty; });
         const prevKho = (t.stockApplied && t.stockApplied.kho) || {};
@@ -3425,7 +3438,9 @@ window.APP_BUILD = "2026-12-09.18";
       const parts = used.map(u => `${u.name} x${u.qty}${u.src === "khach" ? " (sửa lại LK của khách)" : ""}`).join(", ");
       if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên sửa máy này"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
       const svcTotal = services.reduce((a, v) => a + v.amount, 0), svcNote = services.length ? " · 💼 Dịch vụ: " + services.map(v => v.name + (v.code ? " (mã " + v.code + ")" : v.soft ? " (" + v.soft + ")" : "") + (v.amount ? " " + money(v.amount) : "")).join(", ") : "";
-      const extra = {action: jobAction, parts, partsUsed: used, services, svcTotal, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
+      const tpUse = tpL.filter(p => tpPick.has(p.id)), tpRows = [...tpDone, ...tpUse.map(p => ({name: p.name, qty: p.qty, src: p.src === "kho" ? "kho" : "ngoai", fromTest: true, testId: p.id}))];
+      const partsAll = [parts, ...tpRows.map(u => `${u.name} x${u.qty} (LK test)`)].filter(Boolean).join(", ");
+      const extra = {action: jobAction, parts: partsAll, partsUsed: used.concat(tpRows), services, svcTotal, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
       let note;
       if (jobAction === "doimoi") {
         const newSerial = F2.newSerial.value.trim();
@@ -3465,6 +3480,14 @@ window.APP_BUILD = "2026-12-09.18";
       }
       try { localStorage.setItem("bh_tech", extra.tech); } catch(e){}
       extra.stockApplied = await applyPartsStock(t, used);
+      if (tpUse.length) { const now = new Date().toISOString();
+        for (const p of tpUse.filter(p => p.src === "kho")) {   // dòng mượn test → "KT thay cho khách" (tồn giữ nguyên, không trừ trùng)
+          const m0 = moves.find(m => m.kind === "lk_test" && m.ref === t.code && norm(m.product) === norm(p.name) && Number(m.qty) === -p.qty && m.at === p.at);
+          if (m0) await put("mv", Object.assign({}, m0, {kind: "linhkien", note: `KT thay cho khách (từ linh kiện test) – ${t.product} SN ${t.serial}`, convertedAt: now}));
+          else { await put("mv", {id: "mv_" + uid(), product: p.name, qty: p.qty, at: now, kind: "lk_test_tra", ref: t.code, note: "Linh kiện test chuyển sang thay cho khách", by: actor()});
+            await put("mv", {id: "mv_" + uid(), product: p.name, qty: -p.qty, at: now, kind: "linhkien", ref: t.code, note: `KT thay cho khách (từ linh kiện test) – ${t.product} SN ${t.serial}`, by: actor()}); } }
+        extra.testParts = (t.testParts || []).map(p => tpPick.has(p.id) ? Object.assign({}, p, {used: true, usedAt: now}) : p);
+        note += ` · 🧪 dùng LK test thay cho khách: ${tpUse.map(p => `${p.name} ×${p.qty}`).join(", ")}`; }
       if (tamRows.length) { const now = new Date().toISOString(), add = tamRows.map(u => ({id: "tm_" + uid(), name: findProduct(u.name)?.name || productNames().find(x => norm(x) === norm(u.name)) || u.name, qty: u.qty, at: now, by: extra.tech || actor(), status: "tam"}));
         await putMany("mv", add.map(x => ({id: "mv_" + x.id, product: x.name, qty: -x.qty, at: now, kind: "lk_tam", ref: t.code, customer: t.customer, note: `⏳ Xuất tạm linh kiện cho phiếu ${t.code}`, by: x.by})));
         extra.tmpOut = (t.tmpOut || []).concat(add); }
