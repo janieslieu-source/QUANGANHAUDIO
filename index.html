@@ -932,7 +932,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.31";
+window.APP_BUILD = "2026-12-09.32";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1916,8 +1916,27 @@ window.APP_BUILD = "2026-12-09.31";
     const need = hasAct(r.product || "");
     const rows = L.map(x => { const rr = findReg(x) || r, a1 = String(rr.actCode || rr.codes || "").trim(), a2 = String(rr.actCodeNew || "").trim();
       const act = a2 ? `<strong>${esc(a2)}</strong>${a1 && a1 !== a2 ? ` <span style="font-weight:400">(mã cũ ${esc(a1)})</span>` : ""}` : a1 ? `<strong>${esc(a1)}</strong>` : need ? `<span style="color:var(--warn)">chưa có trong sổ</span>` : "";
-      return `<div>🔢 Seri: <strong>${esc(x)}</strong>${act ? ` · 🔑 Mã kích hoạt: ${act}` : ""}</div>`; }).join("");
+      const ed = need || a1 || a2 ? ` <button type="button" class="btn" data-actedit="${esc(x)}" style="padding:2px 10px;font-size:13px;min-height:0;margin-left:4px">${a1 || a2 ? "✏️ Sửa mã" : "➕ Ghi mã"}</button>` : "";
+      return `<div style="margin:2px 0">🔢 Seri: <strong>${esc(x)}</strong>${act ? ` · 🔑 Mã kích hoạt: ${act}` : ""}${ed}</div>`; }).join("");
     return rows ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.55)">${rows}</div>` : ""; }
+  // ✏️ ghi / sửa mã kích hoạt trong sổ bảo hành ngay từ khung KHÁCH CŨ
+  document.addEventListener("click", e => { const b = e.target.closest("[data-actedit]"); if (!b) return; e.preventDefault();
+    const sn = b.dataset.actedit, r0 = findReg(sn) || regOfSn(F.serial.value.trim()); if (!r0) return;
+    const A = $("#actForm"), a1 = String(r0.actCode || r0.codes || "").trim(), a2 = String(r0.actCodeNew || "").trim();
+    A.innerHTML = `<div class="grab"></div><h2>🔑 ${a1 || a2 ? "Sửa" : "Ghi"} mã kích hoạt vào sổ bảo hành</h2>
+      <div style="margin-bottom:6px"><b>${esc(r0.product || "")}</b> <span class="sub">SN ${esc(sn)} · ${esc(r0.customer || "")}</span></div>
+      <label>Mã kích hoạt <span class="sub">(mã thứ 2 trên tem)</span></label><input name="ac1" inputmode="numeric" autocomplete="off" value="${esc(a1)}" placeholder="VD: 233594">
+      <label>Mã kích hoạt mới <span class="sub">(nếu có – mã thứ 3)</span></label><input name="ac2" inputmode="numeric" autocomplete="off" value="${esc(a2)}" placeholder="Để trống nếu không có">
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu vào sổ</button></div>`;
+    actCtx = {run: async () => { const v1 = A.ac1.value.trim(), v2 = A.ac2.value.trim(), now = new Date().toISOString();
+      if (!v1 && !v2 && !a1 && !a2) { toast("Gõ mã kích hoạt"); throw new Error("x"); }
+      const rec = Object.assign({}, r0.fromFile || !r0.id ? {id: uid(), createdAt: now, serial: r0.serial || sn, product: r0.product || "", customer: r0.customer || "", phone: r0.phone || "", purchaseDate: r0.purchaseDate || "", months: Number(r0.months) || 0, custCode: r0.custCode || "", importedFrom: r0.fromFile || "", subSerials: r0.subSerials || [], model: r0.model || "", fileNote: r0.fileNote || "", fileHist: r0.fileHist || ""} : r0,
+        {actCode: v1, actCodeNew: v2, actBy: actor(), actAt: now, updatedAt: now});
+      delete rec.fromFile; if (rec.codes && v1) delete rec.codes;
+      await put("reg", rec);
+      if (isHead(F.product.value || rec.product)) [[F.actCode, v1], [F.actCode2, v2]].forEach(([el, v]) => { if (!el.value.trim() || el.value === el.dataset.auto) el.value = el.dataset.auto = v; });
+      toast(`Đã lưu mã kích hoạt vào sổ – SN ${sn}`); setTimeout(refreshRecv, 200); }};
+    open("actBg"); setTimeout(() => A.ac1.focus(), 150); });
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
@@ -2089,7 +2108,7 @@ window.APP_BUILD = "2026-12-09.31";
     if (r && r.purchaseDate) { pd = r.purchaseDate; mo = r.months; }
     else if (F.purchaseDate.value) { pd = F.purchaseDate.value; mo = Number(F.months.value); }
     // cập nhật sổ sản phẩm theo seri
-    const regRec = Object.assign({}, r && !r.fromFile ? r : {id: uid(), createdAt: new Date().toISOString()}, r && r.fromFile ? {custCode: r.custCode || "", importedFrom: r.fromFile, replacedBy: r.replacedBy, replacedFrom: r.replacedFrom} : {}, base, pd ? {purchaseDate: pd, months: Number(mo)} : {}, {updatedAt: new Date().toISOString()});
+    const regRec = Object.assign({}, r && !r.fromFile ? r : {id: uid(), createdAt: new Date().toISOString()}, r && r.fromFile ? {custCode: r.custCode || "", importedFrom: r.fromFile, replacedBy: r.replacedBy, replacedFrom: r.replacedFrom} : {}, base, pd ? {purchaseDate: pd, months: Number(mo)} : {}, F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : {}, {updatedAt: new Date().toISOString()});   // mã kích hoạt gõ lúc nhận → ghi luôn vào sổ
     if (F.accOn.checked && !F.acc.value.trim()) { toast("Ghi rõ tên phụ kiện kèm theo máy – hoặc bỏ tick"); F.acc.focus(); return; }
     if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Lấy hàng từ chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
     if (rcvHow === "grab" && !rcvPhoneOk(F.rcvGrabPhone.value)) { toast("Grab gửi tới: nhập số điện thoại người gửi (bắt buộc)"); F.rcvGrabPhone.focus(); return; }
