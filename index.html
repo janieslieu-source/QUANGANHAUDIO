@@ -932,7 +932,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.30";
+window.APP_BUILD = "2026-12-09.31";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1910,6 +1910,14 @@ window.APP_BUILD = "2026-12-09.30";
   const regOfSn = sn => findReg(sn) || snParts(sn).map(x => findReg(x)).find(Boolean) || null;
   function setTKind(v){ F.ttest.value = v ? "1" : ""; document.querySelectorAll("#tKind button").forEach(b => b.classList.toggle("on", b.dataset.tk === (v ? "1" : ""))); $("#tKindHint").classList.toggle("hide", !v); }
   document.querySelectorAll("#tKind button").forEach(b => b.onclick = () => setTKind(b.dataset.tk));
+  // 🔢 seri + 🔑 mã kích hoạt trong sổ bảo hành (mỗi seri 1 dòng – bộ nhiều seri liệt kê hết)
+  function regSnActHtml(sn, r){ const seen = new Set(), L = [];
+    [...snParts(sn), r.serial, ...(r.subSerials || [])].filter(Boolean).forEach(x => { const k = keySN(x); if (seen.has(k)) return; seen.add(k); L.push(String(x).trim()); });
+    const need = hasAct(r.product || "");
+    const rows = L.map(x => { const rr = findReg(x) || r, a1 = String(rr.actCode || rr.codes || "").trim(), a2 = String(rr.actCodeNew || "").trim();
+      const act = a2 ? `<strong>${esc(a2)}</strong>${a1 && a1 !== a2 ? ` <span style="font-weight:400">(mã cũ ${esc(a1)})</span>` : ""}` : a1 ? `<strong>${esc(a1)}</strong>` : need ? `<span style="color:var(--warn)">chưa có trong sổ</span>` : "";
+      return `<div>🔢 Seri: <strong>${esc(x)}</strong>${act ? ` · 🔑 Mã kích hoạt: ${act}` : ""}</div>`; }).join("");
+    return rows ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.55)">${rows}</div>` : ""; }
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
@@ -1921,8 +1929,11 @@ window.APP_BUILD = "2026-12-09.30";
     if (!hasSn) $("#custKind").innerHTML = "";
     else if (r) { const S = wStatus(findReg(sn) ? sn : r.serial), m = Number(r.months);
       $("#custKind").innerHTML = `<div class="wbox ${S.w ? (S.w.ok ? "b-ok" : "b-bad") : ""}" style="margin-top:8px;text-align:left;font-size:14px"><b style="font-size:17px">👤 KHÁCH CŨ – seri đã có trong ${r.fromFile ? "sổ bảo hành (file thống kê)" : "hệ thống"}</b>
-        <div style="margin-top:4px">Khách: <strong>${esc(r.customer || "—")}</strong>${r.phone ? ` · ${esc(r.phone)}` : ""}<br>Sản phẩm: <strong>${esc(r.product || "—")}</strong>${r.purchaseDate ? `<br>Mua ngày <strong>${fmt(r.purchaseDate)}</strong>${r.orderCode ? ` · đơn ${esc(r.orderCode)}` : ""}` : ""}</div>
+        <div style="margin-top:4px">Khách: <strong>${esc(r.customer || "—")}</strong>${r.phone ? ` · ${esc(r.phone)}` : ""}<br>Sản phẩm: <strong>${esc(r.product || "—")}</strong>${r.purchaseDate ? `<br>Mua ngày <strong>${fmt(r.purchaseDate)}</strong>${r.orderCode ? ` · đơn ${esc(r.orderCode)}` : ""}` : ""}</div>${regSnActHtml(sn, r)}
         <div style="margin-top:4px;font-weight:700">${S.noDate ? "⚠️ Không ghi ngày bán – kiểm tra phiếu mua" : S.w.ok ? `🛡️ CÒN BẢO HÀNH${m >= 1200 ? " vĩnh viễn" : ` – còn ${S.days} ngày (hết hạn ${fmt(iso(S.exp))})`}` : `⛔ HẾT BẢO HÀNH từ ${fmt(iso(S.exp))}`}</div></div>`;
+      { const a1 = String(r.actCode || r.codes || "").trim(), a2 = String(r.actCodeNew || "").trim(), mine = el => !el.value.trim() || el.value === el.dataset.auto;   // điền sẵn mã kích hoạt từ sổ (không đè mã người dùng tự gõ)
+        if (head && mine(F.actCode) && mine(F.actCode2)) { F.actCode.value = F.actCode.dataset.auto = a1; F.actCode2.value = F.actCode2.dataset.auto = a2; }
+        else if (!head) [F.actCode, F.actCode2].forEach(el => { if (el.dataset.auto && el.value === el.dataset.auto) el.value = el.dataset.auto = ""; }); }
       $("#custHead").textContent = "② Thông tin khách hàng (đã điền sẵn – sửa nếu cần)"; }
     else { $("#custKind").innerHTML = `<div class="wbox" style="margin-top:8px;background:var(--infobg);color:var(--info);text-align:left;font-size:14px"><b style="font-size:17px">🆕 KHÁCH MỚI – seri chưa có trong hệ thống</b><div style="margin-top:4px">Kiểm tra lại số seri (quét lại nếu cần), rồi điền thông tin khách bên dưới. Seri này sẽ được ghi vào sổ khi lưu phiếu.</div></div>`;
       $("#custHead").textContent = "② Thông tin khách hàng mới"; }
