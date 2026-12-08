@@ -531,6 +531,7 @@
         <div id="gdStockBody" style="margin-top:8px"></div>
         <div class="btns"><button class="btn pri" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button></div></div>
       <div class="panel hide" id="kkPanel"><h3>📦 Kho xin sửa số lượng tồn <span class="sub" id="kkCnt"></span></h3><div class="list" id="kkList"></div></div>
+      <div class="panel hide" id="gdLkApprBox" style="border:2px solid #1d4ed8"><h3>👔 Duyệt bệnh & giải pháp / xuất linh kiện <span class="sub" id="gdLkApprCnt"></span></h3><div class="list" id="gdLkApprList"></div></div>
       <div class="panel"><h3 style="display:flex;align-items:center;gap:10px"><span id="gdListTg" style="flex:1;cursor:pointer">🛠️ Hàng sửa chữa chờ duyệt <span class="sub" id="gdCnt"></span> <span class="sub" id="gdListArr" style="font-weight:600;color:var(--brand)">▼ Xem</span></span><span id="gdLateSlot"></span></h3>
         <div class="panel latebox hide" id="gdLateBox" style="margin:0 0 10px"></div><div class="list hide" id="gdList"></div></div>
       <div class="panel hide" id="gdPayBox"><div class="row" style="align-items:center"><h3 style="margin:0">💰 Thanh toán / công nợ chờ Giám đốc duyệt <span class="sub" id="gdPayCnt"></span></h3><button class="btn sm pri hide" id="gdPayAll" type="button">✓ Duyệt tất cả</button></div>
@@ -931,7 +932,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.27";
+window.APP_BUILD = "2026-12-09.28";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -979,6 +980,7 @@ window.APP_BUILD = "2026-12-09.27";
     cho_kt:   {label:"Chờ kỹ thuật xử lý",            cls:"b-warn", to:"kt"},
     dang_sua: {label:"Kỹ thuật đang xử lý",           cls:"b-warn", to:"kt"},
     cho_kho:  {label:"Chờ Kho nhận hàng",                  cls:"b-warn", to:"wh"},
+    cho_gdlk: {label:"Chờ GĐ duyệt bệnh & giải pháp / xuất LK", cls:"b-info", to:"gd"},
     xong:     {label:"Đã xử lý xong – chờ vận chuyển",     cls:"b-info", to:"vc"},
     tra_lai:  {label:"GĐ không duyệt – chờ vận chuyển trả",cls:"b-bad",  to:"vc"},
     kt_tra:   {label:"Kỹ thuật không sửa được – chờ vận chuyển trả", cls:"b-bad", to:"vc"},
@@ -1472,7 +1474,7 @@ window.APP_BUILD = "2026-12-09.27";
   // Đơn Grab gấp: thanh đỏ chớp; việc thường: thanh vàng.
   function pendingFor(r){
     switch (r) {
-      case "gd": return [...tickets.filter(t => t.stage === "cho_gd"), ...gdPayWait()];
+      case "gd": return [...tickets.filter(t => t.stage === "cho_gd" || t.stage === "cho_gdlk"), ...gdPayWait()];
       case "kt": return tickets.filter(t => t.stage === "cho_kt" || (t.stage === "cho_lk" && lkDays(t) <= 0));
       case "vc": return [...orders.filter(o => o.stage === "cho_vc"), ...tickets.filter(t => WAIT_VC.includes(t.stage))];
       case "ac": return [...tickets, ...orders].filter(x => x.stage === "cho_tt" || x.pay?.gd === "tra" || hasPayReq(x));
@@ -1629,7 +1631,7 @@ window.APP_BUILD = "2026-12-09.27";
     updateBell(); updateUrgent(); debtReminder(); loanReminder(); try { tradeInReminder(); drawTradeIns(); try { drawOdDrafts(); } catch(e){} pmReminder(); lkTestReminder(); try { tmReminder(); } catch(e){} vdReminder(); dirCostReminder(); drawKtLkm(); drawLmReq(); drawUpReq(); drawCt(); } catch(e){}
     clearTimeout(renderAll._m); renderAll._m = setTimeout(autoMerge, 1200);
     const n = {bh: 0,
-               gd: tickets.filter(t => t.stage==="cho_gd").length + gdPayWait().length + expenses.filter(x => x.kind === "kkreq" && x.status === "cho").length,
+               gd: tickets.filter(t => t.stage==="cho_gd" || t.stage==="cho_gdlk").length + gdPayWait().length + expenses.filter(x => x.kind === "kkreq" && x.status === "cho").length,
                kt: tickets.filter(t => t.stage==="cho_kt"||t.stage==="dang_sua").length,
                vc: tickets.filter(t => WAIT_VC.includes(t.stage)).length + orders.filter(o => o.stage === "cho_vc").length,
                ac: [...tickets, ...orders].filter(x => x.stage === "cho_tt" || x.pay?.gd === "tra" || hasPayReq(x)).length,
@@ -1686,7 +1688,7 @@ window.APP_BUILD = "2026-12-09.27";
       ${accLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
-      ${rcvLine(t)}${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
+      ${t.lkAppr && (t.stage === "cho_gdlk" || t.lkAppr.status === "tu_choi") ? `<div style="margin-top:6px;font-size:13px;padding:6px 8px;border-radius:10px;background:${t.lkAppr.status === "tu_choi" ? "rgba(220,38,38,.08);color:var(--bad)" : "rgba(29,78,216,.08);color:#1d4ed8"}">${t.lkAppr.status === "tu_choi" ? `✖ GĐ không duyệt: <b>${esc(t.lkAppr.note || "")}</b> – Kỹ thuật sửa lại giải pháp` : `👔 Chờ GĐ duyệt · 🩺 Bệnh: <b>${esc(t.lkAppr.diag || "")}</b> · 🔧 Giải pháp: <b>${esc(t.lkAppr.plan || "")}</b>${t.lkAppr.rows?.length ? ` · 📦 Xuất LK: <b>${esc(t.lkAppr.rows.map(x => `${x.name} ×${x.qty}`).join(", "))}</b>` : ""}`}</div>` : ""}${rcvLine(t)}${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
         return d.length ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Trùng seri</b> với ${d.slice(0, 2).map(x => `${esc(x.code)} (nhận ${fmtTime(x.createdAt)})`).join(", ")} – nếu là phiếu nhập dư, Giám đốc mở phiếu → 🗑 Xóa vĩnh viễn</div>` : ""; })()}${t.snWarn?.length && !t.snOk && !CLOSED.includes(t.stage) && t.stage !== "kho_tra" ? `<div class="sub" style="margin-top:4px;color:var(--bad)"><b>⚠️ Cảnh báo seri trùng – chờ Kho duyệt</b></div>` : ""}
       ${t.ship ? `<div class="sub" style="margin-top:4px">🚚 ${shipText(t)} · trả ${fmt(t.ship.date)}</div>` : ""}
       ${t.pay && !hidePrice() ? `<div class="sub" style="margin-top:4px">💰 ${PAY[t.pay.status]}: <b style="color:${t.pay.status === "cong_no" ? "var(--bad)" : "var(--ok)"}">${money(t.pay.amount)}</b>${t.pay.status === "cong_no" && t.pay.total && t.pay.advance ? ` <span class="sub">(tổng ${money(t.pay.total)}${t.pay.advance ? ` – tạm ứng ${money(t.pay.advance)}` : ""})</span>` : ""}${t.pay.status === "da_tt" && t.pay.paidDate ? " · " + fmt(t.pay.paidDate) : ""}${t.stage === "cong_no" ? ` · nợ ${debtAge(t)} ngày${debtAge(t) >= DEBT_DAYS ? ' <b style="color:var(--bad)">⏰ cần thu</b>' : ""}` : ""}</div>` : ""}
@@ -2054,10 +2056,10 @@ window.APP_BUILD = "2026-12-09.27";
     for (const x of L) { const now = new Date().toISOString(), r = regOfSn(x.sn), base = {customer: t.customer, phone: t.phone, product: x.product, serial: x.sn};
       const t0 = Object.assign({id: uid(), code: code(), type: x.type, issue: x.issue, createdAt: now, grp: t.grp, recv: t.recv, history: []}, x.acc ? {accessories: x.acc} : {}, base);
       if (x.type === "bh") { t0.purchaseDate = r?.purchaseDate || ""; t0.months = Number(r?.months || 0); t0.warrantyText = r?.purchaseDate ? remain(r.purchaseDate, r.months).text : "Chưa có ngày mua"; }
-      const stage = x.type === "bh" ? "cho_kho" : "cho_gd";
+      const stage = "cho_kho";
       const tk = push(t0, stage, (x.type === "bh" ? `Còn bảo hành (${t0.warrantyText})` : "Khách yêu cầu sửa chữa") + ` · phiếu ${t.grp}`);
       if (!r) await put("reg", Object.assign({id: uid(), createdAt: now, updatedAt: now}, base));
-      await put("tk", tk); sendPush(tk); out.push({product: tk.product, serial: tk.serial, text: stage === "cho_gd" ? "🛠️ Sửa chữa – chờ GĐ duyệt" : "🛡️ Bảo hành – chuyển Kho → Kỹ thuật"}); }
+      await put("tk", tk); sendPush(tk); out.push({product: tk.product, serial: tk.serial, text: x.type === "bh" ? "🛡️ Bảo hành – chuyển Kho → Kỹ thuật" : "🛠️ Sửa chữa – chuyển Kho → Kỹ thuật"}); }
     $("#xrBox").innerHTML = ""; xrNum(); return out; }
   F.onsubmit = async e => {
     e.preventDefault();
@@ -2095,7 +2097,7 @@ window.APP_BUILD = "2026-12-09.27";
       t0.exchange = {oldSerial: base.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, at: new Date().toISOString()};
       t0.exPending = true;   // hàng đổi: Giám đốc duyệt xong mới trừ kho, ghi sổ và chuyển Vận chuyển
     }
-    const stage = issueLater || isEx ? "cho_gd" : recvType === "bh" ? "cho_kho" : "cho_gd";   // hàng đổi → Giám đốc duyệt → Vận chuyển   // bảo hành (sửa hoặc đổi mới) → Kho; sửa chữa → Giám đốc; chưa rõ lỗi → Giám đốc liên hệ khách
+    const stage = issueLater || isEx ? "cho_gd" : "cho_kho";   // quy trình mới: BH & SC → Kho nhận hàng → KT kiểm tra, ghi bệnh + giải pháp → GĐ duyệt (xuất linh kiện) → KT sửa → VC → Kế toán   // hàng đổi → Giám đốc duyệt → Vận chuyển   // bảo hành (sửa hoặc đổi mới) → Kho; sửa chữa → Giám đốc; chưa rõ lỗi → Giám đốc liên hệ khách
     // cảnh báo seri trùng với lịch sử đổi hàng -> Kho phải duyệt
     const warn = [...exHitsFor(base.serial, base.customer), ...(t0.exchange ? exHits(t0.exchange.newSerial) : [])].map(hitText);
     if (warn.length) t0.snWarn = [...new Set(warn)];
@@ -2106,7 +2108,7 @@ window.APP_BUILD = "2026-12-09.27";
       await put("tk", t); sendPush(t);
     } catch(err){ return; }
     let xrDone = []; if (xrL.length) { try { xrDone = await xrSave(xrL, t); } catch(err){ toast("Lỗi khi lưu các mặt hàng thêm – kiểm tra lại"); } }
-    const label = isEx ? `🔄 Đổi mới → SN ${t.exchange.newSerial} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển` : issueLater ? "📞 Chưa rõ lỗi – chờ GĐ liên hệ khách" : stage === "cho_gd" ? "🛠️ Sửa chữa – chờ GĐ duyệt" : "🛡️ Bảo hành – chuyển Kho → Kỹ thuật";
+    const label = isEx ? `🔄 Đổi mới → SN ${t.exchange.newSerial} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển` : issueLater ? "📞 Chưa rõ lỗi – chờ GĐ liên hệ khách" : stage === "cho_gd" ? "🛠️ Sửa chữa – chờ GĐ duyệt" : recvType === "bh" ? "🛡️ Bảo hành – chuyển Kho → Kỹ thuật" : "🛠️ Sửa chữa – chuyển Kho → Kỹ thuật";
     if (!recvBatch || norm(recvBatch.customer) !== norm(base.customer)) recvBatch = {customer: base.customer, items: []};
     recvBatch.grp = t.grp;
     recvBatch.items.push({product: t.product, serial: t.serial, text: label}, ...xrDone);
@@ -2122,7 +2124,7 @@ window.APP_BUILD = "2026-12-09.27";
     if (many) { toast(`Đã lưu phiếu ${gC || ""} – ${nAll} mặt hàng, các bộ phận đã được báo`); return; }
     if (isEx) { toast("Đã gửi Giám đốc duyệt đổi hàng"); goTo("gd", `Hàng đổi chờ duyệt: ${t.product} – SN ${t.exchange.oldSerial} → ${t.exchange.newSerial}. Giám đốc duyệt → Kho xuất → Vận chuyển.`); }
     else if (stage === "cho_gd") { toast("Đã gửi giám đốc duyệt"); goTo("gd", `Có hàng sửa chữa mới: ${t.product} (SN ${t.serial}) cần giám đốc duyệt.`); }
-    else { toast("Đã chuyển Kho"); goTo("wh", `Hàng bảo hành mới: ${t.product} (SN ${t.serial}). Kho nhập mật mã để nhận hàng rồi chuyển Kỹ thuật.`); }
+    else { toast("Đã chuyển Kho"); goTo("wh", `Hàng ${recvType === "bh" ? "bảo hành" : "sửa chữa"} mới: ${t.product} (SN ${t.serial}). Kho nhập mật mã để nhận hàng rồi chuyển Kỹ thuật.`); }
   };
 
   /* ================= TRA CỨU BẢO HÀNH THEO SERI (tính theo ngày bán) ================= */
@@ -2779,10 +2781,32 @@ window.APP_BUILD = "2026-12-09.27";
     const fresh = L.find(x => !x.st?.[role]?.seen && !gtShown.has(x.id + role));
     if (fresh) { const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "") || document.querySelector(".sheet-bg.show");
       if (!typing) gtGo(role, fresh.text); gtPopup(fresh, role); } }
+  // 👔 GĐ duyệt sau khi Kỹ thuật kiểm tra: bệnh + giải pháp + linh kiện cần xuất kho
+  function drawGdLkAppr(){ const L = tickets.filter(t => t.stage === "cho_gdlk").sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
+    $("#gdLkApprBox").classList.toggle("hide", !L.length); $("#gdLkApprCnt").textContent = L.length ? `(${L.length})` : "";
+    $("#gdLkApprList").innerHTML = L.map(t => tkCard(t, `<div class="cardbtns"><button class="btn danger" data-lkano="${esc(t.id)}">✖ Không duyệt</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt${t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""}</button></div>`)).join("");
+    bindCards($("#gdLkApprList"));
+    $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
+      openAct({title: "✓ Duyệt bệnh & giải pháp" + (t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""), t, noteLabel: "Ghi chú cho Kỹ thuật (tùy chọn)", okText: "✓ Duyệt", okCls: "okb",
+        run: async note => { const used = t.pendUsed || (t.partsUsed || []).filter(u => !u.fromTest), now = new Date().toISOString();
+          for (const r of (t.lkAppr?.rows || [])) { const have = (stockOf(r.name) || 0); if (have < r.qty) { toast(`${r.name}: kho chỉ còn ${have} – không đủ để xuất`); throw new Error("x"); } }
+          const stockApplied = await applyPartsStock(t, used);
+          await advance(t, "dang_sua", `👔 Giám đốc duyệt${t.lkAppr?.rows?.length ? " – đã xuất linh kiện: " + t.lkAppr.rows.map(x => `${x.name} ×${x.qty}`).join(", ") : ""}${note ? " – " + note : ""}`, {stockApplied, pendUsed: null, lkAppr: Object.assign({}, t.lkAppr, {status: "ok", okAt: now, okBy: actor(), okNote: note})});
+          pushTo("kt", `👔 GĐ đã duyệt: ${t.product}`, `${t.code} – Kỹ thuật tiếp tục sửa${t.lkAppr?.rows?.length ? ", linh kiện đã xuất kho" : ""}`, t.id);
+          toast("Đã duyệt – Kỹ thuật tiếp tục sửa"); }}); });
+    $("#gdLkApprList").querySelectorAll("[data-lkano]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkano); if (!t) return;
+      openAct({title: "✖ Không duyệt – Kỹ thuật xem lại", t, noteLabel: "Lý do / hướng xử lý khác *", required: true, okText: "✖ Không duyệt", okCls: "danger",
+        run: async note => { const prevK = (t.stockApplied && t.stockApplied.kho) || {}, now = new Date().toISOString();
+          const keep = (t.partsUsed || []).filter(u => u.fromTest || u.src !== "kho" || prevK[norm(u.name)]);
+          const stockApplied = await applyPartsStock(t, keep.filter(u => !u.fromTest));
+          await advance(t, "dang_sua", `✖ Giám đốc không duyệt: ${note}`, {stockApplied, partsUsed: keep, parts: keep.map(u => `${u.name} x${u.qty}`).join(", "), pendUsed: null, lkAppr: Object.assign({}, t.lkAppr, {status: "tu_choi", note, noAt: now, noBy: actor()})});
+          pushTo("kt", `✖ GĐ không duyệt: ${t.product}`, `${t.code} – ${note}`, t.id); toast("Đã báo Kỹ thuật xem lại"); }}); });
+  }
   function renderGD(){ try { drawGtList(); } catch(e){}
     drawKkReq(); try { drawGdOpen(); drawGdStock(); } catch(e){}
     drawGdLk(); drawGdWeek(); try { drawGdDay(); } catch(e){} drawBackup(); drawRiBatches(); drawTestBox();
     drawGdPay(); drawGdDebt(); if (!$("#gdWkDate").value) $("#gdWkDate").value = iso(new Date());
+    drawGdLkAppr();
     const wait = tickets.filter(t => t.stage === "cho_gd").sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||""));
     $("#gdCnt").textContent = wait.length ? `(${wait.length})` : "";
     $("#gdList").innerHTML = wait.length ? wait.map(t => tkCard(t, `<div class="cardbtns">
@@ -3011,13 +3035,13 @@ window.APP_BUILD = "2026-12-09.27";
   }
 
   /* ================= KỸ THUẬT ================= */
-  const KTF = [["cho","Chờ xử lý", t => t.stage==="cho_kt"], ["dang","Đang sửa", t => t.stage==="dang_sua"], ["lk","⏳ Chờ LK", t => t.stage==="cho_lk"], ["xong","Đã xong", t => (t.stage === "xong" || t.stage === "cho_lktra" || CLOSED.includes(t.stage)) && t.action && t.action !== "doimoi" && t.stage !== "huy" && !t.ktFail]];
+  const KTF = [["cho","Chờ xử lý", t => t.stage==="cho_kt"], ["dang","Đang sửa", t => t.stage==="dang_sua" || t.stage==="cho_gdlk"], ["lk","⏳ Chờ LK", t => t.stage==="cho_lk"], ["xong","Đã xong", t => (t.stage === "xong" || t.stage === "cho_lktra" || CLOSED.includes(t.stage)) && t.action && t.action !== "doimoi" && t.stage !== "huy" && !t.ktFail]];
   // 📊 thanh nút tab Kỹ thuật: bấm mới hiện khung (giống tab Giám đốc)
   function ktOpen(id, force){ const box = $("#" + id), b = $(`[data-ktrep="${id}"]`); if (!box || !b) return; const show = force || box.classList.contains("kthid");
     box.classList.toggle("kthid", !show); b.classList.toggle("on", show); if (show && !force) setTimeout(() => box.scrollIntoView({behavior: "smooth", block: "start"}), 30); }
   document.addEventListener("click", e => { const b = e.target.closest("[data-ktrep]"); if (b) ktOpen(b.dataset.ktrep); });
   function ktBadges(){ const set = (id, n) => { const el = $("#" + id); if (el) { el.textContent = n; el.classList.toggle("hide", !n); } };
-    set("ktbJob", tickets.filter(t => ["cho_kt", "dang_sua", "cho_lk"].includes(t.stage)).length);
+    set("ktbJob", tickets.filter(t => ["cho_kt", "dang_sua", "cho_lk", "cho_gdlk"].includes(t.stage)).length);
     try { set("ktbVd", vdOpen().length); } catch(e){}
     try { set("ktbLkm", lkAll().reduce((a, t) => a + tpOpen(t).length, 0)); } catch(e){}
     try { set("ktbCt", ctReqs().filter(x => ["nhap", "cho", "out"].includes(x.status)).length); } catch(e){} }
@@ -3569,7 +3593,14 @@ window.APP_BUILD = "2026-12-09.27";
         note += ` · KT kiểm tra: ${ktCheck.confirmed.length ? "đúng lỗi " + ktCheck.confirmed.join(", ") : "lỗi khách báo không đúng"}${ktCheck.added.length ? " · thêm lỗi: " + ktCheck.added.join(", ") : ""}`;
       }
       try { localStorage.setItem("bh_tech", extra.tech); } catch(e){}
-      extra.stockApplied = await applyPartsStock(t, used);
+      // 👔 GĐ duyệt: lần đầu KT ghi bệnh + giải pháp, hoặc khi cần thêm linh kiện trong kho → chờ GĐ duyệt rồi mới trừ kho
+      const prevK = (t.stockApplied && t.stockApplied.kho) || {}, newK = {};
+      used.filter(u => u.src === "kho").forEach(u => { const k = norm(u.name); newK[k] = newK[k] || {name: u.name, qty: 0}; newK[k].qty += u.qty; });
+      const askLk = Object.keys(newK).map(k => ({name: newK[k].name, qty: newK[k].qty - (prevK[k]?.qty || 0)})).filter(x => x.qty > 0);
+      const needGd = !boss && jobAction !== "doimoi" && (t.stage !== "dang_sua" || askLk.length > 0 || t.lkAppr?.status === "tu_choi");
+      if (needGd) { extra.lkAppr = {rows: askLk, diag: [...ktCheck.confirmed, ...ktCheck.added].join(", "), plan: ACTION[jobAction] || jobAction, at: new Date().toISOString(), by: extra.tech || actor(), status: "cho"}; extra.pendUsed = used;
+        note += ` · ⏳ chờ Giám đốc duyệt${askLk.length ? " xuất linh kiện: " + askLk.map(x => `${x.name} ×${x.qty}`).join(", ") : ""}`; }
+      else extra.stockApplied = await applyPartsStock(t, used);
       if (tpUse.length) { const now = new Date().toISOString();
         for (const p of tpUse.filter(p => p.src === "kho")) {   // dòng mượn test → "KT thay cho khách" (tồn giữ nguyên, không trừ trùng)
           const m0 = moves.find(m => m.kind === "lk_test" && m.ref === t.code && norm(m.product) === norm(p.name) && Number(m.qty) === -p.qty && m.at === p.at);
@@ -3581,8 +3612,10 @@ window.APP_BUILD = "2026-12-09.27";
       if (tamRows.length) { const now = new Date().toISOString(), add = tamRows.map(u => ({id: "tm_" + uid(), name: findProduct(u.name)?.name || productNames().find(x => norm(x) === norm(u.name)) || u.name, qty: u.qty, at: now, by: extra.tech || actor(), status: "tam"}));
         await putMany("mv", add.map(x => ({id: "mv_" + x.id, product: x.name, qty: -x.qty, at: now, kind: "lk_tam", ref: t.code, customer: t.customer, note: `⏳ Xuất tạm linh kiện cho phiếu ${t.code}`, by: x.by})));
         extra.tmpOut = (t.tmpOut || []).concat(add); }
-      const c = t.stage === "dang_sua" ? Object.assign(JSON.parse(JSON.stringify(t)), extra, {updatedAt: new Date().toISOString()}) : push(t, "dang_sua", note, extra);
-      await put("tk", c); if (t.stage !== "dang_sua") sendPush(c);
+      const nextSt = needGd ? "cho_gdlk" : "dang_sua";
+      const c = t.stage === nextSt ? Object.assign(JSON.parse(JSON.stringify(t)), extra, {updatedAt: new Date().toISOString()}) : push(t, nextSt, note, extra);
+      await put("tk", c); if (t.stage !== nextSt) sendPush(c);
+      if (needGd) { toast(`Đã gửi Giám đốc duyệt bệnh & giải pháp${askLk.length ? " + xuất " + askLk.length + " linh kiện" : ""} – duyệt xong mới trừ kho`); return; }
       const nT = used.filter(u => u.src === "thao").length, nN = used.filter(u => u.src === "ngoai").length, nC = used.filter(u => u.src === "khach").length, nK = used.length - nC, nTm = tamRows.length;
       toast((t.stage === "dang_sua" ? "Đã lưu" : "Đã bắt đầu xử lý") + (nK ? ` · đã trừ kho${nN ? `, ${nN} LK ngoài` : ""}${nT ? `, ${nT} linh kiện tháo từ máy` : ""}` : "") + (nC ? ` · ${nC} linh kiện của khách sửa lại (không trừ kho)` : "") + (nTm ? ` · ⏳ đã xuất tạm ${nTm} linh kiện – cuối ngày hỏi lại` : ""));
     }};
