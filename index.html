@@ -511,7 +511,7 @@
         <button type="button" class="gdrep" data-rep="gdPayBox"><span class="ic">💵</span>Thanh toán chờ duyệt<b class="gdbadge hide" id="gdPayBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDebtBox"><span class="ic">📒</span>Báo cáo công nợ<b class="gdbadge hide" id="gdDebtBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDayBox"><span class="ic">💰</span>Báo cáo doanh thu</button>
-        <button type="button" class="gdrep" data-rep="gdStockBox"><span class="ic">📦</span>Báo cáo tồn kho</button>
+        <button type="button" class="gdrep" data-rep="gdStockBox"><span class="ic">📦</span>Báo cáo tồn kho<b class="gdbadge hide" id="gdStockBadge" style="background:#f59e0b"></b></button>
         <button type="button" class="gdrep" data-rep="gdOpenBox"><span class="ic">🛠️</span>Hàng SC / BH cần xử lý<b class="gdbadge hide" id="gdOpenBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdWeekBox"><span class="ic">📅</span>Báo cáo tuần / tháng</button></div></div>
       <div class="panel hide" id="gdTaskBox"><h3 style="margin:0 0 4px">📢 Giao việc cho bộ phận</h3>
@@ -524,6 +524,7 @@
       <div class="panel hide" id="gdOpenBox"><div class="row" style="align-items:center"><h3 style="margin:0">🛠️ Hàng sửa chữa / bảo hành cần xử lý</h3><b id="gdOpenSum" style="color:var(--bad)"></b></div>
         <div class="chips" id="gdOpenChips" style="flex-wrap:wrap;margin:8px 0"></div><div class="list" id="gdOpenList"></div></div>
       <div class="panel hide" id="gdStockBox"><div class="row" style="align-items:center"><h3 style="margin:0">📦 Báo cáo tồn kho</h3><b id="gdStockSum" style="color:var(--brand)"></b></div>
+        <div id="gdLowBox" style="margin-top:8px"></div><div id="gdTvBox"></div>
         <input id="gdStockQ" type="search" placeholder="Tìm sản phẩm…" autocomplete="off" style="margin-top:8px">
         <div id="gdStockBody" style="margin-top:8px"></div>
         <div class="btns"><button class="btn pri" id="gdStockXls" type="button">📦 Tải Excel báo cáo tồn kho</button></div></div>
@@ -651,7 +652,7 @@
 
     <!-- ===== KHO ===== -->
     <section id="v-wh" class="hide">
-      <div class="seg" id="whSeg"><button data-w="xuat">📦 Xuất kho<span class="cnt hide" id="nccBtnCnt"></span></button><button data-w="ton">🏷️ Tồn kho</button><button data-w="thao">🔩 LK tháo máy</button><button data-w="ngoai">🧩 LK ngoài</button><button data-w="doi">🔄 Hàng đổi</button><button data-w="muon">🤝 Mượn hàng<span class="cnt hide" id="muonCnt"></span></button><button data-w="lkm">🧪 LK mượn<span class="cnt hide" id="lkmCnt"></span></button><button data-w="ls">📜 Lịch sử</button></div>
+      <div class="seg" id="whSeg"><button data-w="xuat">📦 Xuất kho<span class="cnt hide" id="nccBtnCnt"></span></button><button data-w="ton">🏷️ Tồn kho<span class="cnt hide" id="lowBtnCnt" style="background:#f59e0b"></span></button><button data-w="thao">🔩 LK tháo máy</button><button data-w="ngoai">🧩 LK ngoài</button><button data-w="doi">🔄 Hàng đổi</button><button data-w="muon">🤝 Mượn hàng<span class="cnt hide" id="muonCnt"></span></button><button data-w="lkm">🧪 LK mượn<span class="cnt hide" id="lkmCnt"></span></button><button data-w="ls">📜 Lịch sử</button></div>
       <div class="panel odpanel hide" id="seedBox"></div>
       <div class="panel hide" data-w="xuat ton" id="nccPanel" style="border:2px solid #f59e0b"><h3>📥 Hàng NCC chờ nhập kho <span class="sub" id="nccCnt"></span></h3>
         <div class="sub" style="margin:-4px 0 8px">Kế toán đã thanh toán / ghi nhận nhập hàng nhà cung cấp. Kiểm hàng rồi bấm <b>Duyệt nhập kho</b> – app tự cộng tồn kho.</div><div class="list" id="nccList"></div></div>
@@ -683,6 +684,7 @@
         <div class="sub" style="margin-bottom:6px">Mỗi dòng có thể mở <b>💰 Giá vốn đợt nhập</b>: điền tổng tiền + số SP có VAT → app tự tính giá 1 sản phẩm có / không VAT. Mỗi dòng chọn <b>📦 Có sẵn trong kho</b> hoặc <b>🆕 Sản phẩm mới</b>, rồi chọn <b>Có seri</b> / <b>Không có seri</b>. Hàng có seri: <b>chụp ảnh tem seri – app tự đọc số seri</b> (không cần gõ), hoặc gõ từng seri – số lượng tự đếm. Hàng nhỏ: chọn Không có seri, chỉ nhập số lượng. Bấm Nhập kho → tồn kho <b>tự cộng</b>.</div>
         <div id="nhRows"></div>
         <button type="button" class="btn sm" id="nhAdd" style="margin-top:8px">+ Thêm dòng</button>
+        <div id="nhKhoW" class="hide" style="margin-top:10px;padding:8px 10px;border:2px solid #0e7490;border-radius:12px;background:rgba(14,116,144,.06)"><label style="margin-top:0;color:#0e7490">📺 Tivi nhập vào kho nào?</label><div class="seg" id="nhKho"><button type="button" data-kho="tn" class="on">🏬 Kho TN</button><button type="button" data-kho="bd">🏬 Kho BD</button></div></div>
         <label>Nhà cung cấp / ghi chú</label><input id="nhNote" placeholder="VD: Nhập từ NCC A, phiếu số 12">
         <div class="btns"><button type="button" class="btn pri" id="nhGo">✅ Nhập kho</button></div>
         <div id="nhHist" style="margin-top:10px"></div></div>
@@ -695,6 +697,8 @@
         <div class="sub" style="margin-bottom:6px">Tồn kho đã tự trừ hàng xuất bán / linh kiện / đổi bảo hành. File gồm: tồn đầu ngày, nhập, xuất trong ngày, tồn cuối ngày, danh sách seri còn trong kho, chi tiết hàng xuất.</div>
         <input type="file" id="stockFile" accept=".xlsx,.xls,.csv,text/csv" style="display:none">
         <div class="sub" style="margin:8px 0">File Excel chỉ cần 2 cột: <b>Tên sản phẩm · Số lượng</b>. Seri do Kho điền khi xuất hàng. (Có thể thêm cột Bảo hành (tháng), Mã hàng, <b>Link tham khảo</b> nếu muốn.)</div>
+        <div id="tvBox"></div>
+        <div id="lowBox"></div>
         <input id="stQ" type="search" placeholder="Tìm model, hãng, tên SP hoặc seri…" autocomplete="off">
         <div id="stockTable" style="margin-top:10px"></div>
         <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">🔀 Gộp tên sản phẩm bị trùng</summary>
@@ -925,7 +929,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.22";
+window.APP_BUILD = "2026-12-09.25";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1685,7 +1689,7 @@ window.APP_BUILD = "2026-12-09.22";
       ${t.ship ? `<div class="sub" style="margin-top:4px">🚚 ${shipText(t)} · trả ${fmt(t.ship.date)}</div>` : ""}
       ${t.pay && !hidePrice() ? `<div class="sub" style="margin-top:4px">💰 ${PAY[t.pay.status]}: <b style="color:${t.pay.status === "cong_no" ? "var(--bad)" : "var(--ok)"}">${money(t.pay.amount)}</b>${t.pay.status === "cong_no" && t.pay.total && t.pay.advance ? ` <span class="sub">(tổng ${money(t.pay.total)}${t.pay.advance ? ` – tạm ứng ${money(t.pay.advance)}` : ""})</span>` : ""}${t.pay.status === "da_tt" && t.pay.paidDate ? " · " + fmt(t.pay.paidDate) : ""}${t.stage === "cong_no" ? ` · nợ ${debtAge(t)} ngày${debtAge(t) >= DEBT_DAYS ? ' <b style="color:var(--bad)">⏰ cần thu</b>' : ""}` : ""}</div>` : ""}
       ${gdLine(t)}${exLine(t.code)}
-      <div class="sub" style="margin-top:4px">${esc(t.code)} · nhận ${fmt(t.createdAt)} ${isLate(t) ? `<b style="color:var(--bad)">(🚨 tồn ${daysSince(t.createdAt)} ngày)</b>` : `(${daysSince(t.createdAt)} ngày)`}</div>
+      ${t.grp && t.grp !== t.code ? `<div class="sub" style="margin-top:4px;color:#0e7490">🧾 Thuộc phiếu <b>${esc(t.grp)}</b></div>` : ""}<div class="sub" style="margin-top:4px">${esc(t.code)} · nhận ${fmt(t.createdAt)} ${isLate(t) ? `<b style="color:var(--bad)">(🚨 tồn ${daysSince(t.createdAt)} ngày)</b>` : `(${daysSince(t.createdAt)} ngày)`}</div>
       ${btns || ""}${testDelBtn(t)}
     </div>`;
   }
@@ -1976,7 +1980,7 @@ window.APP_BUILD = "2026-12-09.22";
   let recvBatch = null;
   function drawBatch(){
     const b = recvBatch;
-    $("#batchBox").innerHTML = b && b.items.length ? `<div class="found" style="margin-bottom:6px">🧾 Đã nhận cho <b>${esc(b.customer)}</b> (${b.items.length} hàng):<br>${b.items.map((x, i) => `${i + 1}. ${esc(x.product)} · SN ${esc(x.serial)} – ${x.text}`).join("<br>")}
+    $("#batchBox").innerHTML = b && b.items.length ? `<div class="found" style="margin-bottom:6px">🧾 ${b.grp ? `Phiếu <b>${esc(b.grp)}</b> · ` : ""}Đã nhận cho <b>${esc(b.customer)}</b> (${b.items.length} hàng – lưu chung 1 phiếu):<br>${b.items.map((x, i) => `${i + 1}. ${esc(x.product)} · SN ${esc(x.serial)} – ${x.text}`).join("<br>")}
       <div style="margin-top:6px"><button type="button" class="btn sm" id="batchEnd">✔ Xong khách này</button></div></div>` : "";
     $("#itemHead").textContent = b && b.items.length ? `Hàng thứ ${b.items.length + 1} – Tên sản phẩm *` : "Tên sản phẩm *";
     if ($("#batchEnd")) $("#batchEnd").onclick = () => { recvBatch = null; F.reset(); setTKind(""); recvType = null; bhMode = "sua"; refreshRecv(); };
@@ -2031,6 +2035,7 @@ window.APP_BUILD = "2026-12-09.22";
     if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Lấy hàng từ chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
     if (rcvHow === "grab" && !rcvPhoneOk(F.rcvGrabPhone.value)) { toast("Grab gửi tới: nhập số điện thoại người gửi (bắt buộc)"); F.rcvGrabPhone.focus(); return; }
     const t0 = Object.assign({id: uid(), code: code(), type: recvType, issue, createdAt: new Date().toISOString(), }, F.accOn.checked ? {accessories: F.acc.value.trim()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.ttest.value ? {test: true} : {}, issueLater ? {issueLater: true} : {}, {history: []}, base);
+    const sameB = recvBatch && norm(recvBatch.customer) === norm(base.customer); t0.grp = sameB && recvBatch.grp ? recvBatch.grp : t0.code;   // 🧾 nhiều mặt hàng của 1 khách = 1 phiếu chung (mã phiếu của hàng đầu tiên)
     t0.recv = rcvHow === "chanh" ? {how: "chanh", carrier: F.rcvCarrier.value.trim(), phone: F.rcvCarrierPhone.value.trim()}
       : rcvHow === "grab" ? {how: "grab", phone: F.rcvGrabPhone.value.trim(), name: F.rcvGrabName.value.trim(), driver: F.rcvGrabDriver.value.trim()} : {how: "cty"};
     if (recvType === "bh") { t0.purchaseDate = pd; t0.months = Number(mo); t0.warrantyText = remain(pd, mo).text; }
@@ -2056,6 +2061,7 @@ window.APP_BUILD = "2026-12-09.22";
     } catch(err){ return; }
     const label = isEx ? `🔄 Đổi mới → SN ${t.exchange.newSerial} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển` : issueLater ? "📞 Chưa rõ lỗi – chờ GĐ liên hệ khách" : stage === "cho_gd" ? "🛠️ Sửa chữa – chờ GĐ duyệt" : "🛡️ Bảo hành – chuyển Kho → Kỹ thuật";
     if (!recvBatch || norm(recvBatch.customer) !== norm(base.customer)) recvBatch = {customer: base.customer, items: []};
+    recvBatch.grp = t.grp;
     recvBatch.items.push({product: t.product, serial: t.serial, text: label});
     if (more) {   // giữ tên khách & SĐT, xóa phần hàng để nhập hàng tiếp theo
       const c = F.customer.value, ph = F.phone.value;
@@ -2147,11 +2153,44 @@ window.APP_BUILD = "2026-12-09.22";
     host.querySelector("[data-scanwl]").onclick = () => openScanner(sn => { q.value = sn; q.dispatchEvent(new Event("input", {bubbles: true})); });
   }
 
+  /* ---------- 🧾 PHIẾU NHIỀU MẶT HÀNG: các hàng cùng tk.grp (phiếu cũ: cùng khách + SĐT + ngày nhận) gom 1 phiếu ---------- */
+  const grpKey = t => t.grp || ("~" + norm(t.customer) + "|" + String(t.phone || "").replace(/\D/g, "") + "|" + iso(new Date(t.createdAt || 0)));
+  const grpOf = t => { const k = grpKey(t); return tickets.filter(x => grpKey(x) === k && x.stage !== "huy").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")); };
+  const grpCode = L => L[0].grp || L[0].code;
+  function grpCard(L){ const f = L[0], nDone = L.filter(x => CLOSED.includes(x.stage)).length, open = L.filter(x => !CLOSED.includes(x.stage));
+    return `<div class="grpbox" style="border:2px solid #0e7490;border-radius:16px;padding:10px;margin:10px 0;background:rgba(14,116,144,.05)">
+      <div class="row" style="align-items:flex-start"><div><div style="font-weight:800;color:#0e7490">🧾 Phiếu ${esc(grpCode(L))} · ${L.length} mặt hàng</div>
+        <div class="sub">${esc(f.customer)}${f.phone ? " · " + esc(f.phone) : ""} · nhận ${fmt(f.createdAt)}</div>
+        <div style="font-size:13px;margin-top:3px">✅ Xong <b>${nDone}</b>/${L.length}${open.length ? ` · ⏳ đang xử lý <b>${open.length}</b>` : ""}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn sm" data-grpv="${esc(f.id)}">📄 Xem cả phiếu</button><button type="button" class="btn sm pri" data-grpadd="${esc(f.id)}">➕ Thêm hàng vào phiếu</button></div></div>
+      <div class="list" style="margin-top:6px">${open.map(t => tkCard(t)).join("")}</div></div>`; }
+  function showGroup(id){ const t0 = tickets.find(x => x.id === id); if (!t0) return; const L = grpOf(t0);
+    $("#detail").innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">🧾 Phiếu ${esc(grpCode(L))}</h2>
+      <div class="sub">${esc(t0.customer)}${t0.phone ? " · " + esc(t0.phone) : ""} · nhận ${fmtTime(L[0].createdAt)} · <b>${L.length} mặt hàng</b> · xong ${L.filter(x => CLOSED.includes(x.stage)).length}/${L.length}</div>
+      <table class="ptable" style="margin-top:8px"><tr><th style="width:28px">#</th><th style="text-align:left;width:auto">Mặt hàng · seri · lỗi</th><th>Tình trạng</th></tr>
+      ${L.map((t, i) => `<tr data-grpit="${esc(t.id)}" style="cursor:pointer"><td>${i + 1}</td><td style="text-align:left"><span class="tag ${t.type}">${TYPE[t.type] || ""}</span><b>${esc(t.product)}</b><div class="sub">SN ${esc(t.serial)} · ${esc(t.code)}</div>${t.issue ? `<div style="font-size:13px">⚠️ ${esc(t.issue)}</div>` : ""}${t.accessories ? `<div class="sub">🎒 ${esc(t.accessories)}</div>` : ""}</td><td><span class="badge ${(STAGES[t.stage] || {}).cls || ""}">${esc((STAGES[t.stage] || {label: t.stage}).label)}</span></td></tr>`).join("")}</table>
+      <div class="sub" style="margin-top:6px">Chạm vào từng mặt hàng để xem chi tiết / xử lý.</div>
+      <div class="btns"><button type="button" class="btn pri" data-grpadd="${esc(t0.id)}">➕ Thêm hàng vào phiếu</button><button type="button" class="btn" data-close="detailBg">Đóng</button></div>`;
+    open("detailBg");
+    $("#detail").querySelectorAll("[data-grpit]").forEach(tr => tr.onclick = () => showDetail(tr.dataset.grpit)); }
+  async function grpAdd(id){ const t0 = tickets.find(x => x.id === id); if (!t0) return; const L = grpOf(t0); close("detailBg");
+    if (role !== "bh" && !boss) { toast("Thêm hàng vào phiếu ở tab Bảo hành – Sửa chữa"); return; }
+    const gc = grpCode(L), fix = L.filter(x => x.grp !== gc).map(x => Object.assign({}, x, {grp: gc}));   // phiếu cũ chưa có mã phiếu chung → ghi vào để hàng mới gom đúng phiếu
+    if (fix.length) { try { await putMany("tk", fix); } catch(e){ return; } }
+    F.reset(); setTKind(""); recvType = null; bhMode = "sua"; F.customer.value = t0.customer || ""; F.phone.value = t0.phone || "";
+    recvBatch = {customer: t0.customer, grp: grpCode(L), items: L.map(x => ({product: x.product, serial: x.serial, text: (STAGES[x.stage] || {label: x.stage}).label}))};
+    refreshRecv(); F.scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => F.product.focus(), 400);
+    toast(`Nhập hàng mới cho phiếu ${grpCode(L)} – bấm “➕ Lưu & thêm hàng mới” hoặc Lưu`); }
+  document.addEventListener("click", e => { const v = e.target.closest("[data-grpv]"), a = e.target.closest("[data-grpadd]"); if (!v && !a) return; e.stopPropagation(); e.preventDefault();
+    if (v) showGroup(v.dataset.grpv); else grpAdd(a.dataset.grpadd); }, true);
   function renderBH(){
     drawWLookup($("#wlBh")); drawRiBatches();
     refreshRecv();
     const trk = tickets.filter(t => !CLOSED.includes(t.stage)).sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||""));
-    $("#trackList").innerHTML = trk.length ? trk.map(t => tkCard(t)).join("") : `<div class="empty">Không có hàng đang xử lý.</div>`;
+    const seenG = new Set(), parts = [];
+    trk.forEach(t => { const k = grpKey(t); if (seenG.has(k)) return; seenG.add(k); const L = grpOf(t);
+      parts.push(L.length > 1 ? grpCard(L) : tkCard(t, `<div style="margin-top:6px"><button type="button" class="btn sm" data-grpadd="${esc(t.id)}">➕ Thêm hàng vào phiếu này</button></div>`)); });
+    $("#trackList").innerHTML = trk.length ? parts.join("") : `<div class="empty">Không có hàng đang xử lý.</div>`;
     const done = tickets.filter(t => CLOSED.includes(t.stage)).sort((a,b) => (b.updatedAt||"").localeCompare(a.updatedAt||"")).slice(0,20);
     $("#doneList").innerHTML = done.length ? done.map(t => tkCard(t)).join("") : `<div class="empty">Chưa có.</div>`;
     ["#trackList","#doneList"].forEach(s => bindCards($(s)));
@@ -2606,7 +2645,8 @@ window.APP_BUILD = "2026-12-09.22";
     $("#gdOpenChips").querySelectorAll("[data-of]").forEach(b => b.onclick = () => { gdOpenF = b.dataset.of; drawGdOpen(); });
     const L = all.filter(t => gdOpenF === "all" || t.stage === gdOpenF);
     box.innerHTML = L.length ? L.slice(0, 60).map(t => card(t)).join("") : `<div class="empty">Không có hàng sửa chữa / bảo hành cần xử lý.</div>`; bindAny(box); }
-  function drawGdStock(){ const box = $("#gdStockBody"); if (!box || $("#gdStockBox").classList.contains("hide")) return;
+  function drawGdStock(){ const box = $("#gdStockBody"); try { const lw = lowStock(); const bd = $("#gdStockBadge"); if (bd) { bd.textContent = lw.low.length; bd.classList.toggle("hide", !lw.low.length); } if ($("#gdLowBox")) $("#gdLowBox").innerHTML = lowHtml(lw, "gd"); lowBind($("#gdLowBox")); if ($("#gdTvBox")) $("#gdTvBox").innerHTML = tvSumHtml("gd"); } catch(e){}
+    if (!box || $("#gdStockBox").classList.contains("hide")) return;
     const d = iso(new Date()), q = norm($("#gdStockQ").value || ""), S = stockReport(d, d).filter(r => !q || norm(r.name).includes(q));
     $("#gdStockSum").textContent = `${S.filter(r => r.ton > 0).length} mặt hàng · ${S.reduce((a, r) => a + Math.max(0, r.ton), 0).toLocaleString("vi-VN")} cái`;
     box.innerHTML = S.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Nhập hôm nay</th><th>Xuất hôm nay</th><th>Tồn</th></tr>${S.slice(0, 200).map(r => `<tr><td>${esc(r.name)}</td><td>${r.nhap || ""}</td><td>${r.xuat || ""}</td><td><b style="color:${r.ton > 0 ? "var(--ok)" : "var(--bad)"}">${r.ton}</b></td></tr>`).join("")}</table>${S.length > 200 ? `<div class="sub">… còn ${S.length - 200} mặt hàng – gõ tên để tìm</div>` : ""}` : `<div class="empty">Không có sản phẩm.</div>`; }
@@ -5191,7 +5231,7 @@ window.APP_BUILD = "2026-12-09.22";
 
   /* ================= LỊCH SỬ KHO (thẻ kho): lô nhập, xuất cho ai, thuộc lô nào ================= */
   // Hàng có seri: biết chính xác seri thuộc lô nhập nào. Hàng không seri: phân bổ theo "nhập trước – xuất trước" (FIFO).
-  const MV_KIND = {muon: "Khách mượn (tạm trừ kho)", muon_tra: "Khách trả hàng mượn", muon_cty: "Công ty mượn hàng (cộng kho)", muon_cty_tra: "Công ty trả hàng mượn (trừ kho)", nhap: "Nhập hàng", kiemke: "Kiểm kê", xuat: "Xuất bán", linhkien: "Linh kiện sửa chữa", linhkien_tra: "Hoàn linh kiện về kho", doimoi: "Xuất đổi bảo hành", lammoi: "Xuất làm mới sản phẩm", lk_tam: "⏳ KT xuất tạm linh kiện", lk_tam_tra: "Trả linh kiện xuất tạm", tang: "🎁 Xuất tặng (công ty)", congtrinh: "Tạm xuất đi công trình", congtrinh_tra: "Công trình trả về kho", gan_seri: "Bổ sung seri (chuyển sang hàng có seri)", nangcap: "Xuất nâng cấp sản phẩm", nangcap_nhap: "Nhập sản phẩm nâng cấp", nangcap_huy: "Hoàn kho (hủy nâng cấp)", lk_test: "Kỹ thuật mượn linh kiện test", lk_test_tra: "Kỹ thuật trả linh kiện test",
+  const MV_KIND = {chuyenkho: "🔁 Chuyển kho Tivi (TN ↔ BD)", muon: "Khách mượn (tạm trừ kho)", muon_tra: "Khách trả hàng mượn", muon_cty: "Công ty mượn hàng (cộng kho)", muon_cty_tra: "Công ty trả hàng mượn (trừ kho)", nhap: "Nhập hàng", kiemke: "Kiểm kê", xuat: "Xuất bán", linhkien: "Linh kiện sửa chữa", linhkien_tra: "Hoàn linh kiện về kho", doimoi: "Xuất đổi bảo hành", lammoi: "Xuất làm mới sản phẩm", lk_tam: "⏳ KT xuất tạm linh kiện", lk_tam_tra: "Trả linh kiện xuất tạm", tang: "🎁 Xuất tặng (công ty)", congtrinh: "Tạm xuất đi công trình", congtrinh_tra: "Công trình trả về kho", gan_seri: "Bổ sung seri (chuyển sang hàng có seri)", nangcap: "Xuất nâng cấp sản phẩm", nangcap_nhap: "Nhập sản phẩm nâng cấp", nangcap_huy: "Hoàn kho (hủy nâng cấp)", lk_test: "Kỹ thuật mượn linh kiện test", lk_test_tra: "Kỹ thuật trả linh kiện test",
     doimoi_tra: "Hoàn máy đổi về kho", thaomay: "Máy bị tháo linh kiện", thaomay_tra: "Trả máy tháo về kho", trahang: "Khách trả hàng (hủy đơn)"};
   const refDoc = code => { const c = String(code || "").split(" · ")[0]; return c ? (orders.find(o => o.code === c) || tickets.find(t => t.code === c)) : null; };
   function buildLedgers(){
@@ -5681,6 +5721,7 @@ window.APP_BUILD = "2026-12-09.22";
           ${!l.gift && !l.direct && !hasAct(l.product) ? `<label style="display:flex;gap:8px;align-items:center;color:#7c3aed;font-size:14px;margin:8px 0 0;cursor:pointer"><input type="checkbox" class="xkactOn" data-i="${i}" ${(l.actCodes || []).length ? "checked" : ""} style="width:20px;height:20px;margin:0"> 🔑 Có mã kích hoạt (box Android, phần mềm…)</label>` : ""}
           ${!l.gift && !l.direct ? `<div class="xkactW ${hasAct(l.product) || (l.actCodes || []).length ? "" : "hide"}" data-i="${i}" style="margin-top:8px;padding:8px;border:2px solid #7c3aed;border-radius:10px;background:rgba(124,58,237,.05)"><label style="margin-top:0;color:#7c3aed">🔑 Mã kích hoạt <span class="sub">(mỗi dòng 1 mã – theo thứ tự seri; không có thì để trống)</span></label>
             <textarea class="xkact" data-i="${i}" rows="${Math.min(6, Math.max(1, l.qty))}" placeholder="Mã kích hoạt (mỗi dòng 1 mã)">${esc((l.actCodes || []).join("\n"))}</textarea><div class="sub">Có mã → tự ghi vào sổ bảo hành và chuyển sang mục 💿 Phần mềm</div></div>` : ""}</div>`).join("")}
+      ${(o.lines || []).some(l => !l.direct && isTV(l.product)) ? `<div style="margin-top:10px;padding:8px 10px;border:2px solid #0e7490;border-radius:12px;background:rgba(14,116,144,.06)"><label style="margin-top:0;color:#0e7490">📺 Xuất Tivi từ kho nào? <span class="sub">(seri thì theo kho của seri)</span></label><div class="seg" id="xkKho"><button type="button" data-kho="tn" class="on">🏬 Kho TN</button><button type="button" data-kho="bd">🏬 Kho BD</button></div></div>` : ""}
       <div id="xkApproveW" class="hide" style="margin-top:10px;padding:10px;border:2px solid var(--bad);border-radius:10px">
         <label style="display:flex;gap:8px;align-items:flex-start;color:var(--bad);font-size:14px;margin:0"><input type="checkbox" id="xkApprove" style="width:auto;margin:3px 0 0"> <span><b>Kho duyệt xuất các seri bị cảnh báo</b> (đã kiểm tra, không phải máy đổi cho khách khác)</span></label>
         <input id="xkApproveNote" placeholder="Ghi chú kiểm tra (bắt buộc khi duyệt)" style="margin-top:8px"></div>
@@ -5792,7 +5833,7 @@ window.APP_BUILD = "2026-12-09.22";
       // phần không lấy từ kho seri (hàng không seri, đối chiếu bằng ảnh, seri gõ tay lúc xuất) -> trừ theo số lượng
       // (tính TRƯỚC khi đánh dấu seri đã xuất, để không trừ kho 2 lần)
       const mvOut = (o.lines || []).map((l, i) => { if (l.direct) return null; const fromSn = serials[i].filter(sn => { const x = findStock(sn); return x && x.status === "in"; }).length, rest = Number(l.qty || 0) - fromSn;
-        return rest > 0 ? {id: "mv_" + uid(), product: l.product, qty: -rest, at: now, kind: "xuat", ref: o.code} : null; }).filter(Boolean);
+        return rest > 0 ? Object.assign({id: "mv_" + uid(), product: l.product, qty: -rest, at: now, kind: "xuat", ref: o.code}, isTV(l.product) && $("#xkKho") ? {kho: khoV("xkKho")} : {}) : null; }).filter(Boolean);
       // trừ tồn kho: đánh dấu seri đã xuất
       const outs = serials.flat().map(findStock).filter(Boolean).map(x => Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: now}));
       if (outs.length) await putMany("st", outs);
@@ -5983,7 +6024,93 @@ window.APP_BUILD = "2026-12-09.22";
   function refreshProdList(){
     $("#prodList").innerHTML = productNames().map(p => `<option value="${esc(p)}">`).join("");
   }
+  // ⚠️ cảnh báo tồn kho dưới LOW_STOCK (10): sắp hết = 1–9 cái · đã hết = 0 (chỉ tính hàng từng có nhập / xuất)
+  const LOW_STOCK = 10; let stLowF = "";
+  function lowStock(){ const seen = new Map(), had = new Set();
+    products.forEach(p => { if (!p.hidden) seen.set(norm(p.name), p.name); });
+    stock.forEach(x => { const k = norm(x.product); had.add(k); if (!seen.has(k)) seen.set(k, x.product); });
+    moves.forEach(m => { if (m.kind === "seed" || m.ext) return; const k = norm(m.product); had.add(k); if (!seen.has(k)) seen.set(k, m.product); });
+    const hid = new Set(products.filter(p => p.hidden).map(p => norm(p.name))), low = [], out = [];
+    seen.forEach((name, k) => { if (hid.has(k)) return; const n = stockOf(name) ?? 0; if (n > 0 && n < LOW_STOCK) low.push({name, n}); else if (n <= 0 && had.has(k)) out.push({name, n: 0}); });
+    low.sort((a, b) => a.n - b.n || a.name.localeCompare(b.name, "vi")); out.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    return {low, out}; }
+  const lowHtml = (lw, where) => !lw.low.length && !lw.out.length ? "" : `<div style="margin:8px 0;padding:10px 12px;border:2px solid #f59e0b;border-radius:14px;background:rgba(245,158,11,.08)">
+      <div style="font-weight:700;color:#b45309">⚠️ Cảnh báo tồn kho dưới ${LOW_STOCK}</div>
+      <div style="font-size:14px;margin-top:2px"><b style="color:#b45309">${lw.low.length}</b> mặt hàng sắp hết (còn 1–${LOW_STOCK - 1}) · <b style="color:var(--bad)">${lw.out.length}</b> mặt hàng đã hết (tồn 0)</div>
+      ${lw.low.length ? `<div style="font-size:13px;margin-top:6px;max-height:${where === "gd" ? 260 : 150}px;overflow:auto">${lw.low.slice(0, where === "gd" ? 200 : 30).map(x => `<div>• ${esc(x.name)} – còn <b style="color:#b45309">${x.n}</b></div>`).join("")}${lw.low.length > (where === "gd" ? 200 : 30) ? `<div class="sub">… và ${lw.low.length - (where === "gd" ? 200 : 30)} mặt hàng khác</div>` : ""}</div>` : ""}
+      ${where === "wh" ? `<div class="chips" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="chip ${stLowF === "low" ? "sel" : ""}" data-lowf="low">⚠️ Chỉ xem hàng sắp hết (${lw.low.length})</button><button type="button" class="chip ${stLowF === "out" ? "sel" : ""}" data-lowf="out">⛔ Chỉ xem hàng đã hết (${lw.out.length})</button>${stLowF ? `<button type="button" class="chip" data-lowf="">✖ Xem tất cả</button>` : ""}</div>` : ""}</div>`;
+  const lowBind = box => box && box.querySelectorAll("[data-lowf]").forEach(b => b.onclick = () => { stLowF = stLowF === b.dataset.lowf ? "" : b.dataset.lowf; drawStock(); });
+  /* ---------- 📺 TỒN KHO TIVI CHIA 2 KHO: Kho TN · Kho BD ----------
+     mv.kho / st.kho = "tn" | "bd" (chưa ghi = Kho TN); xuất không ghi kho thì trừ Kho TN trước, hết mới trừ Kho BD.
+     Chuyển kho: mv kind "chuyenkho" qty 0 (tổng tồn không đổi) {from, to, n: số lượng hàng không seri, sns: seri chuyển}. */
+  const TV_KHO = {tn: "Kho TN", bd: "Kho BD"}; let stTvF = false;
+  const isTV = name => { const p = findProduct(name); if (p && p.tv != null) return !!p.tv; return /^(tivi|tv)\b/.test(norm(name)); };
+  const khoV = id => document.querySelector(`#${id} button.on`)?.dataset.kho || "tn";
+  document.addEventListener("click", e => { const b = e.target.closest(".seg [data-kho]"); if (!b) return; b.parentElement.querySelectorAll("[data-kho]").forEach(x => x.classList.toggle("on", x === b)); });
+  function tvSplit(name){ const k = norm(name), r = {tn: 0, bd: 0}, sn = {tn: 0, bd: 0};
+    stock.forEach(x => { if (x.status === "in" && norm(x.product) === k) { const kk = x.kho === "bd" ? "bd" : "tn"; r[kk]++; sn[kk]++; } });
+    moves.filter(m => !m.ext && m.kind !== "seed" && norm(m.product) === k).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(m => {
+      if (m.kind === "chuyenkho") { const n = Number(m.n) || 0, f = m.from === "bd" ? "bd" : "tn"; r[f] -= n; r[f === "tn" ? "bd" : "tn"] += n; return; }
+      const q = Number(m.qty) || 0; if (!q) return;
+      let kk = m.kho; if (kk !== "tn" && kk !== "bd") kk = q > 0 ? "tn" : r.tn >= -q ? "tn" : r.bd >= -q ? "bd" : r.tn >= r.bd ? "tn" : "bd";
+      r[kk] += q; });
+    return {tn: r.tn, bd: r.bd, snTn: sn.tn, snBd: sn.bd}; }
+  function tvNames(){ const m = new Map(), hid = new Set(products.filter(p => p.hidden).map(p => norm(p.name)));
+    products.forEach(p => m.set(norm(p.name), p.name)); stock.forEach(x => m.has(norm(x.product)) || m.set(norm(x.product), x.product));
+    moves.forEach(x => { if (!x.ext && x.kind !== "seed" && !m.has(norm(x.product))) m.set(norm(x.product), x.product); });
+    return [...m.entries()].filter(([k, n]) => isTV(n) && !(hid.has(k) && !(stockOf(n) > 0))).map(([, n]) => n).sort((a, b) => a.localeCompare(b, "vi")); }
+  function tvSumHtml(where){ const L = tvNames().map(n => Object.assign({name: n}, tvSplit(n))); if (!L.length) return "";
+    const T = L.reduce((a, r) => ({tn: a.tn + Math.max(0, r.tn), bd: a.bd + Math.max(0, r.bd)}), {tn: 0, bd: 0});
+    const list = L.filter(r => r.tn || r.bd);
+    return `<div style="margin:8px 0;padding:10px 12px;border:2px solid #0e7490;border-radius:14px;background:rgba(14,116,144,.06)">
+      <div style="font-weight:700;color:#0e7490">📺 Tồn kho Tivi theo kho</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div class="stat" style="text-align:center"><b style="color:#0e7490">${T.tn}</b><span>🏬 Kho TN</span></div><div class="stat" style="text-align:center"><b style="color:#7c3aed">${T.bd}</b><span>🏬 Kho BD</span></div></div>
+      ${where === "gd" && list.length ? `<table class="ptable" style="margin-top:8px"><tr><th style="text-align:left;width:auto">Tivi</th><th>Kho TN</th><th>Kho BD</th><th>Tổng</th></tr>${list.map(r => `<tr><td>${esc(r.name)}</td><td><b style="color:#0e7490">${r.tn}</b></td><td><b style="color:#7c3aed">${r.bd}</b></td><td>${r.tn + r.bd}</td></tr>`).join("")}</table>` : ""}
+      ${where === "wh" ? `<div class="chips" style="margin-top:8px"><button type="button" class="chip ${stTvF ? "sel" : ""}" data-tvf="1">📺 ${stTvF ? "✖ Bỏ lọc – xem tất cả" : `Chỉ xem Tivi (${L.length} mặt hàng)`}</button></div>` : ""}</div>`; }
+  const tvLine = name => { const s = tvSplit(name); return `<div style="font-size:13px;margin-top:3px;color:#0e7490">📺 <b>Kho TN: ${s.tn}</b> · <b style="color:#7c3aed">Kho BD: ${s.bd}</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-tvk="${esc(name)}" style="padding:2px 8px;font-size:12px">🔁 Chuyển kho / sửa theo kho</button>` : ""}</div>`; };
+  // 🔁 chuyển Tivi giữa 2 kho · ✏️ đặt lại số tồn từng kho
+  function openTvKho(name){ const s = tvSplit(name), snIn = inStock(name);
+    $("#actForm").innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">📺 ${esc(name)}</h2>
+      <div class="stats" style="grid-template-columns:1fr 1fr;margin:8px 0"><div class="stat"><b style="color:#0e7490">${s.tn}</b><span>🏬 Kho TN</span></div><div class="stat"><b style="color:#7c3aed">${s.bd}</b><span>🏬 Kho BD</span></div></div>
+      <div class="seg" id="tvMode"><button type="button" class="on" data-m="mv">🔁 Chuyển kho</button><button type="button" data-m="set">✏️ Sửa số tồn từng kho</button></div>
+      <div id="tvMv"><label>Chuyển từ</label><div class="seg" id="tvFrom"><button type="button" data-kho="tn" class="on">Kho TN → Kho BD</button><button type="button" data-kho="bd">Kho BD → Kho TN</button></div>
+        <div id="tvSnW"></div>
+        <label>Số lượng chuyển <span class="sub" id="tvQh"></span></label><input id="tvQ" type="number" inputmode="numeric" min="0" value="1"></div>
+      <div id="tvSet" class="hide"><div class="sub" style="margin-top:8px">Điền số Tivi ĐÚNG đang có ở từng kho – app tự ghi kiểm kê chênh lệch.</div>
+        <label>🏬 Kho TN</label><input id="tvSetTn" type="number" inputmode="numeric" min="0" value="${Math.max(0, s.tn)}">
+        <label>🏬 Kho BD</label><input id="tvSetBd" type="number" inputmode="numeric" min="0" value="${Math.max(0, s.bd)}"></div>
+      <label>Ghi chú</label><input id="tvNote" placeholder="VD: chuyển cho cửa hàng BD bán">
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="button" class="btn pri" id="tvGo">✅ Lưu</button></div>`;
+    open("actBg"); $("#actForm").onsubmit = e => { e.preventDefault(); $("#tvGo").click(); }; const pick = new Set();
+    const draw = () => { const f = khoV("tvFrom"), L = snIn.filter(x => (x.kho === "bd" ? "bd" : "tn") === f), qtyPart = Math.max(0, s[f] - (f === "tn" ? s.snTn : s.snBd));
+      $("#tvSnW").innerHTML = L.length ? `<label>Chọn seri chuyển (${L.length} seri ở ${TV_KHO[f]})</label><div class="chips" style="flex-wrap:wrap">${L.map(x => `<button type="button" class="chip ${pick.has(x.id) ? "sel" : ""}" data-tvsn="${esc(x.id)}">${esc(x.serial)}</button>`).join("")}</div>` : "";
+      $("#tvSnW").querySelectorAll("[data-tvsn]").forEach(b => b.onclick = () => { pick.has(b.dataset.tvsn) ? pick.delete(b.dataset.tvsn) : pick.add(b.dataset.tvsn); draw(); });
+      $("#tvQh").textContent = L.length ? `(hàng không seri – còn ${qtyPart} ở ${TV_KHO[f]})` : `(còn ${qtyPart} ở ${TV_KHO[f]})`;
+      if (L.length && !$("#tvQ")._touched) $("#tvQ").value = 0; $("#tvQ").max = qtyPart; return {f, L, qtyPart}; };
+    $("#tvQ").oninput = () => { $("#tvQ")._touched = true; };
+    $("#tvFrom").addEventListener("click", () => setTimeout(() => { pick.clear(); draw(); }));
+    $("#tvMode").querySelectorAll("button").forEach(b => b.onclick = () => { $("#tvMode").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); $("#tvMv").classList.toggle("hide", b.dataset.m !== "mv"); $("#tvSet").classList.toggle("hide", b.dataset.m !== "set"); });
+    draw();
+    $("#tvGo").onclick = async () => { const mode = $("#tvMode button.on").dataset.m, now = new Date().toISOString(), note = $("#tvNote").value.trim(), btn = $("#tvGo");
+      if (mode === "mv") { const {f, L, qtyPart} = draw(), t = f === "tn" ? "bd" : "tn", n = Math.max(0, parseInt($("#tvQ").value, 10) || 0), sns = L.filter(x => pick.has(x.id));
+        if (!n && !sns.length) { toast("Chọn seri hoặc điền số lượng cần chuyển"); return; }
+        if (n > qtyPart) { toast(`${TV_KHO[f]} chỉ còn ${qtyPart} cái (không seri)`); $("#tvQ").focus(); return; }
+        btn.disabled = true;
+        try { if (sns.length) await putMany("st", sns.map(x => Object.assign({}, x, {kho: t, khoAt: now})));
+          await put("mv", {id: "mv_" + uid(), product: name, qty: 0, kind: "chuyenkho", from: f, to: t, n, sns: sns.map(x => x.serial), at: now, ref: `${TV_KHO[f]} → ${TV_KHO[t]}${note ? " – " + note : ""}`, by: actor()});
+          toast(`Đã chuyển ${n + sns.length} Tivi ${TV_KHO[f]} → ${TV_KHO[t]}`); close("actBg"); drawStock(); } catch(e){ btn.disabled = false; }
+        return; }
+      const want = {tn: parseInt($("#tvSetTn").value, 10), bd: parseInt($("#tvSetBd").value, 10)};
+      if ([want.tn, want.bd].some(v => isNaN(v) || v < 0)) { toast("Số lượng không hợp lệ"); return; }
+      const cur = tvSplit(name), L = ["tn", "bd"].filter(k => want[k] !== cur[k]).map(k => ({id: "mv_" + uid(), product: name, qty: want[k] - cur[k], kind: "kiemke", kho: k, at: now, ref: `Sửa tồn ${TV_KHO[k]}: ${cur[k]} → ${want[k]}${note ? " – " + note : ""}`, by: actor()}));
+      if (!L.length) { toast("Số tồn không thay đổi"); return; }
+      btn.disabled = true; try { await putMany("mv", L); toast(`Đã sửa: Kho TN ${want.tn} · Kho BD ${want.bd}`); close("actBg"); drawStock(); } catch(e){ btn.disabled = false; } };
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-tvk]"); if (b) { e.stopPropagation(); openTvKho(b.dataset.tvk); return; }
+    const f = e.target.closest("[data-tvf]"); if (f) { stTvF = !stTvF; drawStock(); } }, true);
   function drawStock(){
+    try { $("#tvBox").innerHTML = tvSumHtml("wh"); } catch(e){}
+    try { const lw = lowStock(), c = $("#lowBtnCnt"); if (c) { c.textContent = lw.low.length; c.classList.toggle("hide", !lw.low.length); } $("#lowBox").innerHTML = lowHtml(lw, "wh"); lowBind($("#lowBox")); } catch(e){}
     const q = norm($("#stQ").value), g = new Map();
     stock.forEach(x => { const k = norm(x.product); if (!g.has(k)) g.set(k, {name: x.product, inn: 0, out: 0, months: x.months, code: x.code}); const r = g.get(k); x.status === "in" ? r.inn++ : r.out++; });
     products.forEach(p => { const k = norm(p.name); if (!g.has(k)) g.set(k, {name: p.name, inn: 0, out: 0, months: p.months, code: p.code}); });
@@ -5995,14 +6122,16 @@ window.APP_BUILD = "2026-12-09.22";
         r.sc = sn ? 1000 : ps ? ps.sc : lm ? 500 : -1; r.kinds = ps ? ps.kinds : []; });
       rows = rows.filter(r => r.sc >= 0).sort((a,b) => b.sc - a.sc || (b.inn > 0) - (a.inn > 0) || b.inn - a.inn || a.name.localeCompare(b.name, "vi")); }
     else rows.sort((a,b) => b.inn - a.inn || a.name.localeCompare(b.name, "vi"));
+    if (stTvF) rows = rows.filter(r => isTV(r.name));
+    if (stLowF) { const os = new Set(lowStock().out.map(x => norm(x.name))); rows = rows.filter(r => stLowF === "low" ? r.inn > 0 && r.inn < LOW_STOCK : r.inn <= 0 && os.has(norm(r.name))).sort((a, b) => a.inn - b.inn || a.name.localeCompare(b.name, "vi")); }
     const totalIn = [...g.values()].reduce((a,r) => a + Math.max(0, r.inn), 0);
     $("#stockSum").textContent = stock.length || products.length ? `Tồn ${totalIn} · ${g.size} mặt hàng` : "";
     const more = rows.length - 100; rows = rows.slice(0, 100);
     $("#stockTable").innerHTML = rows.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Tồn</th><th>Đã xuất</th></tr>
       ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button> <button type="button" class="cpy" data-stdel="${esc(r.name)}" title="Xóa sản phẩm khỏi tồn kho" style="padding:2px 6px">🗑️</button> <button type="button" class="cpy" data-stimg="${esc(r.name)}" title="Thêm / đổi ảnh sản phẩm" style="padding:2px 6px">📷</button>` : ""}${prImgs(r.name).length ? `<div style="display:flex;gap:4px;margin-top:4px">${prImgs(r.name).map((u, i) => `<img src="${u}" data-imgv="${esc(r.name)}" data-i="${i}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn);
-        return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 Seri ${sn}/${r.inn} – thiếu ${miss} seri</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung seri</button>` : ""}` : `<b style="color:var(--ok)">🔢 Seri ${sn}/${r.inn} – đủ seri</b>`}</div>`; })()}${(lc => `<div style="font-size:13px;margin-top:3px">📍 Vị trí: ${lc ? `<b style="color:#1d4ed8">${esc(lc)}</b>` : `<span class="sub">chưa ghi</span>`} <button type="button" class="chip" data-stloc="${esc(r.name)}" style="padding:2px 8px;font-size:12px">${lc ? "✏️ Sửa" : "➕ Ghi vị trí"}</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="cam" style="padding:2px 8px;font-size:12px">📷 Chụp ảnh</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="up" style="padding:2px 8px;font-size:12px">🖼️ Tải ảnh lên</button>${prLocImgs(r.name).map((u, i) => ` <img src="${u}" data-locv="${esc(r.name)}" data-i="${i}" alt="" style="height:34px;width:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line);vertical-align:middle;cursor:zoom-in">`).join("")}</div>`)(prLoc(r.name))}</td><td style="white-space:nowrap"><b style="color:${r.inn ? "var(--ok)" : "var(--bad)"}">${r.inn}</b>${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
+        return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 Seri ${sn}/${r.inn} – thiếu ${miss} seri</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung seri</button>` : ""}` : `<b style="color:var(--ok)">🔢 Seri ${sn}/${r.inn} – đủ seri</b>`}</div>`; })()}${(lc => `<div style="font-size:13px;margin-top:3px">📍 Vị trí: ${lc ? `<b style="color:#1d4ed8">${esc(lc)}</b>` : `<span class="sub">chưa ghi</span>`} <button type="button" class="chip" data-stloc="${esc(r.name)}" style="padding:2px 8px;font-size:12px">${lc ? "✏️ Sửa" : "➕ Ghi vị trí"}</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="cam" style="padding:2px 8px;font-size:12px">📷 Chụp ảnh</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="up" style="padding:2px 8px;font-size:12px">🖼️ Tải ảnh lên</button>${prLocImgs(r.name).map((u, i) => ` <img src="${u}" data-locv="${esc(r.name)}" data-i="${i}" alt="" style="height:34px;width:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line);vertical-align:middle;cursor:zoom-in">`).join("")}</div>`)(prLoc(r.name))}${isTV(r.name) ? tvLine(r.name) : ""}</td><td style="white-space:nowrap"><b style="color:${r.inn <= 0 ? "var(--bad)" : r.inn < LOW_STOCK ? "#b45309" : "var(--ok)"}">${r.inn}</b>${r.inn > 0 && r.inn < LOW_STOCK ? `<div style="font-size:11px;color:#b45309;font-weight:700">⚠️ sắp hết</div>` : ""}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
       : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có hàng tồn. Bấm “Nhập hàng từ file Excel” để tải danh sách lên."}</div>`;
-    $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel],[data-stimg],[data-imgv],[data-stloc],[data-locv]")) return; showStockOf(tr.dataset.p); });
+    $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel],[data-stimg],[data-imgv],[data-stloc],[data-locv],[data-tvk]")) return; showStockOf(tr.dataset.p); });
     $("#stockTable").querySelectorAll("[data-stimg]").forEach(b => b.onclick = e => { e.stopPropagation(); openProdImg(b.dataset.stimg); });
     $("#stockTable").querySelectorAll("[data-stloc]").forEach(b => b.onclick = e => { e.stopPropagation(); openProdLoc(b.dataset.stloc, b.dataset.locpic); });
     $("#stockTable").querySelectorAll("[data-stdel]").forEach(b => b.onclick = e => { e.stopPropagation(); deleteProduct(b.dataset.stdel); });
@@ -6045,6 +6174,7 @@ window.APP_BUILD = "2026-12-09.22";
     const n = stockOf(name), cur = linkOf(name);
     $("#detail").innerHTML = `<div class="grab"></div><h2>🏷️ ${esc(name)}</h2>${prImgs(name).length ? `<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 0">${prImgs(name).map((u, i) => `<img src="${u}" data-imgv="${esc(name)}" data-i="${i}" alt="" style="height:140px;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : ""}
       <div class="sub">Tồn kho: <b>${n ?? 0}</b>${list.length ? ` (trong đó ${list.length} có seri)` : ""} · đã xuất ${out.length} seri${(boss || role === "wh") ? ` <button type="button" class="btn sm" data-kkedit="${esc(name)}" style="margin-left:6px">✏️ Sửa số lượng</button>` : ""}</div>
+      ${isTV(name) ? tvLine(name) : ""}
       <div class="sub" style="margin-top:4px">📍 Vị trí: ${prLoc(name) ? `<b style="color:#1d4ed8">${esc(prLoc(name))}</b>` : "chưa ghi"}${prLocImgs(name).map((u, i) => ` <img src="${u}" data-locv="${esc(name)}" data-i="${i}" alt="" style="height:60px;border-radius:8px;border:1px solid var(--line);vertical-align:middle;cursor:zoom-in">`).join("")}</div>
       ${kkPending(name) ? `<div class="reason" style="margin-top:6px">⏳ Đang chờ Giám đốc duyệt sửa: ${kkPending(name).from} → <b>${kkPending(name).to}</b> (${esc(kkPending(name).reason)})</div>` : ""}
       ${findProduct(name)?.lastCost && !hidePrice() ? `<div class="found" style="margin-top:8px">💰 Giá vốn lần nhập gần nhất (${fmt(findProduct(name).lastCost.at)}): <b>${money(findProduct(name).lastCost.unit)}</b>/SP chưa VAT${findProduct(name).lastCost.vatQty ? ` · <b>${money(findProduct(name).lastCost.unitVat)}</b>/SP có VAT ${findProduct(name).lastCost.vatRate}%` : ""}</div>` : ""}
@@ -6639,7 +6769,7 @@ window.APP_BUILD = "2026-12-09.22";
       if (r.per > 1 && r.sns.length) r.qty = r.sns.length / r.per;
     }
     const allSn = rows.flatMap(r => r.sns.map(keySN)); if (new Set(allSn).size !== allSn.length) { toast("Có seri bị nhập trùng giữa các dòng"); return; }
-    const now = new Date().toISOString(), note = $("#nhNote").value.trim(), ref = "Nhập hàng" + (note ? " – " + note : "");
+    const now = new Date().toISOString(), note = $("#nhNote").value.trim(), nhKho = khoV("nhKho"), ref = "Nhập hàng" + (rows.some(r => isTV(r.name)) ? ` (Tivi vào ${TV_KHO[nhKho]})` : "") + (note ? " – " + note : "");
     const usedIds = new Set(products.map(p => p.id)), newPr = [];
     rows.forEach(r => { const ex = productNames().find(p => norm(p) === norm(r.name)); if (ex) { r.name = ex; return; }
       if (newPr.some(p => norm(p.name) === norm(r.name))) return;
@@ -6659,10 +6789,10 @@ window.APP_BUILD = "2026-12-09.22";
       // hàng bộ: mỗi bộ (per seri liên tiếp) = 1 dòng tồn kho, seri đầu là seri chính, các seri còn lại lưu kèm (subSerials)
       const groups = r => r.per > 1 ? Array.from({length: r.sns.length / r.per}, (_, k) => r.sns.slice(k * r.per, k * r.per + r.per)) : r.sns.map(x => [x]);
       const stList = rows.flatMap(r => groups(r).map(g => { const sn = g[0], old = findStock(sn), p = findProduct(r.name);
-        const rec = Object.assign({}, old || {}, {id: old ? old.id : stId(sn), serial: sn, product: r.name, months: p?.months ?? 12, code: p?.code || "", status: "in", importedAt: now, ref, by: actor(), photos: r.photos}, r.cost ? {unitCost: r.cost.unit, unitCostVat: r.cost.unitVat} : {});
+        const rec = Object.assign({}, old || {}, {id: old ? old.id : stId(sn), serial: sn, product: r.name, months: p?.months ?? 12, code: p?.code || "", status: "in", importedAt: now, ref, by: actor(), photos: r.photos}, r.cost ? {unitCost: r.cost.unit, unitCostVat: r.cost.unitVat} : {}, isTV(r.name) ? {kho: nhKho} : {});
         if (g.length > 1) rec.subSerials = g.slice(1); else delete rec.subSerials; return rec; }));
       if (stList.length) await putMany("st", stList);
-      const mv = rows.filter(r => !r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: r.qty, at: now, kind: "nhap", ref, by: actor(), photos: r.photos}, r.el._hasSn ? {snByPhoto: true} : {}, r.cost ? {cost: r.cost} : {}));
+      const mv = rows.filter(r => !r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: r.qty, at: now, kind: "nhap", ref, by: actor(), photos: r.photos}, r.el._hasSn ? {snByPhoto: true} : {}, r.cost ? {cost: r.cost} : {}, isTV(r.name) ? {kho: nhKho} : {}));
       // dòng có seri: ghi 1 mục lịch sử (qty 0) để hiện trong “Lần nhập gần đây”
       const log = rows.filter(r => r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: 0, snQty: r.sns.length / r.per, serials: r.sns, snPer: r.per, at: now, kind: "nhap", ref, by: actor(), photos: r.photos}, r.cost ? {cost: r.cost} : {}));
       if (mv.length + log.length) await putMany("mv", mv.concat(log));
@@ -6670,6 +6800,8 @@ window.APP_BUILD = "2026-12-09.22";
       $("#nhRows").innerHTML = ""; $("#nhNote").value = ""; nhAddRow();
     } catch(e){} finally { b.disabled = false; }
   };
+  const nhKhoSync = () => { const w = $("#nhKhoW"); if (w) w.classList.toggle("hide", ![...$("#nhRows").querySelectorAll("input")].some(i => i.value && isTV(i.value))); };
+  ["input", "change", "click"].forEach(ev => $("#nhRows").addEventListener(ev, () => setTimeout(nhKhoSync, 50)));
   function drawExt(){
     const q = norm($("#lknSearch").value || ""), g = new Map();
     extMoves().forEach(m => { const k = norm(m.product); if (!g.has(k)) g.set(k, {name: m.product, inn: 0, used: 0}); const r = g.get(k), v = Number(m.qty) || 0;
