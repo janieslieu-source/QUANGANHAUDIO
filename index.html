@@ -929,7 +929,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.25";
+window.APP_BUILD = "2026-12-09.26";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2021,7 +2021,7 @@ window.APP_BUILD = "2026-12-09.25";
     const issueLater = !!F.issueLater?.checked && !(recvType === "bh" && bhMode === "doimoi");
     const issue = F.issue.value.trim(); if (!issue && !issueLater) { toast("Hãy nhập mô tả lỗi – hoặc tick “Chưa rõ lỗi – liên hệ khách sau”"); F.issue.focus(); return; }
     if (isHead(F.product.value) && !F.actCode.value.trim() && !F.actCode2.value.trim()) { toast("Đầu karaoke: nhập mã kích hoạt (dòng thứ 2 trên tem)"); F.actCode.focus(); return; }
-    { const L = dupTickets(F.serial.value), td = iso(new Date()), same = L.filter(t => iso(new Date(t.createdAt)) === td), op = L.filter(t => !CLOSED.includes(t.stage));
+    { const L = dupTickets(F.serial.value).filter(t => t.stage !== "huy"), td = iso(new Date()), same = L.filter(t => iso(new Date(t.createdAt)) === td), op = L.filter(t => !CLOSED.includes(t.stage));
       const show = same.length ? same : op;
       if (show.length && !confirm(`${same.length ? "⛔ HÔM NAY đã nhập phiếu cho seri này" : "⚠️ Seri này đang có phiếu chưa xong"}:\n${show.slice(0, 3).map(t => `• ${t.code} – nhận ${fmtTime(t.createdAt)} – ${t.customer} – ${STAGES[t.stage]?.label || t.stage}`).join("\n")}\n\nVẫn tạo thêm phiếu mới? (Bấm Hủy nếu là phiếu trùng)`)) return; }
     const r = regOfSn(F.serial.value);
