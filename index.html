@@ -488,6 +488,9 @@
             <label>Mô tả lỗi / tình trạng *</label><textarea name="issue"></textarea>
             <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer"><input type="checkbox" name="accOn" style="width:20px;height:20px;margin:0"> 📦 Có phụ kiện kèm theo máy</label>
             <div id="accW" class="hide"><input name="acc" placeholder="Ghi rõ tên phụ kiện: VD remote, dây nguồn, adapter, 2 micro, túi đựng…" autocomplete="off" style="margin-top:6px"></div>
+            <label style="margin-top:8px">📷 Ảnh máy / tình trạng hư hỏng <span class="sub">(tối đa 3 ảnh – để đối chiếu khi trả khách)</span></label>
+            <div id="recvPics" style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0"></div>
+            <div id="recvPicBtns" style="display:flex;gap:8px"><label class="btn" style="flex:1;text-align:center;margin:0">📷 Chụp ảnh<input type="file" id="recvCam" accept="image/*" capture="environment" hidden></label><label class="btn" style="flex:1;text-align:center;margin:0">🖼️ Tải ảnh lên<input type="file" id="recvUp" accept="image/*" multiple hidden></label></div>
             <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;margin-top:8px;cursor:pointer"><input type="checkbox" name="issueLater" style="width:22px;height:22px;margin:0"> <span>📞 <b>Chưa rõ lỗi – liên hệ khách sau</b><br><span class="sub">Giám đốc liên hệ khách, điền lỗi rồi chuyển Kỹ thuật</span></span></label>
 <input type="hidden" name="ttest" value="">
             <div id="xrBox"></div>
@@ -942,7 +945,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.36";
+window.APP_BUILD = "2026-12-09.37";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1689,13 +1692,17 @@ window.APP_BUILD = "2026-12-09.36";
     const n = L.reduce((a, t) => a + tmOpen(t).length, 0);
     bannerQ.push({id: "lktam", title: `⏳ ${n} linh kiện xuất tạm chưa trả kho – có trừ kho không?`, text: L.slice(0, 3).map(t => `${t.code}: ${tmOpen(t).map(x => x.name + " ×" + x.qty).join(", ")}`).join("; ") + " · bấm “Chốt” trên phiếu", to: "kt"});
     if (!bannerOn) nextBanner(); }
+  // 📷 ảnh phiếu (lúc tiếp nhận): lưu thẳng trên phiếu tk.photos (data-url nén nhỏ)
+  const tkPhotos = t => (t && t.photos || []).filter(Boolean);
+  const tkPicLine = t => tkPhotos(t).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${tkPhotos(t).map((u, i) => `<img src="${u}" data-tkpv="${esc(t.id)}" data-i="${i}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : "";
+  document.addEventListener("click", e => { const im = e.target.closest("[data-tkpv]"); if (!im) return; e.preventDefault(); e.stopPropagation(); const t = tickets.find(x => x.id === im.dataset.tkpv); if (t) viewPic(tkPhotos(t), +im.dataset.i || 0); }, true);
   function tkCard(t, btns){
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     return `<div class="item ${isLate(t) ? "lateitem" : ""}" data-id="${esc(t.id)}">
       <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}</div>
         <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
-      ${accLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
+      ${accLine(t)}${tkPicLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
       ${t.lkAppr && (t.stage === "cho_gdlk" || t.lkAppr.status === "tu_choi" || (t.lkAppr.status === "khong_sua" && !CLOSED.includes(t.stage))) ? `<div style="margin-top:6px;font-size:13px;padding:6px 8px;border-radius:10px;background:${t.lkAppr.status === "tu_choi" || t.lkAppr.status === "khong_sua" ? "rgba(220,38,38,.08);color:var(--bad)" : "rgba(29,78,216,.08);color:#1d4ed8"}">${t.lkAppr.status === "khong_sua" ? `↩️ GĐ báo KHÔNG SỬA – trả khách: <b>${esc(t.lkAppr.note || "")}</b> · linh kiện đã hoàn kho` : t.lkAppr.status === "tu_choi" ? `✖ GĐ không duyệt: <b>${esc(t.lkAppr.note || "")}</b> – Kỹ thuật sửa lại giải pháp` : `👔 Chờ GĐ duyệt · 🩺 Bệnh: <b>${esc(t.lkAppr.diag || "")}</b> · 🔧 Giải pháp: <b>${esc(t.lkAppr.plan || "")}</b>${t.lkAppr.rows?.length ? ` · 📦 Đã xuất LK: <b>${esc(t.lkAppr.rows.map(x => `${x.name} ×${x.qty}`).join(", "))}</b>` : ""}`}</div>` : ""}${rcvLine(t)}${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
@@ -1736,6 +1743,7 @@ window.APP_BUILD = "2026-12-09.36";
         ${t.pay && !hidePrice() ? `<dt>Thanh toán</dt><dd><b>${PAY[t.pay.status]}</b> – ${money(t.pay.amount)}${t.pay.paidDate ? ` (ngày ${fmt(t.pay.paidDate)})` : ""}${t.pay.method ? " · " + esc(t.pay.method) : ""}</dd>${t.pay.note ? `<dt>Ghi chú KT</dt><dd>${esc(t.pay.note)}</dd>` : ""}` : ""}
         ${t.ship ? `<dt>Vận chuyển</dt><dd>${shipText(t)}</dd><dt>Ngày trả khách</dt><dd>${fmt(t.ship.date)}</dd>${t.ship.note ? `<dt>Ghi chú VC</dt><dd>${esc(t.ship.note)}</dd>` : ""}` : ""}
       </dl>
+      ${tkPhotos(t).length ? `<div style="margin-top:10px"><div class="sub" style="margin-bottom:4px">📷 Ảnh lúc nhận (${tkPhotos(t).length})</div><div style="display:flex;gap:8px;flex-wrap:wrap">${tkPhotos(t).map((u, i) => `<img src="${u}" data-tkpv="${esc(t.id)}" data-i="${i}" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div></div>` : ""}
       <h3 style="font-size:15px;margin:10px 0 4px">Quá trình xử lý</h3>
       <div class="tl">${(t.history||[]).map(h => `<div><b>${esc(STAGES[h.stage]?.label||h.stage)}</b><br><span class="sub">${esc(h.by)} · ${fmtTime(h.at)}</span>${h.note ? `<br>${esc(noteView(h.note))}` : ""}</div>`).join("")}</div>
       ${canKtFail(t) || canCancelTk(t) ? `<div class="btns" style="flex-wrap:wrap">${canWaitLk(t) ? `<button class="btn" id="dLkWait">⏳ Chờ linh kiện</button>` : ""}${t.stage === "cho_lk" && canKtFail(t) ? `<button class="btn okb" id="dLkOk">✅ Linh kiện đã về</button>` : ""}${canKtFail(t) ? `<button class="btn danger" id="dKtFail">↩ Trả lại khách</button>` : ""}${canCancelTk(t) ? `<button class="btn danger" id="dCancelTk">❌ Hủy phiếu</button>` : ""}</div>` : ""}
@@ -2056,6 +2064,18 @@ window.APP_BUILD = "2026-12-09.36";
   F.rcvCarrier.addEventListener("input", rcvSync); F.rcvGrabPhone.addEventListener("input", rcvSync);
   const rcvKeep = () => { const keep = ["rcvCarrier", "rcvCarrierPhone", "rcvGrabPhone", "rcvGrabName", "rcvGrabDriver"].map(n => [n, F[n].value]); return () => { keep.forEach(([n, v]) => F[n].value = v); rcvSync(); }; };   // giữ chành khi nhập tiếp hàng cùng khách
   rcvSync();
+  // 📷 ảnh tiếp nhận: chụp / tải lên tối đa 3 ảnh, nén nhỏ, đính vào phiếu khi lưu
+  let recvPics = [];
+  function drawRecvPics(){ const box = $("#recvPics"); if (!box) return;
+    box.innerHTML = recvPics.length ? recvPics.map((u, i) => `<div style="position:relative"><img src="${u}" data-rpv="${i}" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in"><button type="button" class="btn sm" data-rprm="${i}" style="position:absolute;top:-6px;right:-6px;width:auto;padding:2px 8px">✕</button></div>`).join("") : `<div class="sub">Chưa có ảnh (không bắt buộc).</div>`;
+    box.querySelectorAll("[data-rprm]").forEach(b => b.onclick = () => { recvPics.splice(+b.dataset.rprm, 1); drawRecvPics(); });
+    box.querySelectorAll("[data-rpv]").forEach(im => im.onclick = () => viewPic(recvPics, +im.dataset.rpv));
+    const bt = $("#recvPicBtns"); if (bt) bt.style.display = recvPics.length >= 3 ? "none" : "flex"; }
+  const recvAddPics = async e => { for (const f of [...e.target.files].slice(0, 3 - recvPics.length)) { try { recvPics.push(await smallImg(f)); } catch(err){ toast("Không đọc được ảnh"); } } e.target.value = ""; drawRecvPics(); };
+  if ($("#recvCam")) $("#recvCam").onchange = recvAddPics;
+  if ($("#recvUp")) $("#recvUp").onchange = recvAddPics;
+  F.addEventListener("reset", () => setTimeout(() => { recvPics = []; drawRecvPics(); }, 0));
+  drawRecvPics();
   F.customer.addEventListener("input", () => { if (F.serial.value.trim()) refreshRecv(); });
   F.serial.addEventListener("input", () => {
     const r = regOfSn(F.serial.value);
@@ -2134,7 +2154,7 @@ window.APP_BUILD = "2026-12-09.36";
     if (F.accOn.checked && !F.acc.value.trim()) { toast("Ghi rõ tên phụ kiện kèm theo máy – hoặc bỏ tick"); F.acc.focus(); return; }
     if (rcvHow === "chanh" && !F.rcvCarrier.value.trim()) { toast("Lấy hàng từ chành xe: gõ tên chành xe"); F.rcvCarrier.focus(); return; }
     if (rcvHow === "grab" && !rcvPhoneOk(F.rcvGrabPhone.value)) { toast("Grab gửi tới: nhập số điện thoại người gửi (bắt buộc)"); F.rcvGrabPhone.focus(); return; }
-    const t0 = Object.assign({id: uid(), code: code(), type: recvType, issue, createdAt: new Date().toISOString(), }, F.accOn.checked ? {accessories: F.acc.value.trim()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.ttest.value ? {test: true} : {}, issueLater ? {issueLater: true} : {}, {history: []}, base);
+    const t0 = Object.assign({id: uid(), code: code(), type: recvType, issue, createdAt: new Date().toISOString(), }, F.accOn.checked ? {accessories: F.acc.value.trim()} : {}, recvPics.length ? {photos: recvPics.slice()} : {}, F.actCode2.value.trim() ? {actCodeNew: F.actCode2.value.trim()} : F.actCode.value.trim() ? {actCode: F.actCode.value.trim()} : {}, F.ttest.value ? {test: true} : {}, issueLater ? {issueLater: true} : {}, {history: []}, base);
     const sameB = recvBatch && norm(recvBatch.customer) === norm(base.customer); t0.grp = sameB && recvBatch.grp ? recvBatch.grp : t0.code;   // 🧾 nhiều mặt hàng của 1 khách = 1 phiếu chung (mã phiếu của hàng đầu tiên)
     t0.recv = rcvHow === "chanh" ? {how: "chanh", carrier: F.rcvCarrier.value.trim(), phone: F.rcvCarrierPhone.value.trim()}
       : rcvHow === "grab" ? {how: "grab", phone: F.rcvGrabPhone.value.trim(), name: F.rcvGrabName.value.trim(), driver: F.rcvGrabDriver.value.trim()} : {how: "cty"};
