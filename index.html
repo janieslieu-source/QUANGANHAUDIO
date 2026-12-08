@@ -471,6 +471,10 @@
                   <div><label>Số seri cũ</label><input name="exOld" readonly style="opacity:.75"></div>
                   <div><label>Số seri mới đổi *</label><input name="exNew" inputmode="numeric" maxlength="20" placeholder="525xxxxx"></div>
                 </div>
+                <div id="exActW" class="hide"><div class="two">
+                  <div><label>🔑 Mã kích hoạt máy mới</label><input name="exAct" inputmode="numeric" autocomplete="off" placeholder="Mã thứ 2 trên tem"></div>
+                  <div><label>Mã kích hoạt mới <span class="sub">(mã thứ 3)</span></label><input name="exAct2" inputmode="numeric" autocomplete="off" placeholder="Nếu có"></div></div>
+                  <div class="sub" id="exActHint" style="margin-top:2px"></div></div>
                 <label>Thời gian bảo hành tiếp</label>
                 <select name="exMode"><option value="keep" id="exKeepOpt">Tiếp tục hạn cũ</option><option value="new">Bảo hành mới tính từ hôm nay</option></select>
                 <div id="exMonthsW" class="hide"><label>Số tháng bảo hành mới</label>
@@ -932,7 +936,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.32";
+window.APP_BUILD = "2026-12-09.33";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1717,7 +1721,7 @@ window.APP_BUILD = "2026-12-09.32";
         ${t.type==="bh" && t.purchaseDate ? `<dt>Bảo hành</dt><dd>Mua ${fmt(t.purchaseDate)}, ${t.months} tháng – lúc nhận: ${esc(t.warrantyText)}</dd>` : ""}
         ${t.accessories ? `<dt>Phụ kiện kèm</dt><dd><b style="color:#7c3aed">📦 ${esc(t.accessories)}</b></dd>` : ""}<dt>Lỗi</dt><dd>${esc(t.issue)||(t.issueLater ? "📞 Chưa rõ – chờ Giám đốc liên hệ khách" : "—")}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền)</span>` : ""}</dd>${t.ktCheck ? `<dt>KT kiểm tra</dt><dd>${t.ktCheck.confirmed.length ? "✔ Đúng lỗi: " + esc(t.ktCheck.confirmed.join(", ")) : "Lỗi khách báo không đúng"}${t.ktCheck.notConfirmed?.length ? "<br>✖ Không thấy: " + esc(t.ktCheck.notConfirmed.join(", ")) : ""}${t.ktCheck.added?.length ? "<br><b>➕ Lỗi thêm: " + esc(t.ktCheck.added.join(", ")) + "</b>" : ""}</dd>` : ""}
         ${t.action ? `<dt>Kỹ thuật</dt><dd>${ACTION[t.action]}</dd>` : ""}
-        ${t.exchange ? `<dt>Seri cũ</dt><dd>${esc(t.exchange.oldSerial)}</dd><dt>Seri mới đổi</dt><dd><b>${esc(t.exchange.newSerial)}</b>${t.exchange.newProduct && t.exchange.newProduct !== t.product ? ` – ${esc(t.exchange.newProduct)}` : ""}</dd><dt>BH tiếp đến</dt><dd><b>${fmt(t.exchange.until)}</b> ${t.exchange.mode === "new" ? `(BH mới ${t.exchange.months} tháng)` : "(tiếp tục hạn cũ)"}</dd>` : ""}
+        ${t.exchange ? `<dt>Seri cũ</dt><dd>${esc(t.exchange.oldSerial)}</dd><dt>Seri mới đổi</dt><dd><b>${esc(t.exchange.newSerial)}</b>${t.exchange.newProduct && t.exchange.newProduct !== t.product ? ` – ${esc(t.exchange.newProduct)}` : ""}</dd>${t.exchange.newActCode || t.exchange.newActCodeNew ? `<dt>Mã kích hoạt máy mới</dt><dd><b>${esc(t.exchange.newActCodeNew || t.exchange.newActCode)}</b>${t.exchange.newActCodeNew && t.exchange.newActCode ? ` (mã cũ ${esc(t.exchange.newActCode)})` : ""}</dd>` : ""}<dt>BH tiếp đến</dt><dd><b>${fmt(t.exchange.until)}</b> ${t.exchange.mode === "new" ? `(BH mới ${t.exchange.months} tháng)` : "(tiếp tục hạn cũ)"}</dd>` : ""}
         ${t.partsUsed?.length ? `<dt>Linh kiện thay</dt><dd>${t.partsUsed.map(u => `${esc(u.name)} × ${u.qty} – ${u.src === "thao" ? `🔩 tháo từ ${esc(u.donor)} (SN ${esc(u.donorSerial)})` : u.src === "ngoai" ? "🧩 linh kiện ngoài" : u.src === "khach" ? "🔧 sửa lại linh kiện của khách (không trừ kho)" : "📦 lấy từ kho"}`).join("<br>")}</dd>` : t.parts ? `<dt>Linh kiện thay</dt><dd>${esc(t.parts)}</dd>` : ""}
         ${t.vendor ? `<dt>${t.vendor.kind === "hang" ? "Gửi hãng" : "Gửi SC ngoài"}</dt><dd>${vdLine(t, true)}</dd>` : ""}
         ${t.services?.length ? `<dt>Phí dịch vụ</dt><dd>${t.services.map(v => `💼 ${esc(v.name)}${v.code ? ` – 🔑 <b>${esc(v.code)}</b> ${copyBtn(v.code)}` : v.soft ? ` – 💿 ${esc(v.soft)}` : ""}${v.amount ? ` – <b>${money(v.amount)}</b>` : ""}`).join("<br>")}${t.svcTotal && t.services.length > 1 ? `<br>Tổng: <b>${money(t.svcTotal)}</b>` : ""} <span class="sub">(không trừ kho)</span></dd>` : ""}
@@ -1919,6 +1923,14 @@ window.APP_BUILD = "2026-12-09.32";
       const ed = need || a1 || a2 ? ` <button type="button" class="btn" data-actedit="${esc(x)}" style="padding:2px 10px;font-size:13px;min-height:0;margin-left:4px">${a1 || a2 ? "✏️ Sửa mã" : "➕ Ghi mã"}</button>` : "";
       return `<div style="margin:2px 0">🔢 Seri: <strong>${esc(x)}</strong>${act ? ` · 🔑 Mã kích hoạt: ${act}` : ""}${ed}</div>`; }).join("");
     return rows ? `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.55)">${rows}</div>` : ""; }
+  // 🔑 tìm mã kích hoạt của 1 seri: sổ BH → kho → phiếu BH/SC → đơn bán
+  function actOfSn(sn){ const k = keySN(sn); if (!k) return null;
+    const r = findReg(sn); if (r && (r.actCode || r.actCodeNew || r.codes)) return {a1: String(r.actCode || r.codes || ""), a2: String(r.actCodeNew || ""), src: "sổ bảo hành"};
+    const x = findStock(sn); if (x && (x.actCode || x.actCodeNew)) return {a1: String(x.actCode || ""), a2: String(x.actCodeNew || ""), src: "kho"};
+    const t = tickets.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).find(t => keySN(t.serial) === k && (t.actCode || t.actCodeNew)); if (t) return {a1: String(t.actCode || ""), a2: String(t.actCodeNew || ""), src: "phiếu " + t.code};
+    const u = tickets.find(t => t.exchange && keySN(t.exchange.newSerial) === k && (t.exchange.newActCode || t.exchange.newActCodeNew)); if (u) return {a1: String(u.exchange.newActCode || ""), a2: String(u.exchange.newActCodeNew || ""), src: "phiếu " + u.code};
+    for (const o of orders) { if (o.stage === "huy") continue; for (const l of (o.lines || [])) { const i = (l.serials || []).findIndex(z => keySN(z) === k); if (i >= 0 && (l.actCodes || [])[i]) return {a1: String(l.actCodes[i]), a2: "", src: "đơn " + o.code}; } }
+    return null; }
   // ✏️ ghi / sửa mã kích hoạt trong sổ bảo hành ngay từ khung KHÁCH CŨ
   document.addEventListener("click", e => { const b = e.target.closest("[data-actedit]"); if (!b) return; e.preventDefault();
     const sn = b.dataset.actedit, r0 = findReg(sn) || regOfSn(F.serial.value.trim()); if (!r0) return;
@@ -1995,6 +2007,10 @@ window.APP_BUILD = "2026-12-09.32";
           $("#exPrev").textContent = `🛡️ Máy mới (SN ${nsn || "…"}) bảo hành đến ${fmt(iso(until))}`;
           if (!F.exProduct.value.trim() && !F.exProduct.dataset.touched) F.exProduct.value = F.product.value.trim();
           const np = F.exProduct.value.trim(), inSt = nsn && findStock(nsn);
+          { const showA = hasAct(np || F.product.value), A = nsn && snOk(nsn) ? actOfSn(nsn) : null, mine = el => !el.value.trim() || el.value === el.dataset.auto;   // 🔑 mã kích hoạt máy mới – tự điền (không đè mã tự gõ)
+            $("#exActW").classList.toggle("hide", !showA);
+            if (mine(F.exAct) && mine(F.exAct2)) { F.exAct.value = F.exAct.dataset.auto = A ? A.a1 : ""; F.exAct2.value = F.exAct2.dataset.auto = A ? A.a2 : ""; }
+            $("#exActHint").innerHTML = !nsn ? "" : A ? `<span style="color:var(--ok)">✅ Tự điền mã kích hoạt từ ${esc(A.src)} – sửa nếu cần</span>` : `<span style="color:var(--warn)">Chưa có mã kích hoạt của seri ${esc(nsn)} – gõ mã trên tem máy mới</span>`; }
           const nh = nsn ? exHits(nsn) : []; $("#exPrevW").innerHTML = hitBox(nh, nh.length ? "Seri mới này đã từng dùng khi đổi hàng – Kho sẽ phải <b>duyệt</b> trước khi giao máy." : "");
           if (nsn && snOk(nsn)) $("#exPrev").textContent += inSt ? (inSt.status === "in" ? " · 📦 seri có trong kho – kho tự trừ" : " · ⚠️ seri này kho ghi đã xuất") : ` · 📦 kho trừ 1 “${np}” (tồn ${stockOf(np)})`;
           if (!np) canSend = false;
@@ -2124,7 +2140,8 @@ window.APP_BUILD = "2026-12-09.32";
       const until = iso(mode === "new" ? addMonths(today(), months) : expiry(pd, mo));
       t0.action = "doimoi";
       const newProduct = F.exProduct.value.trim() || base.product;
-      t0.exchange = {oldSerial: base.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, at: new Date().toISOString()};
+      t0.exchange = Object.assign({oldSerial: base.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, at: new Date().toISOString()},
+        !$("#exActW").classList.contains("hide") && F.exAct.value.trim() ? {newActCode: F.exAct.value.trim()} : {}, !$("#exActW").classList.contains("hide") && F.exAct2.value.trim() ? {newActCodeNew: F.exAct2.value.trim()} : {});
       t0.exPending = true;   // hàng đổi: Giám đốc duyệt xong mới trừ kho, ghi sổ và chuyển Vận chuyển
     }
     const stage = issueLater || isEx ? "cho_gd" : "cho_kho";   // quy trình mới: BH & SC → Kho nhận hàng → KT kiểm tra, ghi bệnh + giải pháp → GĐ duyệt (xuất linh kiện) → KT sửa → VC → Kế toán   // hàng đổi → Giám đốc duyệt → Vận chuyển   // bảo hành (sửa hoặc đổi mới) → Kho; sửa chữa → Giám đốc; chưa rõ lỗi → Giám đốc liên hệ khách
@@ -2876,7 +2893,7 @@ window.APP_BUILD = "2026-12-09.32";
           if (sx && sx.status !== "in") { toast(`Seri mới ${ex.newSerial} không còn trong kho – kiểm tra lại`); throw new Error("x"); }
           const oldR = findReg(ex.oldSerial), nr = findReg(ex.newSerial);
           if (oldR && !oldR.fromFile) await put("reg", Object.assign({}, oldR, {replacedBy: ex.newSerial, updatedAt: now}));
-          await put("reg", Object.assign({}, nr && !nr.fromFile ? nr : {id: uid(), createdAt: now}, {customer: t.customer, phone: t.phone || "", product: ex.newProduct, serial: ex.newSerial, replacedFrom: ex.oldSerial, updatedAt: now},
+          await put("reg", Object.assign({}, nr && !nr.fromFile ? nr : {id: uid(), createdAt: now}, {customer: t.customer, phone: t.phone || "", product: ex.newProduct, serial: ex.newSerial, replacedFrom: ex.oldSerial, updatedAt: now}, ex.newActCode ? {actCode: ex.newActCode} : {}, ex.newActCodeNew ? {actCodeNew: ex.newActCodeNew} : {},
             ex.mode === "new" ? {purchaseDate: iso(today()), months: ex.months} : {purchaseDate: t.purchaseDate || iso(today()), months: Number(t.months) || 12}));
           await advance(t, "cho_kho", `Giám đốc duyệt đổi: SN ${ex.oldSerial} → SN ${ex.newSerial} – chuyển Kho xuất máy mới${note ? " – " + note : ""}`, {exPending: false, stockOut: false, exApproved: {at: now, by: actor()}});
           toast("Đã duyệt đổi – chuyển Kho xuất máy mới");
