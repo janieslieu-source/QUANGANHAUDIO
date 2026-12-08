@@ -486,6 +486,8 @@
             <div id="accW" class="hide"><input name="acc" placeholder="Ghi rõ tên phụ kiện: VD remote, dây nguồn, adapter, 2 micro, túi đựng…" autocomplete="off" style="margin-top:6px"></div>
             <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;margin-top:8px;cursor:pointer"><input type="checkbox" name="issueLater" style="width:22px;height:22px;margin:0"> <span>📞 <b>Chưa rõ lỗi – liên hệ khách sau</b><br><span class="sub">Giám đốc liên hệ khách, điền lỗi rồi chuyển Kỹ thuật</span></span></label>
 <input type="hidden" name="ttest" value="">
+            <div id="xrBox"></div>
+            <button type="button" class="btn" id="xrAdd" style="width:100%;margin-top:10px;border:2px dashed #0e7490;color:#0e7490;background:rgba(14,116,144,.05)">➕ Thêm mặt hàng khác của khách này (cùng 1 phiếu)</button>
             <div class="btns"><button class="btn pri" type="submit" id="recvBtn">Gửi</button></div>
             <div class="btns"><button class="btn" type="submit" id="recvMore">➕ Lưu & thêm hàng mới (cùng khách)</button></div>
           </div>
@@ -929,7 +931,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.26";
+window.APP_BUILD = "2026-12-09.27";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1983,7 +1985,7 @@ window.APP_BUILD = "2026-12-09.26";
     $("#batchBox").innerHTML = b && b.items.length ? `<div class="found" style="margin-bottom:6px">🧾 ${b.grp ? `Phiếu <b>${esc(b.grp)}</b> · ` : ""}Đã nhận cho <b>${esc(b.customer)}</b> (${b.items.length} hàng – lưu chung 1 phiếu):<br>${b.items.map((x, i) => `${i + 1}. ${esc(x.product)} · SN ${esc(x.serial)} – ${x.text}`).join("<br>")}
       <div style="margin-top:6px"><button type="button" class="btn sm" id="batchEnd">✔ Xong khách này</button></div></div>` : "";
     $("#itemHead").textContent = b && b.items.length ? `Hàng thứ ${b.items.length + 1} – Tên sản phẩm *` : "Tên sản phẩm *";
-    if ($("#batchEnd")) $("#batchEnd").onclick = () => { recvBatch = null; F.reset(); setTKind(""); recvType = null; bhMode = "sua"; refreshRecv(); };
+    if ($("#batchEnd")) $("#batchEnd").onclick = () => { recvBatch = null; $("#xrBox").innerHTML = ""; xrNum(); F.reset(); setTKind(""); recvType = null; bhMode = "sua"; refreshRecv(); };
   }
 
   // 📦 Nhận hàng: tại công ty / tại chành xe – chành xe phải gõ tên chành trước rồi mới cho quét / gõ seri
@@ -2014,9 +2016,53 @@ window.APP_BUILD = "2026-12-09.26";
   document.querySelectorAll("#recvForm .opt[data-bm]").forEach(o => o.onclick = () => { bhMode = o.dataset.bm; refreshRecv(); if (bhMode === "doimoi") setTimeout(() => F.exNew.focus(), 50); });
   F.exProduct.addEventListener("input", () => { F.exProduct.dataset.touched = "1"; });
   ["exNew","exMode","exMonths","exProduct"].forEach(n => { F[n].addEventListener("input", refreshRecv); F[n].addEventListener("change", refreshRecv); });
+  /* ---------- 🧾 Thêm nhiều mặt hàng trong 1 lần nhận (giống dòng hàng bán): mỗi dòng = seri + tên SP + lỗi + phụ kiện, tự nhận BH / SC theo sổ bảo hành ---------- */
+  const xrRows = () => [...$("#xrBox").querySelectorAll(".xrrow")];
+  function xrNum(){ xrRows().forEach((el, i) => el.querySelector(".xrh").textContent = `📦 Mặt hàng ${i + 2}`); $("#recvBtn").textContent = xrRows().length ? `💾 Lưu phiếu (${xrRows().length + 1} mặt hàng)` : "Gửi"; }
+  function xrInfo(el){ const sn = el.querySelector(".xrsn").value.trim(), r = sn ? regOfSn(sn) : null, info = el.querySelector(".xrinfo");
+    if (r && r.product && !el.querySelector(".xrp").value.trim()) el.querySelector(".xrp").value = r.product;
+    const w = r && r.purchaseDate ? remain(r.purchaseDate, r.months) : null;
+    if (!el._tyTouched) el._ty = w && w.ok ? "bh" : "sc";
+    el.querySelectorAll(".xrty button").forEach(b => b.classList.toggle("on", b.dataset.ty === el._ty));
+    info.innerHTML = !sn ? "" : !snMultiOk(sn) ? `<span style="color:var(--bad)">Seri sai định dạng (${SN_HINT})</span>`
+      : r ? `${w ? (w.ok ? `<b style="color:var(--ok)">🛡️ ${esc(w.text)}</b>` : `<b style="color:var(--bad)">${esc(w.text)}</b>`) : "Chưa có ngày mua"}${r.customer ? " · khách cũ: " + esc(r.customer) : ""}` : `<span class="sub">🆕 Seri chưa có trong sổ – tính sửa chữa</span>`; }
+  function xrAdd(){ const el = document.createElement("div"); el.className = "xrrow";
+    el.style.cssText = "margin-top:10px;padding:10px;border:2px solid #0e7490;border-radius:14px;background:rgba(14,116,144,.04)";
+    el.innerHTML = `<div class="row" style="align-items:center"><b class="xrh" style="color:#0e7490"></b><button type="button" class="cpy xrdel" title="Xóa dòng" style="color:var(--bad);font-size:18px">✕</button></div>
+      <label>Số seri *</label><input class="xrsn" inputmode="text" autocomplete="off" placeholder="525xxxxx">
+      <div class="xrinfo" style="font-size:13px;margin-top:4px"></div>
+      <label>Tên sản phẩm *</label><input class="xrp" list="prodList" autocomplete="off" placeholder="Gõ tên sản phẩm">
+      <div class="seg xrty" style="margin-top:8px"><button type="button" data-ty="bh">🛡️ Bảo hành</button><button type="button" data-ty="sc" class="on">🛠️ Sửa chữa</button></div>
+      <label>Mô tả lỗi / tình trạng *</label><textarea class="xriss" rows="2"></textarea>
+      <input class="xracc" placeholder="🎒 Phụ kiện kèm theo (nếu có): remote, adapter…" autocomplete="off" style="margin-top:6px">`;
+    el._ty = "sc"; $("#xrBox").appendChild(el);
+    el.querySelector(".xrdel").onclick = () => { el.remove(); xrNum(); };
+    el.querySelector(".xrsn").addEventListener("input", () => xrInfo(el));
+    el.querySelectorAll(".xrty button").forEach(b => b.onclick = () => { el._ty = b.dataset.ty; el._tyTouched = true; xrInfo(el); });
+    xrNum(); setTimeout(() => { el.scrollIntoView({behavior: "smooth", block: "center"}); el.querySelector(".xrsn").focus(); }, 50); }
+  $("#xrAdd").onclick = xrAdd;
+  function xrCheck(mainSn){ const L = xrRows().map(el => ({el, sn: el.querySelector(".xrsn").value.trim(), product: el.querySelector(".xrp").value.trim(), issue: el.querySelector(".xriss").value.trim(), acc: el.querySelector(".xracc").value.trim(), type: el._ty}));
+    const seen = new Set([keySN(mainSn)]);
+    for (const [i, x] of L.entries()) { const n = i + 2;
+      if (!x.sn) { toast(`Mặt hàng ${n}: nhập số seri`); x.el.querySelector(".xrsn").focus(); return null; }
+      if (!snMultiOk(x.sn)) { toast(`Mặt hàng ${n}: seri sai định dạng (${SN_HINT})`); x.el.querySelector(".xrsn").focus(); return null; }
+      if (seen.has(keySN(x.sn))) { toast(`Mặt hàng ${n}: seri ${x.sn} bị nhập trùng`); x.el.querySelector(".xrsn").focus(); return null; } seen.add(keySN(x.sn));
+      if (!x.product) { toast(`Mặt hàng ${n}: nhập tên sản phẩm`); x.el.querySelector(".xrp").focus(); return null; }
+      if (!x.issue) { toast(`Mặt hàng ${n}: nhập mô tả lỗi`); x.el.querySelector(".xriss").focus(); return null; } }
+    return L; }
+  async function xrSave(L, t){ const out = [];
+    for (const x of L) { const now = new Date().toISOString(), r = regOfSn(x.sn), base = {customer: t.customer, phone: t.phone, product: x.product, serial: x.sn};
+      const t0 = Object.assign({id: uid(), code: code(), type: x.type, issue: x.issue, createdAt: now, grp: t.grp, recv: t.recv, history: []}, x.acc ? {accessories: x.acc} : {}, base);
+      if (x.type === "bh") { t0.purchaseDate = r?.purchaseDate || ""; t0.months = Number(r?.months || 0); t0.warrantyText = r?.purchaseDate ? remain(r.purchaseDate, r.months).text : "Chưa có ngày mua"; }
+      const stage = x.type === "bh" ? "cho_kho" : "cho_gd";
+      const tk = push(t0, stage, (x.type === "bh" ? `Còn bảo hành (${t0.warrantyText})` : "Khách yêu cầu sửa chữa") + ` · phiếu ${t.grp}`);
+      if (!r) await put("reg", Object.assign({id: uid(), createdAt: now, updatedAt: now}, base));
+      await put("tk", tk); sendPush(tk); out.push({product: tk.product, serial: tk.serial, text: stage === "cho_gd" ? "🛠️ Sửa chữa – chờ GĐ duyệt" : "🛡️ Bảo hành – chuyển Kho → Kỹ thuật"}); }
+    $("#xrBox").innerHTML = ""; xrNum(); return out; }
   F.onsubmit = async e => {
     e.preventDefault();
     if (!recvType) return;
+    const xrL = xrCheck(F.serial.value); if (!xrL) return;
     const more = e.submitter && e.submitter.id === "recvMore";
     const issueLater = !!F.issueLater?.checked && !(recvType === "bh" && bhMode === "doimoi");
     const issue = F.issue.value.trim(); if (!issue && !issueLater) { toast("Hãy nhập mô tả lỗi – hoặc tick “Chưa rõ lỗi – liên hệ khách sau”"); F.issue.focus(); return; }
@@ -2059,10 +2105,11 @@ window.APP_BUILD = "2026-12-09.26";
       await put("reg", regRec); if (newRec) await put("reg", newRec);
       await put("tk", t); sendPush(t);
     } catch(err){ return; }
+    let xrDone = []; if (xrL.length) { try { xrDone = await xrSave(xrL, t); } catch(err){ toast("Lỗi khi lưu các mặt hàng thêm – kiểm tra lại"); } }
     const label = isEx ? `🔄 Đổi mới → SN ${t.exchange.newSerial} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển` : issueLater ? "📞 Chưa rõ lỗi – chờ GĐ liên hệ khách" : stage === "cho_gd" ? "🛠️ Sửa chữa – chờ GĐ duyệt" : "🛡️ Bảo hành – chuyển Kho → Kỹ thuật";
     if (!recvBatch || norm(recvBatch.customer) !== norm(base.customer)) recvBatch = {customer: base.customer, items: []};
     recvBatch.grp = t.grp;
-    recvBatch.items.push({product: t.product, serial: t.serial, text: label});
+    recvBatch.items.push({product: t.product, serial: t.serial, text: label}, ...xrDone);
     if (more) {   // giữ tên khách & SĐT, xóa phần hàng để nhập hàng tiếp theo
       const c = F.customer.value, ph = F.phone.value;
       const tk = F.ttest.value, keepR = rcvKeep(); F.reset(); keepR(); setTKind(tk); F.exProduct.dataset.touched = ""; F.customer.value = c; F.phone.value = ph; F.customer.dataset.auto = ""; F.phone.dataset.auto = ""; F.product.dataset.auto = ""; recvType = null; bhMode = "sua"; refreshRecv();
@@ -2070,9 +2117,9 @@ window.APP_BUILD = "2026-12-09.26";
       setTimeout(() => F.product.focus(), 50);
       return;
     }
-    const many = recvBatch.items.length > 1; recvBatch = null;
+    const many = recvBatch.items.length > 1, nAll = recvBatch.items.length, gC = recvBatch.grp; recvBatch = null;
     F.reset(); rcvHow = "cty"; rcvSync(); setTKind(""); F.exProduct.dataset.touched = ""; recvType = null; bhMode = "sua"; refreshRecv();
-    if (many) { toast("Đã lưu đủ hàng của khách – các bộ phận đã được báo"); return; }
+    if (many) { toast(`Đã lưu phiếu ${gC || ""} – ${nAll} mặt hàng, các bộ phận đã được báo`); return; }
     if (isEx) { toast("Đã gửi Giám đốc duyệt đổi hàng"); goTo("gd", `Hàng đổi chờ duyệt: ${t.product} – SN ${t.exchange.oldSerial} → ${t.exchange.newSerial}. Giám đốc duyệt → Kho xuất → Vận chuyển.`); }
     else if (stage === "cho_gd") { toast("Đã gửi giám đốc duyệt"); goTo("gd", `Có hàng sửa chữa mới: ${t.product} (SN ${t.serial}) cần giám đốc duyệt.`); }
     else { toast("Đã chuyển Kho"); goTo("wh", `Hàng bảo hành mới: ${t.product} (SN ${t.serial}). Kho nhập mật mã để nhận hàng rồi chuyển Kỹ thuật.`); }
