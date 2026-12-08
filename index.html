@@ -942,7 +942,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.35";
+window.APP_BUILD = "2026-12-09.36";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6195,7 +6195,7 @@ window.APP_BUILD = "2026-12-09.35";
      mv.kho / st.kho = "tn" | "bd" (chưa ghi = Kho TN); xuất không ghi kho thì trừ Kho TN trước, hết mới trừ Kho BD.
      Chuyển kho: mv kind "chuyenkho" qty 0 (tổng tồn không đổi) {from, to, n: số lượng hàng không seri, sns: seri chuyển}. */
   const TV_KHO = {tn: "Kho TN", bd: "Kho BD"}; let stTvF = false;
-  const isTV = name => { const p = findProduct(name); if (p && p.tv != null) return !!p.tv; return /^(tivi|tv)\b/.test(norm(name)); };
+  const isTV = name => { const p = findProduct(name); if (p && p.tv != null) return !!p.tv; return /^(tivi|ti ?vi|tvi|tv)\b/.test(norm(name)); };
   const khoV = id => document.querySelector(`#${id} button.on`)?.dataset.kho || "tn";
   document.addEventListener("click", e => { const b = e.target.closest(".seg [data-kho]"); if (!b) return; b.parentElement.querySelectorAll("[data-kho]").forEach(x => x.classList.toggle("on", x === b)); });
   function tvSplit(name){ const k = norm(name), r = {tn: 0, bd: 0}, sn = {tn: 0, bd: 0};
