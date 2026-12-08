@@ -517,6 +517,7 @@
         <button type="button" class="gdrep" data-rep="gdPayBox"><span class="ic">💵</span>Thanh toán chờ duyệt<b class="gdbadge hide" id="gdPayBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDebtBox"><span class="ic">📒</span>Báo cáo công nợ<b class="gdbadge hide" id="gdDebtBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdDayBox"><span class="ic">💰</span>Báo cáo doanh thu</button>
+        <button type="button" class="gdrep" data-rep="gdProfitBox"><span class="ic">📈</span>Báo cáo lợi nhuận</button>
         <button type="button" class="gdrep" data-rep="gdStockBox"><span class="ic">📦</span>Báo cáo tồn kho<b class="gdbadge hide" id="gdStockBadge" style="background:#f59e0b"></b></button>
         <button type="button" class="gdrep" data-rep="gdOpenBox"><span class="ic">🛠️</span>Hàng SC / BH cần xử lý<b class="gdbadge hide" id="gdOpenBadge"></b></button>
         <button type="button" class="gdrep" data-rep="gdWeekBox"><span class="ic">📅</span>Báo cáo tuần / tháng</button></div></div>
@@ -558,6 +559,11 @@
         <div class="chips" id="gdDayQ" style="flex-wrap:wrap;margin-top:6px"><button type="button" class="chip" data-q="0">Hôm nay</button><button type="button" class="chip" data-q="1">Hôm qua</button><button type="button" class="chip" data-q="7">7 ngày</button><button type="button" class="chip" data-q="m">Tháng này</button></div>
         <div id="gdDayBody" style="margin-top:10px"></div>
         <div class="btns"><button class="btn pri" id="gdRevXls" type="button">💰 Tải Excel doanh thu</button></div></div>
+      <div class="panel hide" id="gdProfitBox"><div class="row" style="align-items:center"><h3 style="margin:0">📈 Báo cáo lợi nhuận</h3></div>
+        <div class="two" style="margin-top:6px"><div><label style="margin-top:0">Từ ngày</label><input type="date" id="gpDay"></div><div><label style="margin-top:0">Đến ngày</label><input type="date" id="gpDay2"></div></div>
+        <div class="chips" id="gpDayQ" style="flex-wrap:wrap;margin-top:6px"><button type="button" class="chip" data-q="0">Hôm nay</button><button type="button" class="chip" data-q="7">7 ngày</button><button type="button" class="chip" data-q="m">Tháng này</button><button type="button" class="chip" data-q="l">Tháng trước</button></div>
+        <div id="gpBody" style="margin-top:10px"></div>
+        <div class="btns"><button class="btn pri" id="gpXls" type="button">📈 Tải Excel lợi nhuận</button></div></div>
       <div class="panel hide" id="gdLkBox"><h3>🔩 Kỹ thuật chờ linh kiện <span class="sub" id="gdLkCnt"></span></h3><div class="list" id="gdLkList"></div></div>
       <div class="panel" id="testBox"></div>
       <div class="panel" id="bkBox"><h3>💾 Sao lưu & khôi phục dữ liệu</h3>
@@ -936,7 +942,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.34";
+window.APP_BUILD = "2026-12-09.35";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2751,7 +2757,7 @@ window.APP_BUILD = "2026-12-09.34";
     box.innerHTML = S.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Nhập hôm nay</th><th>Xuất hôm nay</th><th>Tồn</th></tr>${S.slice(0, 200).map(r => `<tr><td>${esc(r.name)}</td><td>${r.nhap || ""}</td><td>${r.xuat || ""}</td><td><b style="color:${r.ton > 0 ? "var(--ok)" : "var(--bad)"}">${r.ton}</b></td></tr>`).join("")}</table>${S.length > 200 ? `<div class="sub">… còn ${S.length - 200} mặt hàng – gõ tên để tìm</div>` : ""}` : `<div class="empty">Không có sản phẩm.</div>`; }
   document.addEventListener("click", e => { const b = e.target.closest("[data-rep]"); if (!b) return; const box = $("#" + b.dataset.rep); if (!box) return;
     const show = box.classList.contains("hide"); box.classList.toggle("hide", !show); b.classList.toggle("on", show);
-    if (show) { try { drawGdOpen(); drawGdStock(); drawGdDay(); drawGdDebt(); } catch(err){} box.scrollIntoView({behavior: "smooth", block: "start"}); } });
+    if (show) { try { drawGdOpen(); drawGdStock(); drawGdDay(); drawGdDebt(); drawGdProfit(); } catch(err){} box.scrollIntoView({behavior: "smooth", block: "start"}); } });
 
   /* ================= 📢 GIÁM ĐỐC GIAO VIỆC: nói / gõ lệnh → bộ phận được gọi tên tự nhận lệnh (ex kind gdtask) ================= */
   const GT_ROLES = ["sa", "kt", "ac", "wh", "vc", "bh"];
@@ -2869,7 +2875,7 @@ window.APP_BUILD = "2026-12-09.34";
   }
   function renderGD(){ try { drawGtList(); } catch(e){}
     drawKkReq(); try { drawGdOpen(); drawGdStock(); } catch(e){}
-    drawGdLk(); drawGdWeek(); try { drawGdDay(); } catch(e){} drawBackup(); drawRiBatches(); drawTestBox();
+    drawGdLk(); drawGdWeek(); try { drawGdDay(); drawGdProfit(); } catch(e){} drawBackup(); drawRiBatches(); drawTestBox();
     drawGdPay(); drawGdDebt(); if (!$("#gdWkDate").value) $("#gdWkDate").value = iso(new Date());
     drawGdLkAppr();
     const wait = tickets.filter(t => t.stage === "cho_gd").sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||""));
@@ -8409,6 +8415,92 @@ window.APP_BUILD = "2026-12-09.34";
     const TK = tickets.filter(t => (t.pay && dayOf(t.pay.at) >= d && dayOf(t.pay.at) <= gdDayTo()) || (dayOf(t.createdAt) >= d && dayOf(t.createdAt) <= gdDayTo()));
     box.insertAdjacentHTML("beforeend", `<h4 style="margin:14px 0 6px;font-size:15px">🛒 Mặt hàng đã bán (${IT.reduce((a, r) => a + r.qty, 0)})</h4>${IT.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>SL</th><th>Thành tiền</th></tr>${IT.map(r => `<tr><td>${r.gift ? "🎁 " : ""}${esc(r.name)}${r.gift ? ' <span class="sub">(tặng)</span>' : ""}</td><td><b>${r.qty}</b></td><td>${r.val ? money(r.val) : '<span class="sub">—</span>'}</td></tr>`).join("")}</table>` : `<div class="empty">Không có hàng bán trong khoảng này.</div>`}
       <h4 style="margin:14px 0 6px;font-size:15px">🔧 Bảo hành / sửa chữa (${TK.length})</h4>${TK.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Phiếu</th><th>Tình trạng</th><th>Số tiền</th></tr>${TK.map(t => `<tr><td><b>${esc(TYPE[t.type] || "")}</b> ${esc(t.product)}<div class="sub">${esc(t.code)} · ${esc(t.customer || "")}</div></td><td style="font-size:12px">${esc(STAGES[t.stage]?.label || t.stage)}</td><td>${t.pay ? money(t.pay.total ?? t.pay.amount) : t.svcTotal ? money(t.svcTotal) : '<span class="sub">—</span>'}</td></tr>`).join("")}</table>` : `<div class="empty">Không có phiếu bảo hành / sửa chữa trong khoảng này.</div>`}`);
+  }
+  /* ================= 📈 BÁO CÁO LỢI NHUẬN (Giám đốc) ================= */
+  // giá vốn 1 sản phẩm: ưu tiên giá nhập gần nhất (chưa VAT), dự phòng lấy từ lịch sử nhập kho
+  const PROF_OPEX = ["ship", "dodung", "luong", "khac"]; // chi phí hoạt động (không gồm tiền nhập hàng vì đã tính vào giá vốn)
+  function costOf(name){
+    const p = findProduct(name); if (p && p.lastCost && Number(p.lastCost.unit) > 0) return Number(p.lastCost.unit);
+    let c = 0, best = ""; const k = norm(name);
+    moves.forEach(x => { if (norm(x.product) === k && Number(x.cost) > 0 && (Number(x.qty) || 0) > 0 && (x.at || "") >= best) { best = x.at || ""; c = Number(x.cost); } });
+    return c;
+  }
+  const gpVal = () => $("#gpDay")?.value || iso(new Date());
+  const gpTo = () => { const a = gpVal(), b = $("#gpDay2")?.value || a; return b < a ? a : b; };
+  const gpLbl = () => { const a = gpVal(), b = gpTo(); return a === b ? `Ngày ${fmt(a)}` : `Từ ${fmt(a)} đến ${fmt(b)}`; };
+  function profitReport(day, to){
+    to = to || day; const inR = d => !!d && d >= day && d <= to;
+    const sold = orders.filter(o => o.stage !== "huy" && inR(o.saleDate || dayOf(o.createdAt)));
+    let saleRev = 0, cogs = 0, giftCost = 0, svcRev = 0, miss = 0; const prof = new Map();
+    const missSet = new Set();
+    sold.forEach(o => {
+      (o.lines || []).forEach(l => { const q = Number(l.qty) || 0; if (!q) return;
+        const unit = l.direct && Number(l.direct.cost) > 0 ? Number(l.direct.cost) : costOf(l.product);
+        if (!(unit > 0)) { missSet.add(norm(l.product)); }
+        const lineCost = unit * q, rev = l.gift ? 0 : (Number(l.price) || 0) * q;
+        saleRev += rev; cogs += lineCost; if (l.gift) giftCost += lineCost;
+        const key = norm(l.product); const r = prof.get(key) || {name: l.product, qty: 0, rev: 0, cost: 0};
+        r.qty += q; r.rev += rev; r.cost += lineCost; prof.set(key, r); });
+      (o.services || []).forEach(v => svcRev += Number(v.amount) || 0);
+    });
+    miss = missSet.size;
+    const tkDone = tickets.filter(t => t.pay && inR(dayOf(t.pay.at)));
+    let tkRev = 0, tkPartCost = 0;
+    tkDone.forEach(t => { tkRev += Number(t.pay.total ?? t.pay.amount) || 0;
+      partsOf(t).forEach(pp => { const c = costOf(pp.name); if (c > 0) tkPartCost += c * (Number(pp.qty) || 0); }); });
+    const exList = expenses.filter(x => PROF_OPEX.includes(x.kind) && inR(x.date));
+    const opEx = exList.reduce((a, x) => a + exAmt(x), 0);
+    const gross = saleRev - cogs;
+    const profit = gross + svcRev + tkRev - tkPartCost - opEx;
+    const top = [...prof.values()].map(r => Object.assign(r, {profit: r.rev - r.cost})).sort((a, b) => b.profit - a.profit);
+    return {sold, saleRev, cogs, giftCost, gross, svcRev, tkDone, tkRev, tkPartCost, exList, opEx, profit, top, miss};
+  }
+  function drawGdProfit(){
+    const box = $("#gpBody"); if (!box || $("#v-gd")?.classList.contains("hide")) return;
+    if (!$("#gpDay").value) { const t = new Date(); $("#gpDay").value = iso(new Date(t.getFullYear(), t.getMonth(), 1)); $("#gpDay2").value = iso(t); }
+    const P = profitReport(gpVal(), gpTo());
+    const svcAll = P.svcRev + P.tkRev;
+    const empty = !P.sold.length && !P.tkDone.length && !P.exList.length;
+    const pc = P.profit >= 0 ? "c-ok" : "c-bad";
+    box.innerHTML = `<div class="sub" style="margin-bottom:6px"><b>${gpLbl()}</b></div>${empty ? `<div class="reason" style="margin-bottom:8px">ℹ️ ${gpLbl()} chưa có đơn bán, phiếu sửa chữa hay chi phí nào. Chọn kỳ khác (VD <b>Tháng này</b>, <b>Tháng trước</b>).</div>` : ""}
+      <div class="stat ${pc}" style="margin-bottom:10px;text-align:center;padding:14px"><b style="font-size:22px">${money(P.profit)}</b><span>💰 LỢI NHUẬN ${P.profit >= 0 ? "(lãi)" : "(lỗ)"} – ${gpLbl().toLowerCase()}</span></div>
+      <div class="stats" style="grid-template-columns:repeat(2,1fr)">
+        <div class="stat c-info"><b style="font-size:15px">${money(P.saleRev)}</b><span>🛒 Doanh thu bán hàng (${P.sold.length} đơn)</span></div>
+        <div class="stat c-bad"><b style="font-size:15px">${money(P.cogs)}</b><span>📦 Giá vốn hàng đã bán${P.giftCost ? ` (gồm ${money(P.giftCost)} hàng tặng)` : ""}</span></div>
+        <div class="stat ${P.gross >= 0 ? "c-ok" : "c-bad"}"><b style="font-size:15px">${money(P.gross)}</b><span>💚 Lãi gộp bán hàng (DT − giá vốn)</span></div>
+        <div class="stat c-info"><b style="font-size:15px">${money(svcAll)}</b><span>🔧 Doanh thu sửa chữa / dịch vụ (${P.tkDone.length} phiếu)</span></div>
+        <div class="stat c-bad"><b style="font-size:15px">${money(P.tkPartCost)}</b><span>🧩 Giá vốn linh kiện sửa chữa</span></div>
+        <div class="stat c-bad"><b style="font-size:15px">${money(P.opEx)}</b><span>🧾 Chi phí hoạt động (${P.exList.length} khoản)</span></div>
+      </div>
+      <div class="reason" style="margin-top:10px;font-size:13px">📈 <b>Lợi nhuận = Lãi gộp bán hàng + Doanh thu sửa chữa/dịch vụ − Giá vốn linh kiện − Chi phí hoạt động.</b><br>• <b>Giá vốn</b> lấy theo <b>giá nhập gần nhất (chưa VAT)</b> của từng sản phẩm.<br>• <b>Chi phí hoạt động</b> gồm: ship hàng, lương, đồ dùng, chi khác (KHÔNG gồm tiền nhập hàng vì đã nằm trong giá vốn).${P.miss ? `<br>⚠️ Có <b>${P.miss}</b> sản phẩm bán ra <b>chưa có giá nhập</b> → giá vốn tạm tính = 0, lợi nhuận đang <b>cao hơn thực tế</b>. Nhập giá vốn ở mục Kho / Nhập hàng để chính xác.` : ""}</div>`;
+    const T = P.top.filter(r => r.rev || r.cost);
+    box.insertAdjacentHTML("beforeend", `<h4 style="margin:14px 0 6px;font-size:15px">🏆 Lãi / lỗ theo sản phẩm (${T.length})</h4>${T.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>SL</th><th>Doanh thu</th><th>Giá vốn</th><th>Lãi</th></tr>${T.map(r => `<tr><td>${esc(r.name)}</td><td><b>${r.qty}</b></td><td>${r.rev ? money(r.rev) : '<span class="sub">—</span>'}</td><td>${r.cost ? money(r.cost) : '<span class="sub">0</span>'}</td><td style="color:${r.profit >= 0 ? "var(--ok,#16a34a)" : "var(--bad)"}"><b>${money(r.profit)}</b></td></tr>`).join("")}</table>` : `<div class="empty">Không có hàng bán trong kỳ.</div>`}`);
+  }
+  if ($("#gpDay")) {
+    $("#gpDay").addEventListener("change", drawGdProfit); $("#gpDay2").addEventListener("change", drawGdProfit);
+    $("#gpDayQ").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const t = new Date(), q = b.dataset.q;
+      let a, z = t;
+      if (q === "0") a = t;
+      else if (q === "7") a = new Date(t.getTime() - 6 * 864e5);
+      else if (q === "l") { a = new Date(t.getFullYear(), t.getMonth() - 1, 1); z = new Date(t.getFullYear(), t.getMonth(), 0); }
+      else a = new Date(t.getFullYear(), t.getMonth(), 1);
+      $("#gpDay").value = iso(a); $("#gpDay2").value = iso(z); drawGdProfit(); });
+    $("#gpXls").onclick = () => { const d = gpVal(), d2 = gpTo(), P = profitReport(d, d2);
+      if (profitReport && !P.sold.length && !P.tkDone.length && !P.exList.length && !confirm(`${gpLbl()} chưa có số liệu nào – vẫn tải file?`)) return;
+      const svcAll = P.svcRev + P.tkRev;
+      exportSheets(`Bao-cao-loi-nhuan_${d}${d2 !== d ? "_den_" + d2 : ""}`, "Báo cáo lợi nhuận", gpLbl(), [
+        {name: "Tổng hợp", head: ["Mục", "Số tiền (đ)", "Ghi chú"], rows: [
+          ["Doanh thu bán hàng", P.saleRev, `${P.sold.length} đơn`],
+          ["Giá vốn hàng đã bán", P.cogs, P.giftCost ? `gồm ${P.giftCost.toLocaleString("vi-VN")} đ hàng tặng` : "theo giá nhập gần nhất"],
+          ["= Lãi gộp bán hàng", P.gross, "Doanh thu − giá vốn"],
+          ["Doanh thu sửa chữa / dịch vụ", svcAll, `${P.tkDone.length} phiếu`],
+          ["Giá vốn linh kiện sửa chữa", P.tkPartCost, ""],
+          ["Chi phí hoạt động", P.opEx, `${P.exList.length} khoản (ship, lương, đồ dùng, khác)`],
+          ["= LỢI NHUẬN", P.profit, P.miss ? `${P.miss} SP chưa có giá nhập → tạm tính` : ""]]},
+        {name: "Lãi lỗ theo sản phẩm", head: ["STT", "Sản phẩm", "Số lượng bán", "Doanh thu (đ)", "Giá vốn (đ)", "Lãi (đ)"],
+          rows: P.top.filter(r => r.rev || r.cost).map((r, i) => [i + 1, r.name, r.qty, r.rev || "", r.cost || "", r.profit])},
+        {name: "Chi phí hoạt động", head: ["STT", "Ngày", "Loại", "Nội dung", "Số tiền (đ)"],
+          rows: P.exList.sort((a, b) => (a.date || "").localeCompare(b.date || "")).map((x, i) => [i + 1, fmt(x.date), EX_LABEL[x.kind] || x.kind || "", exTitle(x), exAmt(x)])}]); };
   }
   if ($("#gdStockQ")) $("#gdStockQ").addEventListener("input", drawGdStock);
   if ($("#gdDay")) {
