@@ -932,7 +932,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.29";
+window.APP_BUILD = "2026-12-09.30";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2259,7 +2259,10 @@ window.APP_BUILD = "2026-12-09.29";
     e.preventDefault(); if (!actCtx) return;
     const note = e.target.note ? e.target.note.value.trim() : "", o = actCtx;
     if (o.required && !note) { toast("Hãy nhập " + o.noteLabel.toLowerCase()); return; }
-    try { await o.run(note); close("actBg"); actCtx = null; if (o.after) o.after(); } catch(err){}
+    const btn = e.target.querySelector('button[type="submit"]'); if (btn) { if (btn.disabled) return; btn.disabled = true; }
+    try { await o.run(note); close("actBg"); actCtx = null; if (o.after) o.after(); }
+    catch(err){ console.error(err); if (err && !/^(x|cf)$/.test(err.message || "")) toast("⚠️ Chưa lưu được: " + (err.message || err) + " – thử lại"); }
+    finally { if (btn) btn.disabled = false; }
   };
 
   /* ================= GIÁM ĐỐC ================= */
@@ -2789,7 +2792,8 @@ window.APP_BUILD = "2026-12-09.29";
     $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
       openAct({title: "✓ Duyệt bệnh & giải pháp" + (t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""), t, noteLabel: "Ghi chú cho Kỹ thuật (tùy chọn)", okText: "✓ Duyệt", okCls: "okb",
         run: async note => { const now = new Date().toISOString(); let stockApplied = t.stockApplied;
-          if (t.pendUsed) { for (const r of (t.lkAppr?.rows || [])) { const have = (stockOf(r.name) || 0); if (have < r.qty) { toast(`${r.name}: kho chỉ còn ${have} – không đủ để xuất`); throw new Error("x"); } }
+          if (t.pendUsed) { const thieu = (t.lkAppr?.rows || []).map(r => ({r, have: stockOf(r.name) || 0})).filter(x => x.have < x.r.qty);
+            if (thieu.length && !confirm(`⚠️ Kho không đủ linh kiện:\n${thieu.map(x => `• ${x.r.name}: cần ${x.r.qty}, kho còn ${x.have}`).join("\n")}\n\nVẫn DUYỆT và trừ kho (tồn sẽ bị âm, Kho cần kiểm lại)?`)) throw new Error("x");
             stockApplied = await applyPartsStock(t, t.pendUsed); }
           await advance(t, "dang_sua", `👔 Giám đốc duyệt sửa${t.lkAppr?.rows?.length ? " – linh kiện: " + t.lkAppr.rows.map(x => `${x.name} ×${x.qty}`).join(", ") : ""}${note ? " – " + note : ""}`, {stockApplied, pendUsed: null, lkAppr: Object.assign({}, t.lkAppr, {status: "ok", okAt: now, okBy: actor(), okNote: note})});
           pushTo("kt", `👔 GĐ đã duyệt: ${t.product}`, `${t.code} – Kỹ thuật tiếp tục sửa${t.lkAppr?.rows?.length ? ", linh kiện đã xuất kho" : ""}`, t.id);
