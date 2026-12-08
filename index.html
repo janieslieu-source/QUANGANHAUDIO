@@ -936,7 +936,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.33";
+window.APP_BUILD = "2026-12-09.34";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7260,8 +7260,12 @@ window.APP_BUILD = "2026-12-09.33";
             box.insertAdjacentHTML("beforeend", `<div class="exln" style="margin-top:8px;padding:8px;border:1.5px solid var(--line);border-radius:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">Dòng ${i}</b>${i > 1 ? `<button type="button" class="btn sm exlrm" style="width:auto;flex:0 0 auto;padding:3px 10px">✕</button>` : ""}</div>
               <div style="margin-top:4px"><input class="exlp" list="prodList" autocomplete="off" placeholder="Sản phẩm nhập" style="width:100%"></div>
               <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input class="exlq" type="number" min="1" inputmode="numeric" value="1" title="Số lượng" style="width:70px;flex:0 0 auto"><input class="exlu" inputmode="numeric" placeholder="Đơn giá / 1 SP" style="flex:1;min-width:0"><label style="display:flex;align-items:center;gap:4px;margin:0;font-size:13px;color:var(--ink);flex:0 0 auto"><input type="checkbox" class="exlv" style="width:18px;height:18px;margin:0"> VAT</label></div>
+              <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="sub" style="flex:0 0 auto">hoặc tổng:</span><input class="exltot" inputmode="numeric" placeholder="Nhập tổng tiền → tự chia ra đơn giá/SP" style="flex:1;min-width:0"></div>
               <div class="sub exlt" style="margin-top:4px"></div></div>`);
-            const el = box.lastElementChild; fmtMoneyInput(el.querySelector(".exlu")); el.querySelector(".exlrm")?.addEventListener("click", () => { el.remove(); [...box.children].forEach((x, k) => x.querySelector("b").textContent = "Dòng " + (k + 1)); host._calc(); }); };
+            const el = box.lastElementChild; fmtMoneyInput(el.querySelector(".exlu")); fmtMoneyInput(el.querySelector(".exltot"));
+            el.querySelector(".exltot").addEventListener("input", () => { const tot = money0(el.querySelector(".exltot")), q = parseInt(el.querySelector(".exlq").value) || 0;
+              if (tot > 0) { const u = q > 0 ? Math.round(tot / q) : tot; const uel = el.querySelector(".exlu"); uel.value = u.toLocaleString("vi-VN"); } });   // nhập tổng tiền → tự tính đơn giá / 1 SP
+            el.querySelector(".exlrm")?.addEventListener("click", () => { el.remove(); [...box.children].forEach((x, k) => x.querySelector("b").textContent = "Dòng " + (k + 1)); host._calc(); }); };
           $h(".exladd").onclick = () => { addLn(); $h(".exlines").lastElementChild.querySelector(".exlp").focus(); };
           $h(".exlines").addEventListener("input", () => host._calc()); $h(".exlines").addEventListener("change", () => host._calc());
           addLn();
