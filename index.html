@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.42";
+window.APP_BUILD = "2026-12-09.43";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2100,12 +2100,12 @@ window.APP_BUILD = "2026-12-09.42";
     const w = r && r.purchaseDate ? remain(r.purchaseDate, r.months) : null;
     if (!el._tyTouched) el._ty = w && w.ok ? "bh" : "sc";
     el.querySelectorAll(".xrty button").forEach(b => b.classList.toggle("on", b.dataset.ty === el._ty));
-    info.innerHTML = !sn ? "" : !snMultiOk(sn) ? `<span style="color:var(--bad)">Seri sai định dạng (${SN_HINT})</span>`
+    info.innerHTML = !sn ? "" : !snMultiOk(sn) ? `<span class="sub">✍️ Seri tự do (linh kiện nhỏ / không có seri) – tính sửa chữa</span>`
       : r ? `${w ? (w.ok ? `<b style="color:var(--ok)">🛡️ ${esc(w.text)}</b>` : `<b style="color:var(--bad)">${esc(w.text)}</b>`) : "Chưa có ngày mua"}${r.customer ? " · khách cũ: " + esc(r.customer) : ""}` : `<span class="sub">🆕 Seri chưa có trong sổ – tính sửa chữa</span>`; }
   function xrAdd(){ const el = document.createElement("div"); el.className = "xrrow";
     el.style.cssText = "margin-top:10px;padding:10px;border:2px solid #0e7490;border-radius:14px;background:rgba(14,116,144,.04)";
     el.innerHTML = `<div class="row" style="align-items:center"><b class="xrh" style="color:#0e7490"></b><button type="button" class="cpy xrdel" title="Xóa dòng" style="color:var(--bad);font-size:18px">✕</button></div>
-      <label>Số seri *</label><input class="xrsn" inputmode="text" autocomplete="off" placeholder="525xxxxx">
+      <label>Số seri * <span class="sub">(linh kiện nhỏ: gõ tên trước, seri tự điền; cho nhập tự do)</span></label><input class="xrsn" inputmode="text" autocomplete="off" placeholder="525xxxxx hoặc tên linh kiện nhỏ">
       <div class="xrinfo" style="font-size:13px;margin-top:4px"></div>
       <label>Tên sản phẩm *</label><input class="xrp" list="prodList" autocomplete="off" placeholder="Gõ tên sản phẩm">
       <div class="seg xrty" style="margin-top:8px"><button type="button" data-ty="bh">🛡️ Bảo hành</button><button type="button" data-ty="sc" class="on">🛠️ Sửa chữa</button></div>
@@ -2113,16 +2113,18 @@ window.APP_BUILD = "2026-12-09.42";
       <input class="xracc" placeholder="🎒 Phụ kiện kèm theo (nếu có): remote, adapter…" autocomplete="off" style="margin-top:6px">`;
     el._ty = "sc"; $("#xrBox").appendChild(el);
     el.querySelector(".xrdel").onclick = () => { el.remove(); xrNum(); };
-    el.querySelector(".xrsn").addEventListener("input", () => xrInfo(el));
+    { const sn = el.querySelector(".xrsn"), pn = el.querySelector(".xrp");
+      sn.addEventListener("input", () => { sn.dataset.auto = ""; xrInfo(el); });   // gõ seri tay thì bỏ tự điền
+      pn.addEventListener("input", () => { if (!sn.value.trim() || sn.value === sn.dataset.auto) { sn.value = pn.value.trim(); sn.dataset.auto = sn.value; xrInfo(el); } }); }   // gõ tên trước → seri tự điền (món nhỏ/tên trùng seri)
     el.querySelectorAll(".xrty button").forEach(b => b.onclick = () => { el._ty = b.dataset.ty; el._tyTouched = true; xrInfo(el); });
     xrNum(); setTimeout(() => { el.scrollIntoView({behavior: "smooth", block: "center"}); el.querySelector(".xrsn").focus(); }, 50); }
   $("#xrAdd").onclick = xrAdd;
   function xrCheck(mainSn){ const L = xrRows().map(el => ({el, sn: el.querySelector(".xrsn").value.trim(), product: el.querySelector(".xrp").value.trim(), issue: el.querySelector(".xriss").value.trim(), acc: el.querySelector(".xracc").value.trim(), type: el._ty}));
     const seen = new Set([keySN(mainSn)]);
     for (const [i, x] of L.entries()) { const n = i + 2;
-      if (!x.sn) { toast(`Mặt hàng ${n}: nhập số seri`); x.el.querySelector(".xrsn").focus(); return null; }
-      if (!snMultiOk(x.sn)) { toast(`Mặt hàng ${n}: seri sai định dạng (${SN_HINT})`); x.el.querySelector(".xrsn").focus(); return null; }
-      if (seen.has(keySN(x.sn))) { toast(`Mặt hàng ${n}: seri ${x.sn} bị nhập trùng`); x.el.querySelector(".xrsn").focus(); return null; } seen.add(keySN(x.sn));
+      if (!x.sn && !x.product) { toast(`Mặt hàng ${n}: nhập số seri hoặc tên sản phẩm`); x.el.querySelector(".xrsn").focus(); return null; }
+      if (!x.sn) x.sn = x.product;   // món nhỏ không có seri: dùng luôn tên làm seri
+      if (snOk(x.sn) && seen.has(keySN(x.sn))) { toast(`Mặt hàng ${n}: seri ${x.sn} bị nhập trùng`); x.el.querySelector(".xrsn").focus(); return null; } if (snOk(x.sn)) seen.add(keySN(x.sn));   // chỉ chặn trùng với seri thật (525/Tomko); seri tự do thì cho phép
       if (!x.product) { toast(`Mặt hàng ${n}: nhập tên sản phẩm`); x.el.querySelector(".xrp").focus(); return null; }
       if (!x.issue) { toast(`Mặt hàng ${n}: nhập mô tả lỗi`); x.el.querySelector(".xriss").focus(); return null; } }
     return L; }
