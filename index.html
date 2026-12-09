@@ -945,7 +945,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.37";
+window.APP_BUILD = "2026-12-09.38";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4664,6 +4664,8 @@ window.APP_BUILD = "2026-12-09.37";
   const oCode = () => "DH" + iso(new Date()).replace(/-/g,"").slice(2) + "-" + Math.random().toString(36).slice(2,5).toUpperCase();
   const SF = $("#saleForm");
   let saleShip = null, lastOrderId = null;
+  const PRICE_TYPES = {si: "Giá sỉ", le: "Giá lẻ", si1: "Giá sỉ cấp 1"};
+  const linePrice = el => { const n = Number((el.querySelector(".lprice") ? el.querySelector(".lprice").value : "").replace(/[^\d]/g, "")) || 0; return n ? {price: n, priceType: (el.querySelector(".lpt button.on") || {}).dataset ? el.querySelector(".lpt button.on").dataset.pt : "le"} : {}; };
   function lineHtml(l, gift){
     return `<div class="oline ${gift ? "giftline" : ""}" ${gift ? 'data-gift="1"' : ""}>
       <button type="button" class="rm" title="Xóa dòng">✕</button>
@@ -4675,7 +4677,7 @@ window.APP_BUILD = "2026-12-09.37";
         : `<div class="full" style="display:flex;align-items:center;gap:8px"><span class="sub" style="white-space:nowrap">Bảo hành</span><select class="lm">${WMONTHS.map(m => `<option value="${m}" ${Number(l.months ?? 12) === m ? "selected" : ""}>${m ? m + " tháng" : "Không bảo hành"}</option>`).join("")}</select></div>
           <div class="full"><label style="display:flex;align-items:center;gap:8px;margin:2px 0 0;font-size:14px;color:var(--ink)"><input type="checkbox" class="ldir" ${l.direct ? "checked" : ""} style="width:20px;height:20px;margin:0"> 🚚 Giao thẳng từ nhà cung cấp <span class="sub">(không qua kho)</span></label>
             <div class="ldirw ${l.direct ? "" : "hide"}" style="position:relative;margin-top:6px"><input class="lncc" value="${esc(l.direct?.ncc || "")}" placeholder="Tên nhà cung cấp giao thẳng *" autocomplete="off">
-              <input class="lcost" value="${l.direct?.cost ? Number(l.direct.cost).toLocaleString("vi-VN") : ""}" inputmode="numeric" placeholder="Giá nhập / 1 SP (không bắt buộc) – để ghi nợ NCC" autocomplete="off" style="margin-top:6px"></div></div>`}
+              <input class="lcost" value="${l.direct?.cost ? Number(l.direct.cost).toLocaleString("vi-VN") : ""}" inputmode="numeric" placeholder="Giá nhập / 1 SP (không bắt buộc) – để ghi nợ NCC" autocomplete="off" style="margin-top:6px"></div></div>          <div class="full" style="margin-top:6px"><label style="margin:2px 0 0;font-size:14px;color:var(--ink)">💵 Đơn giá <span class="sub">(chọn 1 loại giá rồi điền)</span></label>            <div class="seg lpt" style="margin-top:4px;font-size:13px"><button type="button" data-pt="si" class="${(l.priceType||'le')==='si'?'on':''}">Giá sỉ</button><button type="button" data-pt="le" class="${(l.priceType||'le')==='le'?'on':''}">Giá lẻ</button><button type="button" data-pt="si1" class="${(l.priceType||'le')==='si1'?'on':''}">Giá sỉ cấp 1</button></div>            <input class="lprice" value="${l.price?Number(l.price).toLocaleString('vi-VN'):''}" inputmode="numeric" placeholder="Nhập đơn giá (không bắt buộc)" autocomplete="off" style="margin-top:6px"></div>`}
     </div>`;
   }
   function addLine(l, gift){
@@ -4689,6 +4691,10 @@ window.APP_BUILD = "2026-12-09.37";
       dir.onchange = () => { el.querySelector(".ldirw").classList.toggle("hide", !dir.checked); el.classList.toggle("dirline", dir.checked); refreshAllLineStock(); if (dir.checked && !ni.value) ni.focus(); };
       el.classList.toggle("dirline", dir.checked);
     }
+    const ptSeg = el.querySelector(".lpt");
+    if (ptSeg) ptSeg.querySelectorAll("button").forEach(b => b.onclick = () => ptSeg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)));
+    const lpr = el.querySelector(".lprice");
+    if (lpr) lpr.addEventListener("input", () => { const n = Number(lpr.value.replace(/[^\d]/g, "")) || 0; lpr.value = n ? n.toLocaleString("vi-VN") : ""; });
     const onPick = () => {
       const p = findProduct(lp.value) || stock.find(x => norm(x.product) === norm(lp.value));
       const lm = el.querySelector(".lm");
@@ -4934,7 +4940,7 @@ window.APP_BUILD = "2026-12-09.37";
   let odDraft = null;
   const odDrafts = () => expenses.filter(x => x.kind === "oddraft").sort((a, b) => (b.savedAt || "").localeCompare(a.savedAt || ""));
   const odReadForm = () => { const rd = (box, gift) => [...$(box).children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1)},
-      gift ? {gift: true} : {months: Number(el.querySelector(".lm").value)}, !gift && el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {})).filter(l => l.product);
+      gift ? {gift: true} : {months: Number(el.querySelector(".lm").value)}, !gift && el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {}, !gift ? linePrice(el) : {})).filter(l => l.product);
     return {customer: SF.customer.value.trim(), phone: SF.phone.value.trim(), address: SF.address.value.trim(), saleDate: SF.saleDate.value, ocode: SF.ocode.value, test: !!SF.otest.value, note: SF.onote.value.trim(),
       shipMethod: saleShip || "", carrier: SF.carrier.value.trim(), post: SF.post.value.trim(), lines: rd("#olines"), gifts: rd("#glines", true), services: osvcRead()}; };
   const odDraftInfo = () => { $("#odDraftInfo").innerHTML = odDraft ? `📝 Đang làm tiếp đơn nháp <b>${esc(odDraft.customer || "chưa có tên khách")}</b> – lưu lúc ${fmtTime(odDraft.savedAt)} · <a href="#" id="odNew">bắt đầu đơn mới</a>` : "";
@@ -5073,7 +5079,7 @@ window.APP_BUILD = "2026-12-09.37";
   SF.onsubmit = async e => {
     e.preventDefault();
     const sold = [...$("#olines").children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: Number(el.querySelector(".lm").value)},
-      el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {})).filter(l => l.product);
+      el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {}, linePrice(el))).filter(l => l.product);
     { const bad = sold.find(l => l.direct && !l.direct.ncc); if (bad) { toast(`${bad.product}: nhập tên nhà cung cấp giao thẳng`); [...$("#olines").children].find(el => el.querySelector(".ldir")?.checked && !el.querySelector(".lncc").value.trim())?.querySelector(".lncc").focus(); return; } }
     const gifts = [...$("#glines").children].map(el => ({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: 0, gift: true})).filter(l => l.product);
     const lines = sold.concat(gifts);
@@ -8199,13 +8205,13 @@ window.APP_BUILD = "2026-12-09.37";
     payStatus = preset || p.status || null;
     // bảng đơn giá từng sản phẩm / linh kiện → tự cộng thành tiền hàng
     const piOld = t.pay?.items || [];
-    const piList = isOd ? (t.lines || []).map((l, li) => ({li, name: l.product, qty: Number(l.qty) || 1, price: Number(l.price) || 0, gift: !!l.gift, unit: qUnit(l.product)})).filter(x => x.name)
+    const piList = isOd ? (t.lines || []).map((l, li) => ({li, name: l.product, qty: Number(l.qty) || 1, price: Number(l.price) || 0, pt: l.priceType, gift: !!l.gift, unit: qUnit(l.product)})).filter(x => x.name)
       : partsOf(t).filter(x => x.name).map((x, i) => { const o = piOld.find(q => norm(q.name) === norm(x.name)) || piOld[i] || {}; return {name: x.name, qty: Number(x.qty) || 1, price: Number(o.price) || 0, unit: qUnit(x.name)}; });
     const piSvc = (t.services || []).filter(v => Number(v.amount)).map(v => ({name: "💼 " + v.name, amount: Number(v.amount)}));
     const piHtml = piList.length ? `<div id="piBox" style="margin:6px 0 4px;padding:10px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb">
         <b style="color:#92400e">🧾 Đơn giá từng sản phẩm</b> <span class="sub">(gõ đơn giá – app tự nhân số lượng và cộng tổng)</span>
         ${piList.map((x, i) => `<div style="display:grid;grid-template-columns:1fr 120px 110px;gap:6px;align-items:center;margin-top:6px;font-size:14px">
-          <span><b>${esc(x.name)}</b> <span class="sub">× ${x.qty} ${esc(x.unit || "")}</span></span>
+          <span><b>${esc(x.name)}</b> <span class="sub">× ${x.qty} ${esc(x.unit || "")}${x.pt && PRICE_TYPES[x.pt] ? " · " + PRICE_TYPES[x.pt] : ""}</span></span>
           ${x.gift ? `<span class="sub" style="grid-column:2/4">🎁 Hàng tặng – 0 đ</span>` : `<input class="piPrice" data-i="${i}" inputmode="numeric" placeholder="Đơn giá" value="${x.price ? x.price.toLocaleString("vi-VN") : ""}" style="margin:0;padding:8px">
           <b class="piSum" data-i="${i}" style="text-align:right;white-space:nowrap"></b>`}</div>`).join("")}
         ${piSvc.map(v => `<div style="display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:14px"><span>${esc(v.name)}</span><b>${money(v.amount)}</b></div>`).join("")}
