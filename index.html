@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.43";
+window.APP_BUILD = "2026-12-09.44";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3374,6 +3374,7 @@ window.APP_BUILD = "2026-12-09.43";
         ${inWarranty(t) ? `<button type="button" class="opt" data-a="guihang"><span class="ic">🏭</span>Gửi hãng <span class="sub" style="display:block;font-weight:400">(còn bảo hành)</span></button>` : ""}
         <button type="button" class="opt" data-a="guisc"><span class="ic">🚚</span>Gửi SC ngoài</button>
         <button type="button" class="opt" data-a="capnhat"><span class="ic">💿</span>Cập nhật PM</button>
+        ${canKtFail(t) ? `<button type="button" class="opt" id="jaKtFail" style="color:var(--bad)"><span class="ic">↩️</span>Trả lại khách <span class="sub" style="display:block;font-weight:400">(không sửa được → Vận chuyển trả)</span></button>` : ""}
       </div>
       <div id="vdWrap" class="hide">
         <div class="reason" id="vdHint" style="margin-top:8px"></div>
@@ -3637,6 +3638,7 @@ window.APP_BUILD = "2026-12-09.43";
       if (jobAction === "capnhat") { const has = [...$("#svcrows").children].some(el => svcKind(el.querySelector(".svn").value) === "upd");
         if (!has) { const blank = [...$("#svcrows").children].find(el => !el.querySelector(".svn").value.trim()); if (blank) { blank.querySelector(".svn").value = "🔄 Cập nhật phần mềm"; blank._xSync(); } else addSvc({name: "🔄 Cập nhật phần mềm"}); svcDraw(); }
         setTimeout(() => { const r = [...$("#svcrows").children].find(el => svcKind(el.querySelector(".svn").value) === "upd"); if (r) { r.scrollIntoView({block: "center"}); r.querySelector(".svx").focus(); } }, 80); return; } setTimeout(() => (jobAction === "doimoi" ? F2.newSerial : jobAction === "guihang" || jobAction === "guisc" ? F2.vdName : $("#prows .pn"))?.focus(), 50); });
+    { const kf = $("#jaKtFail"); if (kf) kf.onclick = () => openKtFail(t.id); }
     ["newSerial","exMode","exMonths"].forEach(n => { F2[n].addEventListener("input", sync); F2[n].addEventListener("change", sync); });
     F2.querySelectorAll("#exCond button").forEach(b => b.onclick = () => { F2.querySelectorAll("#exCond button").forEach(x => x.classList.toggle("on", x === b)); sync(); });
     F2.exPrice.addEventListener("input", () => { const n = Number(F2.exPrice.value.replace(/[^\d]/g, "")) || 0; F2.exPrice.value = F2.exPrice.value.trim() === "" ? "" : n.toLocaleString("vi-VN"); });
