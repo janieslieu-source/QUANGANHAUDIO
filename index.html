@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.48";
+window.APP_BUILD = "2026-12-09.49";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3726,6 +3726,8 @@ window.APP_BUILD = "2026-12-09.48";
       const needGd = !boss && jobAction !== "doimoi" && (t.stage !== "dang_sua" || askLk.length > 0 || t.lkAppr?.status === "tu_choi");
       if (needGd) { extra.lkAppr = {rows: askLk, diag: [...ktCheck.confirmed, ...ktCheck.added].join(", "), plan: ACTION[jobAction] || jobAction, at: new Date().toISOString(), by: extra.tech || actor(), status: "cho", prevK: JSON.parse(JSON.stringify(prevK))}; extra.pendUsed = null;
         note += ` · ⏳ chờ Giám đốc duyệt${askLk.length ? " – đã xuất linh kiện: " + askLk.map(x => `${x.name} ×${x.qty}`).join(", ") : ""}`; }
+      else if (t.lkAppr?.status === "tu_choi") { extra.lkAppr = Object.assign({}, t.lkAppr, {status: "ok", okAt: new Date().toISOString(), okBy: actor(), okNote: "Giám đốc tự xử lý"}); extra.pendUsed = null;
+        note += " · 👔 Giám đốc tự xử lý"; }
       extra.stockApplied = await applyPartsStock(t, used);
       if (tpUse.length) { const now = new Date().toISOString();
         for (const p of tpUse.filter(p => p.src === "kho")) {   // dòng mượn test → "KT thay cho khách" (tồn giữ nguyên, không trừ trùng)
