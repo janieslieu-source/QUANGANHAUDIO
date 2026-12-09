@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.47";
+window.APP_BUILD = "2026-12-09.48";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3081,14 +3081,14 @@ window.APP_BUILD = "2026-12-09.47";
   }
   function openKtFail(id){
     const t = tickets.find(x => x.id === id); if (!t) return;
-    openAct({title: "↩ Trả lại khách (Kỹ thuật không sửa được)", t, noteLabel: "Lý do không sửa được (VD: hết linh kiện, hỏng nặng…)", required: true, okText: "↩ Chuyển Vận chuyển trả khách", okCls: "danger",
+    openAct({title: "↩ Trả lại khách", t, noteLabel: "Lý do trả lại khách (VD: hết linh kiện, hỏng nặng…)", required: true, okText: "↩ Chuyển Vận chuyển trả khách", okCls: "danger",
       run: async note => {
         const extra = {ktFail: {at: new Date().toISOString(), by: actor(), reason: note}, tech: t.tech || (() => { try { return localStorage.getItem("bh_tech") || ""; } catch(e){ return ""; } })()};
         if ($("#tkBack")?.checked) await revertTkStock(t, extra);
-        await advance(t, "kt_tra", `Kỹ thuật không sửa được – Lý do: ${note}${$("#tkBack")?.checked ? " · đã hoàn linh kiện về kho" : ""}`, extra);
+        await advance(t, "kt_tra", `↩ Trả lại khách – Lý do: ${note}${$("#tkBack")?.checked ? " · đã hoàn linh kiện về kho" : ""}`, extra);
         toast("Đã chuyển Vận chuyển trả lại khách");
       },
-      after: () => goTo("vc", `Kỹ thuật không sửa được: ${t.product} (SN ${t.serial}). Vận chuyển nhập mật mã để trả lại khách.`)});
+      after: () => goTo("vc", `↩ Trả lại khách: ${t.product} (SN ${t.serial}). Vận chuyển nhập mật mã để trả lại khách.`)});
     $("#actForm .btns").insertAdjacentHTML("beforebegin", stockNote(t));
   }
 
