@@ -434,6 +434,7 @@
         <label>Tên khách hàng *</label><input name="customer" required>
         <label>Số điện thoại</label><input name="phone" type="tel" inputmode="tel">
         <label id="itemHead">Tên sản phẩm *</label><input name="product" required list="prodList">
+        <label>Số lượng</label><input name="qty" type="number" min="1" inputmode="numeric" value="1">
         <div id="actWrap" class="hide">
           <div class="reason" style="margin-top:10px">🎤 <b>Đầu karaoke</b> (Okara, NAS, SmartK, VietK, VietKTV…): <b>gõ tay</b> số seri và mã kích hoạt theo tem (không quét). Mỗi đầu: 1 dòng số seri + 1 dòng mã kích hoạt.</div>
           <label>Mã kích hoạt * <span class="sub">(mã thứ 2 trên tem)</span></label><input name="actCode" inputmode="numeric" placeholder="VD: 233594" autocomplete="off">
@@ -945,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.40";
+window.APP_BUILD = "2026-12-09.41";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1012,6 +1013,7 @@ window.APP_BUILD = "2026-12-09.40";
   const TYPE = {bh:"Bảo hành", sc:"Sửa chữa"};
   const DD_LB = {man: "Màn hình", de: "Chân đế", phat: "Đầu phát", thu: "Đầu thu"};
   const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi bộ phận cho khách", guihang:"Gửi hãng", guisc:"Gửi SC ngoài", capnhat:"Cập nhật phần mềm"};
+  const qtyTag = t => (t && Number(t.qty) > 1) ? ` <span class="tag" style="background:#fef3c7;color:#92400e">×${Number(t.qty)}</span>` : "";
   const exText = t => t.exchange ? `${t.exchange.temp ? "🔁 Tạm đổi: " : ""}SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial} · BH đến ${fmt(t.exchange.until)}` : "";
   const SHIP = {chanh:"Chành xe", buudien:"Bưu điện", grab:"Grab thường", grabgap:"🚨 Grab gấp", khachgiu:"🤝 Khách đang giữ hàng (đã mượn)", congtrinh:"🏗️ Lắp tại công trình"};
   // Quy định seri hàng công ty: bắt đầu bằng 525, tổng cộng 8 chữ số (VD: 52526789)
@@ -1699,7 +1701,7 @@ window.APP_BUILD = "2026-12-09.40";
   function tkCard(t, btns){
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     return `<div class="item ${isLate(t) ? "lateitem" : ""}" data-id="${esc(t.id)}">
-      <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}</div>
+      <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}${qtyTag(t)}</div>
         <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
       ${accLine(t)}${tkPicLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
@@ -1724,7 +1726,7 @@ window.APP_BUILD = "2026-12-09.40";
     detailId = id;
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     $("#detail").innerHTML = `<div class="grab"></div>
-      <h2><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}</h2>
+      <h2><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}${qtyTag(t)}</h2>
       <span class="badge ${st.cls}">${esc(st.label)}</span>
       <dl class="kv" style="margin-top:12px">
         <dt>Mã phiếu</dt><dd>${esc(t.code)}</dd>
@@ -2145,7 +2147,7 @@ window.APP_BUILD = "2026-12-09.40";
       const show = same.length ? same : op;
       if (show.length && !confirm(`${same.length ? "⛔ HÔM NAY đã nhập phiếu cho seri này" : "⚠️ Seri này đang có phiếu chưa xong"}:\n${show.slice(0, 3).map(t => `• ${t.code} – nhận ${fmtTime(t.createdAt)} – ${t.customer} – ${STAGES[t.stage]?.label || t.stage}`).join("\n")}\n\nVẫn tạo thêm phiếu mới? (Bấm Hủy nếu là phiếu trùng)`)) return; }
     const r = regOfSn(F.serial.value);
-    const base = {customer:F.customer.value.trim(), phone:F.phone.value.trim(), product:F.product.value.trim(), serial:F.serial.value.trim()};
+    const base = {customer:F.customer.value.trim(), phone:F.phone.value.trim(), product:F.product.value.trim(), serial:F.serial.value.trim(), qty:Math.max(1, parseInt(F.qty.value) || 1)};
     let pd = "", mo = "";
     if (r && r.purchaseDate) { pd = r.purchaseDate; mo = r.months; }
     else if (F.purchaseDate.value) { pd = F.purchaseDate.value; mo = Number(F.months.value); }
@@ -2290,7 +2292,7 @@ window.APP_BUILD = "2026-12-09.40";
     $("#detail").innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">🧾 Phiếu ${esc(grpCode(L))}</h2>
       <div class="sub">${esc(t0.customer)}${t0.phone ? " · " + esc(t0.phone) : ""} · nhận ${fmtTime(L[0].createdAt)} · <b>${L.length} mặt hàng</b> · xong ${L.filter(x => CLOSED.includes(x.stage)).length}/${L.length}</div>
       <table class="ptable" style="margin-top:8px"><tr><th style="width:28px">#</th><th style="text-align:left;width:auto">Mặt hàng · seri · lỗi</th><th>Tình trạng</th></tr>
-      ${L.map((t, i) => `<tr data-grpit="${esc(t.id)}" style="cursor:pointer"><td>${i + 1}</td><td style="text-align:left"><span class="tag ${t.type}">${TYPE[t.type] || ""}</span><b>${esc(t.product)}</b><div class="sub">SN ${esc(t.serial)} · ${esc(t.code)}</div>${t.issue ? `<div style="font-size:13px">⚠️ ${esc(t.issue)}</div>` : ""}${t.accessories ? `<div class="sub">🎒 ${esc(t.accessories)}</div>` : ""}</td><td><span class="badge ${(STAGES[t.stage] || {}).cls || ""}">${esc((STAGES[t.stage] || {label: t.stage}).label)}</span></td></tr>`).join("")}</table>
+      ${L.map((t, i) => `<tr data-grpit="${esc(t.id)}" style="cursor:pointer"><td>${i + 1}</td><td style="text-align:left"><span class="tag ${t.type}">${TYPE[t.type] || ""}</span><b>${esc(t.product)}</b>${qtyTag(t)}<div class="sub">SN ${esc(t.serial)} · ${esc(t.code)}</div>${t.issue ? `<div style="font-size:13px">⚠️ ${esc(t.issue)}</div>` : ""}${t.accessories ? `<div class="sub">🎒 ${esc(t.accessories)}</div>` : ""}</td><td><span class="badge ${(STAGES[t.stage] || {}).cls || ""}">${esc((STAGES[t.stage] || {label: t.stage}).label)}</span></td></tr>`).join("")}</table>
       <div class="sub" style="margin-top:6px">Chạm vào từng mặt hàng để xem chi tiết / xử lý.</div>
       <div class="btns"><button type="button" class="btn pri" data-grpadd="${esc(t0.id)}">➕ Thêm hàng vào phiếu</button><button type="button" class="btn" data-close="detailBg">Đóng</button></div>`;
     open("detailBg");
@@ -3095,7 +3097,7 @@ window.APP_BUILD = "2026-12-09.40";
     const eta0 = new Date(today()); eta0.setDate(eta0.getDate() + 3);
     const F = $("#actForm");
     F.innerHTML = `<div class="grab"></div><h2>⏳ Chờ linh kiện</h2>
-      <div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
+      <div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b>${qtyTag(t)} <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
       <div class="sub">Lỗi: ${esc(t.issue)}</div>
       <label>Linh kiện cần chờ *</label><input name="part" value="${esc(t.parts || "")}" placeholder="VD: Kính cảm ứng 10 inch">
       <label>Đặt từ đâu / nhà cung cấp</label><input name="from" placeholder="VD: NCC Hà Nội, hàng Trung Quốc…">
@@ -3197,7 +3199,7 @@ window.APP_BUILD = "2026-12-09.40";
   function drawVd(){
     const box = $("#ktVd"); if (!box) return;
     const O = vdOpen(), W = vdWaitCus(), late = O.filter(t => vdDays(t.vendor) > VD_DAYS).length, can = boss || role === "kt";
-    const row = (t, btn) => `<div class="item ${t.vendor && !t.vendor.backAt && vdDays(t.vendor) > VD_DAYS ? "lateitem" : ""}" data-id="${esc(t.id)}"><div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}</div>
+    const row = (t, btn) => `<div class="item ${t.vendor && !t.vendor.backAt && vdDays(t.vendor) > VD_DAYS ? "lateitem" : ""}" data-id="${esc(t.id)}"><div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}${qtyTag(t)}</div>
         <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""} · ${esc(t.code)}</div></div><span class="badge ${STAGES[t.stage]?.cls || ""}">${esc(STAGES[t.stage]?.label || "")}</span></div>
         ${vdLine(t)}${btn || ""}</div>`;
     box.innerHTML = `<h3>🏭 Gửi hãng / 🚚 Gửi SC ngoài <span class="sub">${O.length ? `(${O.length} đang gửi${late ? ` · <b style="color:var(--bad)">⚠️ ${late} quá ${VD_DAYS} ngày</b>` : ""})` : ""}</span></h3>
@@ -3230,7 +3232,7 @@ window.APP_BUILD = "2026-12-09.40";
     const v = t.vendor, isH = v.kind === "hang", F = $("#actForm");
     let res = "sua";
     F.innerHTML = `<div class="grab"></div><h2>✅ ${isH ? "Hãng đã trả máy" : "Nhận máy về từ SC ngoài"}</h2>
-      <div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
+      <div style="margin-bottom:4px"><span class="tag ${t.type}">${TYPE[t.type]}</span><b>${esc(t.product)}</b>${qtyTag(t)} <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
       ${vdLine(t)}
       <label>Kết quả *</label>
       <div class="choice" style="grid-template-columns:repeat(${isH ? 3 : 2},1fr)">${Object.entries(VD_RES).filter(([k]) => isH || k !== "doi").map(([k, l]) => `<button type="button" class="opt" data-vr="${k}"><span class="ic">${k === "sua" ? "🛠️" : k === "doi" ? "🔄" : "✖"}</span>${l}</button>`).join("")}</div>
@@ -3348,7 +3350,7 @@ window.APP_BUILD = "2026-12-09.40";
     const oldExp = t.purchaseDate ? fmt(iso(expiry(t.purchaseDate, t.months))) : "";
     const F2 = $("#actForm");
     F2.innerHTML = `<div class="grab"></div>
-      <h2><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}</h2>
+      <h2><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}${qtyTag(t)}</h2>
       <dl class="kv"><dt>Số seri</dt><dd>${snSetHtml(t)}</dd>${t.accessories ? `<dt>Phụ kiện kèm</dt><dd><b style="color:#7c3aed">📦 ${esc(t.accessories)}</b></dd>` : ""}<dt>Lỗi</dt><dd><b>${esc(t.issue)}</b></dd>
         ${isBH ? `<dt>Bảo hành</dt><dd>${esc(t.warrantyText)}${oldExp ? ` (hết hạn ${oldExp})` : ""}</dd>` : ""}
         <dt>Tra cứu BH</dt><dd>${wBadge(t.serial).replace('margin-top:4px;', '')}</dd>
@@ -3918,7 +3920,7 @@ window.APP_BUILD = "2026-12-09.40";
   function openFinishWithTest(t){
     const F2 = $("#actForm"), L = tpOpen(t), pick = {};   // id -> "thay" | "tra"
     F2.innerHTML = `<div class="grab"></div><h2>✓ Hoàn tất – chuyển Vận chuyển</h2>
-      <div style="margin-bottom:6px"><b>${esc(t.product)}</b> <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
+      <div style="margin-bottom:6px"><b>${esc(t.product)}</b>${qtyTag(t)} <span class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}</span></div>
       <label>Linh kiện test – linh kiện nào lắp vào máy chạy tốt thì chọn <b>🔧 Thay cho khách</b> (xuất kho, tính tiền khách); còn lại <b>↩️ Trả về kho</b></label>
       ${L.map(p => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="font-size:15px;color:var(--ink)"><b>${esc(p.name)}</b> ×${p.qty} <span class="sub">${p.src === "kho" ? "(xuất kho)" : "(tự điền)"}</span></div>
         <div class="seg tpseg" data-id="${esc(p.id)}" style="margin-top:6px"><button type="button" data-v="thay">🔧 Thay cho khách</button><button type="button" data-v="tra" class="on">↩️ Trả về kho</button></div></div>`).join("")}
