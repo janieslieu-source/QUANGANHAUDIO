@@ -945,7 +945,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.39";
+window.APP_BUILD = "2026-12-09.40";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3365,6 +3365,7 @@ window.APP_BUILD = "2026-12-09.39";
       <div class="choice jachoice">
         <button type="button" class="opt" data-a="sua"><span class="ic">🛠️</span>Sửa chữa</button>
         <button type="button" class="opt" data-a="thaymoi"><span class="ic">🔄</span>Thay mới</button>
+        <button type="button" class="opt" data-a="doimoi"><span class="ic">🔄</span>Đổi hàng cho khách <span class="sub" style="display:block;font-weight:400">(lấy máy mới trong kho đổi cả máy → GĐ duyệt → Kho xuất)</span></button>
         <button type="button" class="opt" data-a="doidau"><span class="ic">🔁</span>Đổi bộ phận cho khách <span class="sub" style="display:block;font-weight:400">(màn / đế Tomko · đầu thu/phát HDMI)</span></button>
         ${inWarranty(t) ? `<button type="button" class="opt" data-a="guihang"><span class="ic">🏭</span>Gửi hãng <span class="sub" style="display:block;font-weight:400">(còn bảo hành)</span></button>` : ""}
         <button type="button" class="opt" data-a="guisc"><span class="ic">🚚</span>Gửi SC ngoài</button>
@@ -3404,8 +3405,9 @@ window.APP_BUILD = "2026-12-09.39";
       <div id="exWrap" class="hide">
         <div class="two">
           <div><label>Số seri cũ</label><input name="oldSerial" value="${esc(t.serial)}" readonly style="opacity:.75"></div>
-          <div><label>Số seri mới đổi *</label><input name="newSerial" value="${esc(ex.newSerial)}" placeholder="Seri máy mới"></div>
+          <div><label>Seri máy mới (trong kho) *</label><input name="newSerial" value="${esc(ex.newSerial)}" inputmode="numeric" placeholder="525xxxxx – máy còn trong kho"></div>
         </div>
+        <div class="sub">Lấy một máy cùng loại đang còn trong kho đổi cho khách. Gõ/quét seri máy mới – hệ thống kiểm tra máy còn trong kho; Giám đốc duyệt → Kho xuất máy → Vận chuyển giao.</div>
         <label>Thời gian bảo hành tiếp</label>
         <select name="exMode">
           <option value="keep" ${ex.mode !== "new" ? "selected" : ""}>Tiếp tục hạn cũ${oldExp ? ` (đến ${oldExp})` : ""}</option>
@@ -3445,7 +3447,12 @@ window.APP_BUILD = "2026-12-09.39";
       if (isEx) {
         $("#exMonthsW").classList.toggle("hide", F2.exMode.value !== "new");
         const until = exchangeUntil(t, F2.exMode.value, F2.exMonths.value);
-        $("#exPreview").textContent = `🛡️ Máy mới (SN ${F2.newSerial.value.trim() || "…"}) bảo hành đến ${fmt(iso(until))}`;
+        const nsn = F2.newSerial.value.trim(), sx = nsn && findStock(nsn);
+        const stk = !nsn ? "" : !snOk(nsn) ? `<br><b style="color:var(--bad)">Seri sai định dạng (${SN_HINT})</b>`
+          : sx && sx.status === "in" ? `<br>📦 Có trong kho: <b>${esc(sx.product)}</b> – sẽ xuất đổi cho khách`
+          : sx ? `<br><b style="color:var(--bad)">Seri này đã xuất (${esc(sx.orderCode || "đơn khác")}) – không đổi được</b>`
+          : `<br><b style="color:var(--bad)">Seri không có trong kho – chọn máy đang còn trong kho</b>`;
+        $("#exPreview").innerHTML = `🛡️ Máy mới (SN ${esc(nsn) || "…"}) bảo hành đến ${fmt(iso(until))}${stk}`;
       }
       $("#jobOk").disabled = !jobAction;
       $("#jobOk").textContent = jobAction === "guihang" ? (F2.vdMode.value === "tam" ? "🏭 Gửi hãng + tạm đổi máy" : F2.vdMode.value === "luon" ? "🏭 Gửi hãng + đổi luôn máy mới" : "🏭 Gửi hãng") : jobAction === "guisc" ? "🚚 Gửi SC ngoài" : t.stage === "dang_sua" ? "Lưu" : "Bắt đầu xử lý";
@@ -3494,6 +3501,23 @@ window.APP_BUILD = "2026-12-09.39";
       await advance(t, stage, note, extra);
       if (stage === "cho_kho") pushTo("wh", `${vm === "tam" ? "🔁 Xuất máy tạm" : "🔄 Xuất máy đổi"} cho khách: ${t.product}`, `${t.customer} – máy lỗi đã gửi hãng`, t.id);
       toast(stage === "cho_kho" ? `Đã gửi hãng · chuyển Kho xuất ${vm === "tam" ? "máy tạm" : "máy mới"} cho khách` : `Đã ghi ${kind === "hang" ? "gửi hãng" : "gửi SC ngoài"} – theo dõi ở mục 🏭 bên dưới`);
+    };
+    // ---- 🔄 Đổi hàng cho khách: lấy máy mới trong kho → GĐ duyệt → Kho xuất → Vận chuyển (giống đổi mới ở khâu tiếp nhận) ----
+    const exSubmit = async ktCheck => {
+      const newSerial = F2.newSerial.value.trim();
+      if (!newSerial) { toast("Nhập seri máy mới lấy trong kho đổi cho khách"); F2.newSerial.focus(); throw new Error("x"); }
+      if (!snOk(newSerial)) { toast(`Seri mới sai định dạng – phải ${SN_HINT}`); F2.newSerial.focus(); throw new Error("x"); }
+      if (keySN(newSerial) === keySN(t.serial)) { toast("Seri mới phải khác seri cũ"); F2.newSerial.focus(); throw new Error("x"); }
+      const sx = findStock(newSerial);
+      if (!sx || sx.status !== "in") { toast(`Seri ${newSerial} không còn trong kho – chọn máy đang còn trong kho`); F2.newSerial.focus(); throw new Error("x"); }
+      if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
+      const mode = F2.exMode.value, months = Number(F2.exMonths.value), until = iso(exchangeUntil(t, mode, months)), newProduct = sx.product || t.product;
+      const extra = {action: "doimoi", exPending: true, exchange: {oldSerial: t.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, at: new Date().toISOString()},
+        tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
+      const note = `🔄 Đổi hàng cho khách: SN ${t.serial} → ${newProduct} SN ${newSerial}, bảo hành đến ${fmt(until)} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển`;
+      await advance(t, "cho_gd", note, extra);
+      pushTo("gd", `🔄 Kỹ thuật đề nghị đổi hàng: ${t.product} – SN ${t.serial}`, `Đổi sang ${newProduct} SN ${newSerial}. Giám đốc duyệt → Kho xuất → Vận chuyển.`, t.id);
+      toast("Đã gửi Giám đốc duyệt đổi hàng cho khách");
     };
     // ---- đổi đầu thu / đầu phát: chọn bộ phận + seri cũ / seri mới ----
     let ddPart = t.partSwap?.part || "";
@@ -3622,6 +3646,7 @@ window.APP_BUILD = "2026-12-09.39";
       if (!ok.length && !kiAdded.length) { toast("Kiểm tra lỗi: tick lỗi khách báo là đúng, hoặc chọn thêm lỗi thực tế"); F2.querySelector(".ktiss").scrollIntoView({block: "center"}); throw new Error("x"); }
       const ktCheck = {confirmed: ok, notConfirmed: its.filter(x => !ok.includes(x)), added: kiAdded.slice(), at: new Date().toISOString()};
       if (jobAction === "guihang" || jobAction === "guisc") return vdSubmit(ktCheck);
+      if (jobAction === "doimoi") return exSubmit(ktCheck);
       // đọc & kiểm tra các dòng linh kiện
       const used = [...$("#prows").children].map(el => ({name: el.querySelector(".pn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".pq").value) || 1), src: el.dataset.src || "kho",
         donor: el.querySelector(".pdn").value.trim(), donorSerial: el.querySelector(".pds").value.trim()})).filter(x => x.name);
@@ -3647,21 +3672,7 @@ window.APP_BUILD = "2026-12-09.39";
       const partsAll = [parts, ...tpRows.map(u => `${u.name} x${u.qty} (LK test)`)].filter(Boolean).join(", ");
       const extra = {action: jobAction, parts: partsAll, partsUsed: used.concat(tpRows), services, svcTotal, tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
       let note;
-      if (jobAction === "doimoi") {
-        const newSerial = F2.newSerial.value.trim();
-        if (!newSerial) { toast("Hãy nhập số seri mới đổi"); F2.newSerial.focus(); throw new Error("x"); }
-        if (keySN(newSerial) === keySN(t.serial)) { toast("Seri mới phải khác seri cũ"); F2.newSerial.focus(); throw new Error("x"); }
-        const mode = F2.exMode.value, months = Number(F2.exMonths.value), until = iso(exchangeUntil(t, mode, months));
-        extra.exchange = {oldSerial: t.serial, newSerial, mode, months: mode === "new" ? months : null, until};
-        note = `Đổi mới: SN ${t.serial} → SN ${newSerial}, bảo hành đến ${fmt(until)}${svcNote}`;
-        // cập nhật sổ sản phẩm: máy mới mang hạn bảo hành tiếp, máy cũ ghi đã đổi
-        const now = new Date().toISOString(), oldR = findReg(t.serial), newR = findReg(newSerial);
-        const base = {customer: t.customer, phone: t.phone, product: t.product};
-        const newRec = Object.assign({}, newR || {id: uid(), createdAt: now}, base, {serial: newSerial, replacedFrom: t.serial, updatedAt: now},
-          mode === "new" ? {purchaseDate: iso(today()), months} : (t.purchaseDate ? {purchaseDate: t.purchaseDate, months: Number(t.months)} : {purchaseDate: iso(today()), months}));
-        await put("reg", newRec);
-        if (oldR) await put("reg", Object.assign({}, oldR, {replacedBy: newSerial, updatedAt: now}));
-      } else if (jobAction === "doidau") {
+      if (jobAction === "doidau") {
         const o = F2.ddOld.value.trim(), n = F2.ddNew.value.trim();
         if (!ddPart) { toast("Chọn bộ phận cần đổi (Màn hình / Chân đế / Đầu phát / Đầu thu)"); throw new Error("x"); }
         if (!o) { toast("Chọn / nhập seri bộ phận cũ"); F2.ddOld.focus(); throw new Error("x"); }
