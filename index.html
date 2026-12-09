@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.45";
+window.APP_BUILD = "2026-12-09.46";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1764,6 +1764,13 @@ window.APP_BUILD = "2026-12-09.45";
       if (box) box.insertAdjacentHTML("beforebegin", html); else $("#detail").insertAdjacentHTML("beforeend", html);
       const fire = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
       $("#dGdOk").onclick = () => fire("ok"); $("#dGdRej").onclick = () => fire("rej"); }
+    if (boss && t.stage === "cho_gdlk") {   // Giám đốc duyệt bệnh / giải pháp / xuất LK ngay trong chi tiết phiếu
+      const box = $("#detail").querySelector(".tl")?.nextElementSibling || null;
+      const html = `<div class="btns" id="dLkBtns" style="flex-wrap:wrap"><button type="button" class="btn" id="dLkQuote">📄 Báo giá sửa chữa</button><button type="button" class="btn danger" id="dLkRet">↩️ Không sửa – trả khách</button><button type="button" class="btn" id="dLkNo">✖ Kỹ thuật xem lại</button><button type="button" class="btn okb" id="dLkOkA">✓ Duyệt sửa</button></div>`;
+      if (box) box.insertAdjacentHTML("beforebegin", html); else $("#detail").insertAdjacentHTML("beforeend", html);
+      $("#dLkQuote").onclick = () => quoteRepair(t);
+      const fireLk = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdLkApprList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
+      $("#dLkOkA").onclick = () => fireLk("lkaok"); $("#dLkNo").onclick = () => fireLk("lkano"); $("#dLkRet").onclick = () => fireLk("lkaret"); }
     if (canEditInfo()) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dInfo">✏️ Sửa thông tin khách (tên, SĐT)</button></div>`);
       $("#dInfo").onclick = () => { close("detailBg"); detailId = null; openEditInfo("tk", t.id); }; }
     if (boss) $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dPurge" style="color:var(--bad);border-color:var(--bad)">🗑 Xóa vĩnh viễn phiếu (phiếu test / nhập nhầm)</button></div>`);
