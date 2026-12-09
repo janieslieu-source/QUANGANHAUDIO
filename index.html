@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.41";
+window.APP_BUILD = "2026-12-09.42";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1014,7 +1014,7 @@ window.APP_BUILD = "2026-12-09.41";
   const DD_LB = {man: "Màn hình", de: "Chân đế", phat: "Đầu phát", thu: "Đầu thu"};
   const ACTION = {sua:"Sửa chữa", thaymoi:"Thay mới", doimoi:"Đổi mới", doidau:"Đổi bộ phận cho khách", guihang:"Gửi hãng", guisc:"Gửi SC ngoài", capnhat:"Cập nhật phần mềm"};
   const qtyTag = t => (t && Number(t.qty) > 1) ? ` <span class="tag" style="background:#fef3c7;color:#92400e">×${Number(t.qty)}</span>` : "";
-  const exText = t => t.exchange ? `${t.exchange.temp ? "🔁 Tạm đổi: " : ""}SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial} · BH đến ${fmt(t.exchange.until)}` : "";
+  const exText = t => t.exchange ? `${t.exchange.temp ? "🔁 Tạm đổi: " : ""}SN ${t.exchange.oldSerial} → ${t.exchange.newProduct && t.exchange.newProduct !== t.product ? t.exchange.newProduct + " " : ""}SN ${t.exchange.newSerial}${t.exchange.used ? " · ♻️ máy cũ" : ""} · BH đến ${fmt(t.exchange.until)}${t.exchange.price ? ` · khách trả ${money(t.exchange.price)}` : ""}` : "";
   const SHIP = {chanh:"Chành xe", buudien:"Bưu điện", grab:"Grab thường", grabgap:"🚨 Grab gấp", khachgiu:"🤝 Khách đang giữ hàng (đã mượn)", congtrinh:"🏗️ Lắp tại công trình"};
   // Quy định seri hàng công ty: bắt đầu bằng 525, tổng cộng 8 chữ số (VD: 52526789)
   // + seri hãng Tomko: bắt đầu bằng 900 hoặc 1845 (độ dài không cố định, 4–25 ký tự, có thể có chữ / dấu gạch)
@@ -3410,6 +3410,10 @@ window.APP_BUILD = "2026-12-09.41";
           <div><label>Seri máy mới (trong kho) *</label><input name="newSerial" value="${esc(ex.newSerial)}" inputmode="numeric" placeholder="525xxxxx – máy còn trong kho"></div>
         </div>
         <div class="sub">Lấy một máy cùng loại đang còn trong kho đổi cho khách. Gõ/quét seri máy mới – hệ thống kiểm tra máy còn trong kho; Giám đốc duyệt → Kho xuất máy → Vận chuyển giao.</div>
+        <label>Tình trạng máy đổi</label>
+        <div class="seg" id="exCond"><button type="button" data-ec="new" class="on">🆕 Máy mới</button><button type="button" data-ec="old">♻️ Máy cũ (đã qua sử dụng)</button></div>
+        <label>Giá khách phải trả (đ) <span class="sub">(bỏ trống = đổi bảo hành miễn phí; có giá → chuyển Kế toán thu tiền)</span></label>
+        <input name="exPrice" inputmode="numeric" placeholder="VD: 1.500.000" autocomplete="off">
         <label>Thời gian bảo hành tiếp</label>
         <select name="exMode">
           <option value="keep" ${ex.mode !== "new" ? "selected" : ""}>Tiếp tục hạn cũ${oldExp ? ` (đến ${oldExp})` : ""}</option>
@@ -3514,9 +3518,11 @@ window.APP_BUILD = "2026-12-09.41";
       if (!sx || sx.status !== "in") { toast(`Seri ${newSerial} không còn trong kho – chọn máy đang còn trong kho`); F2.newSerial.focus(); throw new Error("x"); }
       if (!F2.tech.value.trim()) { toast("Chọn kỹ thuật viên"); F2.querySelector(".ktvpick").scrollIntoView({block: "center"}); throw new Error("x"); }
       const mode = F2.exMode.value, months = Number(F2.exMonths.value), until = iso(exchangeUntil(t, mode, months)), newProduct = sx.product || t.product;
-      const extra = {action: "doimoi", exPending: true, exchange: {oldSerial: t.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, at: new Date().toISOString()},
+      const used = (F2.querySelector("#exCond .on") || {}).dataset?.ec === "old";
+      const price = Number(String(F2.exPrice.value).replace(/[^\d]/g, "")) || 0;
+      const extra = {action: "doimoi", exPending: true, exchange: {oldSerial: t.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, used, price, at: new Date().toISOString()},
         tech: F2.tech.value.trim(), techNote: F2.techNote.value.trim(), ktCheck: Object.assign(ktCheck, {by: F2.tech.value.trim()})};
-      const note = `🔄 Đổi hàng cho khách: SN ${t.serial} → ${newProduct} SN ${newSerial}, bảo hành đến ${fmt(until)} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển`;
+      const note = `🔄 Đổi hàng cho khách: SN ${t.serial} → ${used ? "máy cũ " : ""}${newProduct} SN ${newSerial}, bảo hành đến ${fmt(until)}${price ? ` · khách trả ${money(price)} → Kế toán thu` : " · miễn phí"} – chờ Giám đốc duyệt → Kho xuất → Vận chuyển`;
       await advance(t, "cho_gd", note, extra);
       pushTo("gd", `🔄 Kỹ thuật đề nghị đổi hàng: ${t.product} – SN ${t.serial}`, `Đổi sang ${newProduct} SN ${newSerial}. Giám đốc duyệt → Kho xuất → Vận chuyển.`, t.id);
       toast("Đã gửi Giám đốc duyệt đổi hàng cho khách");
@@ -3630,6 +3636,8 @@ window.APP_BUILD = "2026-12-09.41";
         if (!has) { const blank = [...$("#svcrows").children].find(el => !el.querySelector(".svn").value.trim()); if (blank) { blank.querySelector(".svn").value = "🔄 Cập nhật phần mềm"; blank._xSync(); } else addSvc({name: "🔄 Cập nhật phần mềm"}); svcDraw(); }
         setTimeout(() => { const r = [...$("#svcrows").children].find(el => svcKind(el.querySelector(".svn").value) === "upd"); if (r) { r.scrollIntoView({block: "center"}); r.querySelector(".svx").focus(); } }, 80); return; } setTimeout(() => (jobAction === "doimoi" ? F2.newSerial : jobAction === "guihang" || jobAction === "guisc" ? F2.vdName : $("#prows .pn"))?.focus(), 50); });
     ["newSerial","exMode","exMonths"].forEach(n => { F2[n].addEventListener("input", sync); F2[n].addEventListener("change", sync); });
+    F2.querySelectorAll("#exCond button").forEach(b => b.onclick = () => { F2.querySelectorAll("#exCond button").forEach(x => x.classList.toggle("on", x === b)); sync(); });
+    F2.exPrice.addEventListener("input", () => { const n = Number(F2.exPrice.value.replace(/[^\d]/g, "")) || 0; F2.exPrice.value = F2.exPrice.value.trim() === "" ? "" : n.toLocaleString("vi-VN"); });
     sync();
     // lỗi thêm: gợi ý = lỗi hay gặp + lỗi Kỹ thuật từng thêm; đã chọn thì tô màu
     const kiAdded = (t.ktCheck?.added || []).slice();
@@ -8221,12 +8229,13 @@ window.APP_BUILD = "2026-12-09.41";
     const req = !edit && hasPayReq(t) ? t.payReq : null, debt0 = Number(t.pay?.amount) || 0;
     // Giám đốc đã báo khách trả: điền sẵn – trả đủ = Đã thanh toán; trả một phần = Công nợ với số còn lại
     const p = req ? Object.assign({}, t.pay, preset === "cong_no" ? {amount: Math.max(0, debt0 - Number(req.amount)), note: `Khách trả ${money(req.amount)} ngày ${fmt(req.date)} (${req.method})${req.note ? " – " + req.note : ""}`}
-      : {amount: Number(req.amount), paidDate: req.date, method: req.method, note: req.note || ""}) : t.pay?.gd === "tra" && t.pay.gdFix ? Object.assign({}, t.pay, t.pay.gdFix, {total: t.pay.gdFix.total, advance: t.pay.gdFix.advance}) : (t.pay || (t.loanTotal ? {amount: t.loanTotal, total: t.loanTotal, advance: 0} : t.ctTotal ? {amount: t.ctTotal, total: t.ctTotal, advance: 0} : t.svcTotal ? {amount: t.svcTotal, total: t.svcTotal, advance: 0} : t.tradeIn?.diff > 0 ? {amount: t.tradeIn.diff, total: t.tradeIn.diff, advance: 0} : {}));
+      : {amount: Number(req.amount), paidDate: req.date, method: req.method, note: req.note || ""}) : t.pay?.gd === "tra" && t.pay.gdFix ? Object.assign({}, t.pay, t.pay.gdFix, {total: t.pay.gdFix.total, advance: t.pay.gdFix.advance}) : (t.pay || (t.loanTotal ? {amount: t.loanTotal, total: t.loanTotal, advance: 0} : t.ctTotal ? {amount: t.ctTotal, total: t.ctTotal, advance: 0} : t.svcTotal ? {amount: t.svcTotal, total: t.svcTotal, advance: 0} : t.tradeIn?.diff > 0 ? {amount: t.tradeIn.diff, total: t.tradeIn.diff, advance: 0} : Number(t.exchange?.price) > 0 ? {amount: Number(t.exchange.price), total: Number(t.exchange.price), advance: 0} : {}));
     payStatus = preset || p.status || null;
     // bảng đơn giá từng sản phẩm / linh kiện → tự cộng thành tiền hàng
     const piOld = t.pay?.items || [];
     const piList = isOd ? (t.lines || []).map((l, li) => ({li, name: l.product, qty: Number(l.qty) || 1, price: Number(l.price) || 0, pt: l.priceType, gift: !!l.gift, unit: qUnit(l.product)})).filter(x => x.name)
-      : partsOf(t).filter(x => x.name).map((x, i) => { const o = piOld.find(q => norm(q.name) === norm(x.name)) || piOld[i] || {}; return {name: x.name, qty: Number(x.qty) || 1, price: Number(o.price) || 0, unit: qUnit(x.name)}; });
+      : [...(Number(t.exchange?.price) > 0 || t.exchange?.used ? [{name: `🔄 Đổi ${t.exchange.used ? "máy cũ" : "máy"} – ${t.exchange.newProduct || t.product}${t.exchange.newSerial ? " SN " + t.exchange.newSerial : ""}`, qty: 1, price: Number(t.exchange.price) || 0, unit: "Máy"}] : []),
+        ...partsOf(t).filter(x => x.name).map((x, i) => { const o = piOld.find(q => norm(q.name) === norm(x.name)) || piOld[i] || {}; return {name: x.name, qty: Number(x.qty) || 1, price: Number(o.price) || 0, unit: qUnit(x.name)}; })];
     const piSvc = (t.services || []).filter(v => Number(v.amount)).map(v => ({name: "💼 " + v.name, amount: Number(v.amount)}));
     const piHtml = piList.length ? `<div id="piBox" style="margin:6px 0 4px;padding:10px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb">
         <b style="color:#92400e">🧾 Đơn giá từng sản phẩm</b> <span class="sub">(gõ đơn giá – app tự nhân số lượng và cộng tổng)</span>
