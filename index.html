@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.50";
+window.APP_BUILD = "2026-12-09.51";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1766,9 +1766,10 @@ window.APP_BUILD = "2026-12-09.50";
       $("#dGdOk").onclick = () => fire("ok"); $("#dGdRej").onclick = () => fire("rej"); }
     if (boss && t.stage === "cho_gdlk") {   // Giám đốc duyệt bệnh / giải pháp / xuất LK ngay trong chi tiết phiếu
       const box = $("#detail").querySelector(".tl")?.nextElementSibling || null;
-      const html = `<div class="btns" id="dLkBtns" style="flex-wrap:wrap"><button type="button" class="btn" id="dLkQuote">📄 Báo giá sửa chữa</button><button type="button" class="btn danger" id="dLkRet">↩️ Không sửa – trả khách</button><button type="button" class="btn" id="dLkNo">✖ Kỹ thuật xem lại</button><button type="button" class="btn okb" id="dLkOkA">✓ Duyệt sửa</button></div>`;
+      const html = `<div class="btns" id="dLkBtns" style="flex-wrap:wrap"><button type="button" class="btn" id="dLkQuote">📄 Báo giá sửa chữa</button><button type="button" class="btn" id="dLkSwap" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button type="button" class="btn danger" id="dLkRet">↩️ Không sửa – trả khách</button><button type="button" class="btn" id="dLkNo">✖ Kỹ thuật xem lại</button><button type="button" class="btn okb" id="dLkOkA">✓ Duyệt sửa</button></div>`;
       if (box) box.insertAdjacentHTML("beforebegin", html); else $("#detail").insertAdjacentHTML("beforeend", html);
       $("#dLkQuote").onclick = () => quoteRepair(t);
+      $("#dLkSwap").onclick = () => { close("detailBg"); detailId = null; openGdSwap(t); };
       const fireLk = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdLkApprList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
       $("#dLkOkA").onclick = () => fireLk("lkaok"); $("#dLkNo").onclick = () => fireLk("lkano"); $("#dLkRet").onclick = () => fireLk("lkaret"); }
     if (canEditInfo()) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dInfo">✏️ Sửa thông tin khách (tên, SĐT)</button></div>`);
@@ -2896,9 +2897,10 @@ window.APP_BUILD = "2026-12-09.50";
   // 👔 GĐ duyệt sau khi Kỹ thuật kiểm tra: bệnh + giải pháp + linh kiện cần xuất kho
   function drawGdLkAppr(){ const L = tickets.filter(t => t.stage === "cho_gdlk").sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
     $("#gdLkApprBox").classList.toggle("hide", !L.length); $("#gdLkApprCnt").textContent = L.length ? `(${L.length})` : "";
-    $("#gdLkApprList").innerHTML = L.map(t => tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`)).join("");
+    $("#gdLkApprList").innerHTML = L.map(t => tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`)).join("");
     bindCards($("#gdLkApprList"));
     $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) quoteRepair(t); });
+    $("#gdLkApprList").querySelectorAll("[data-lkswap]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkswap); if (t) openGdSwap(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
       openAct({title: "✓ Duyệt bệnh & giải pháp" + (t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""), t, noteLabel: "Ghi chú cho Kỹ thuật (tùy chọn)", okText: "✓ Duyệt", okCls: "okb",
         run: async note => { const now = new Date().toISOString(); let stockApplied = t.stockApplied;
@@ -2930,6 +2932,60 @@ window.APP_BUILD = "2026-12-09.50";
           pushTo("kt", `↩️ GĐ báo không sửa: ${t.product}`, `${t.code} – linh kiện đã hoàn kho`, t.id);
           toast(`Đã chuyển Vận chuyển trả khách${lst ? " – linh kiện đã hoàn kho" : ""}`); }}); });
   }
+  // 💡 Giám đốc: giải pháp tiết kiệm – đổi hàng (VD Vang số TL) bù tiền, thay vì sửa
+  function openGdSwap(t){ const F = $("#actForm"), oldExp = t.purchaseDate ? fmt(iso(expiry(t.purchaseDate, t.months))) : "";
+    F.innerHTML = `<div class="grab"></div><h2>💡 Đổi hàng bù tiền (giải pháp tiết kiệm)</h2>
+      <div class="sub" style="margin-bottom:8px">Thay vì sửa, đổi cho khách một máy khác đang còn trong kho (VD <b>Vang số TL</b>) và thu thêm tiền bù. Duyệt xong chuyển thẳng <b>Kho xuất máy → Vận chuyển giao → Kế toán thu tiền</b>.</div>
+      <div class="two"><div><label>Máy cũ của khách</label><input value="${esc(t.product)}${t.serial ? " – SN " + esc(t.serial) : ""}" readonly style="opacity:.75"></div>
+        <div><label>Số tiền khách bù (đ) *</label><input name="gsPrice" inputmode="numeric" placeholder="VD: 1.500.000" autocomplete="off"></div></div>
+      <label>Sản phẩm đổi cho khách *</label><input name="gsProd" list="prodList" placeholder="VD: Vang số TL" autocomplete="off">
+      <label>Seri máy mới (còn trong kho) *</label><div class="snrow"><input name="gsSn" inputmode="numeric" placeholder="525xxxxx – máy còn trong kho" autocomplete="off"><button type="button" class="scanbtn" id="gsScan">📷 Quét</button></div>
+      <div class="found" id="gsPrev" style="margin-top:6px"></div>
+      <label>Tình trạng máy đổi</label>
+      <div class="seg" id="gsCond"><button type="button" data-ec="new" class="on">🆕 Máy mới</button><button type="button" data-ec="old">♻️ Máy cũ</button></div>
+      <label>Thời gian bảo hành</label>
+      <select name="gsMode"><option value="new" selected>Bảo hành mới tính từ hôm nay</option><option value="keep">Tiếp tục hạn cũ${oldExp ? ` (đến ${oldExp})` : ""}</option></select>
+      <div id="gsMonthsW"><label>Số tháng bảo hành</label><input name="gsMonths" inputmode="numeric" value="12" autocomplete="off"></div>
+      <label>Ghi chú (tùy chọn)</label><textarea name="gsNote" placeholder="VD: khách đồng ý đổi sang Vang số TL, bù 1.500.000đ"></textarea>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">💡 Duyệt đổi – chuyển Kho xuất</button></div>`;
+    F.querySelectorAll("#gsCond button").forEach(b => b.onclick = () => { F.querySelectorAll("#gsCond button").forEach(x => x.classList.remove("on")); b.classList.add("on"); });
+    const syncMode = () => F.querySelector("#gsMonthsW").classList.toggle("hide", F.gsMode.value !== "new"); F.gsMode.onchange = syncMode; syncMode();
+    F.gsPrice.addEventListener("input", () => { const n = Number(F.gsPrice.value.replace(/[^\d]/g, "")) || 0; F.gsPrice.value = F.gsPrice.value.trim() === "" ? "" : n.toLocaleString("vi-VN"); });
+    const prev = () => { const sn = F.gsSn.value.trim(), box = $("#gsPrev"); if (!sn) { box.innerHTML = ""; return; }
+      if (!snOk(sn)) { box.innerHTML = `<b style="color:var(--bad)">Seri sai định dạng (${SN_HINT})</b>`; return; }
+      if (keySN(sn) === keySN(t.serial)) { box.innerHTML = `<b style="color:var(--bad)">Seri mới phải khác seri máy cũ</b>`; return; }
+      const sx = findStock(sn);
+      if (!sx || sx.status !== "in") { box.innerHTML = `<b style="color:var(--bad)">Seri ${esc(sn)} không còn trong kho</b>`; return; }
+      if (!F.gsProd.value.trim()) F.gsProd.value = sx.product || "";
+      box.innerHTML = `✅ Máy trong kho: <b>${esc(sx.product || "")}</b> – SN ${esc(sn)}`; };
+    F.gsSn.addEventListener("input", prev);
+    $("#gsScan").onclick = () => openScanner(sn => { F.gsSn.value = sn; prev(); return true; });
+    actCtx = { run: async () => {
+      const newSerial = F.gsSn.value.trim();
+      if (!newSerial) { toast("Nhập seri máy mới trong kho"); F.gsSn.focus(); throw new Error("x"); }
+      if (!snOk(newSerial)) { toast(`Seri mới sai định dạng – phải ${SN_HINT}`); F.gsSn.focus(); throw new Error("x"); }
+      if (keySN(newSerial) === keySN(t.serial)) { toast("Seri mới phải khác seri cũ"); throw new Error("x"); }
+      const sx = findStock(newSerial);
+      if (!sx || sx.status !== "in") { toast(`Seri ${newSerial} không còn trong kho – chọn máy đang còn trong kho`); F.gsSn.focus(); throw new Error("x"); }
+      const price = Number(String(F.gsPrice.value).replace(/[^\d]/g, "")) || 0;
+      if (!price && !confirm("Chưa nhập tiền khách bù. Vẫn đổi miễn phí cho khách?")) { F.gsPrice.focus(); throw new Error("x"); }
+      const mode = F.gsMode.value, months = Number(F.gsMonths.value) || 12, until = iso(exchangeUntil(t, mode, months));
+      const newProduct = sx.product || F.gsProd.value.trim() || t.product;
+      const used = (F.querySelector("#gsCond .on") || {}).dataset && (F.querySelector("#gsCond .on") || {}).dataset.ec === "old";
+      const note = F.gsNote.value.trim(), now = new Date().toISOString();
+      const stockApplied = await applyPartsStock(t, []);   // không sửa nữa → hoàn kho linh kiện KT đã trừ
+      const back = (t.tmpOut || []).filter(x => x.status === "tam").map(x => ({id: "mv_" + uid(), product: x.name, qty: x.qty, at: now, kind: "lk_tam_tra", ref: t.code, note: `↩️ Đổi hàng bù tiền – trả LK xuất tạm phiếu ${t.code}`, by: actor()}));
+      if (back.length) await putMany("mv", back);
+      const tmpOut = (t.tmpOut || []).map(x => x.status === "tam" ? Object.assign({}, x, {status: "tra", doneAt: now, doneBy: actor()}) : x);
+      const oldR = findReg(t.serial), nr = findReg(newSerial);
+      if (oldR && !oldR.fromFile) await put("reg", Object.assign({}, oldR, {replacedBy: newSerial, updatedAt: now}));
+      await put("reg", Object.assign({}, nr && !nr.fromFile ? nr : {id: uid(), createdAt: now}, {customer: t.customer, phone: t.phone || "", product: newProduct, serial: newSerial, replacedFrom: t.serial, months: mode === "new" ? months : (t.months || null), until, updatedAt: now}));
+      const exchange = {oldSerial: t.serial, newSerial, newProduct, mode, months: mode === "new" ? months : null, until, used, price, saving: true, at: now};
+      await advance(t, "cho_kho", `💡 Giám đốc đổi hàng bù tiền: SN ${t.serial} → ${used ? "máy cũ " : ""}${newProduct} SN ${newSerial}${price ? ` · khách bù ${money(price)} → Kế toán thu` : " · miễn phí"} – chuyển Kho xuất máy${note ? " – " + note : ""}`,
+        {action: "doimoi", exchange, exPending: false, stockOut: false, exApproved: {at: now, by: actor()}, stockApplied, partsUsed: [], parts: "", pendUsed: null, tmpOut, lkAppr: Object.assign({}, t.lkAppr || {}, {status: "doimoi", swapAt: now, swapBy: actor()})});
+      pushTo("wh", `💡 GĐ đổi hàng bù tiền: ${t.product}`, `${t.code} – xuất ${newProduct} SN ${newSerial} đổi cho khách`, t.id);
+      toast("Đã duyệt đổi hàng bù tiền – chuyển Kho xuất máy"); } };
+    open("actBg"); setTimeout(() => F.gsPrice.focus(), 120); }
   function renderGD(){ try { drawGtList(); } catch(e){}
     drawKkReq(); try { drawGdOpen(); drawGdStock(); } catch(e){}
     drawGdLk(); drawGdWeek(); try { drawGdDay(); drawGdProfit(); } catch(e){} drawBackup(); drawRiBatches(); drawTestBox();
