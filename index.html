@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.44";
+window.APP_BUILD = "2026-12-09.45";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2864,8 +2864,9 @@ window.APP_BUILD = "2026-12-09.44";
   // 👔 GĐ duyệt sau khi Kỹ thuật kiểm tra: bệnh + giải pháp + linh kiện cần xuất kho
   function drawGdLkAppr(){ const L = tickets.filter(t => t.stage === "cho_gdlk").sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
     $("#gdLkApprBox").classList.toggle("hide", !L.length); $("#gdLkApprCnt").textContent = L.length ? `(${L.length})` : "";
-    $("#gdLkApprList").innerHTML = L.map(t => tkCard(t, `<div class="cardbtns"><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`)).join("");
+    $("#gdLkApprList").innerHTML = L.map(t => tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`)).join("");
     bindCards($("#gdLkApprList"));
+    $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) quoteRepair(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
       openAct({title: "✓ Duyệt bệnh & giải pháp" + (t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""), t, noteLabel: "Ghi chú cho Kỹ thuật (tùy chọn)", okText: "✓ Duyệt", okCls: "okb",
         run: async note => { const now = new Date().toISOString(); let stockApplied = t.stockApplied;
@@ -5007,12 +5008,13 @@ window.APP_BUILD = "2026-12-09.44";
   const EXCELJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
   const qUnit = n => /^dây|cáp|sợi/i.test(n) ? (/cuộn/i.test(n) ? "Cuộn" : "Sợi") : /cuộn/i.test(n) ? "Cuộn" : /bộ\b/i.test(n) ? "Bộ" : /cặp|đôi/i.test(n) ? "Cặp" : "Cái";
   const openQuote = d => {
-    const items = [...d.lines.map(l => ({name: l.product, qty: l.qty, unit: qUnit(l.product), price: lastSalePrice(l.product)})),
+    const QT = d.title || "Báo giá sản phẩm", QTU = QT.toUpperCase();
+    const items = [...d.lines.map(l => ({name: l.product, qty: l.qty, unit: qUnit(l.product), price: l.price != null ? l.price : lastSalePrice(l.product)})),
       ...d.gifts.map(l => ({name: l.product + " (tặng)", qty: l.qty, unit: qUnit(l.product), gift: true, price: 0})),
       ...d.services.map(v => ({name: v.name.replace(/^[^\p{L}\d]+/u, "") + (v.code ? "" : v.soft ? " – " + v.soft : ""), qty: 1, unit: "Lần", svc: true, price: v.amount || 0}))];
     if (!items.length) { toast("Chọn hàng bán hoặc dịch vụ trước khi báo giá"); $("#olines .lp")?.focus(); return; }
     const F = $("#actForm"), num = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
-    F.innerHTML = `<div class="grab"></div><h2>📄 Báo giá sản phẩm</h2>
+    F.innerHTML = `<div class="grab"></div><h2>📄 ${esc(QT)}</h2>
       <label style="margin-top:0">Tên khách hàng *</label><input name="qCus" value="${esc(d.customer)}" autocomplete="off">
       <div class="two"><div><label>Điện thoại</label><input name="qPhone" value="${esc(d.phone)}" inputmode="tel"></div><div><label>Địa chỉ</label><input name="qAddr" value="${esc(d.address)}" autocomplete="off"></div></div>
       <div class="two"><div><label>Người báo giá</label><input name="qBy" value="${esc(QUOTE_CO.boss)}"></div><div><label>Điện thoại người báo giá</label><input name="qByTel" value="${esc(QUOTE_CO.tels)}"></div></div>
@@ -5022,7 +5024,7 @@ window.APP_BUILD = "2026-12-09.44";
         <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;margin-top:6px"><input class="qhg" data-i="${i}" placeholder="Hãng"><input class="qds" data-i="${i}" placeholder="Thông số kỹ thuật"><input class="qun" data-i="${i}" value="${esc(it.unit)}" placeholder="ĐVT"></div>
         <div style="display:grid;grid-template-columns:1fr 80px;gap:6px;margin-top:6px"><input class="qpu" data-i="${i}" inputmode="numeric" placeholder="Giá" value="${it.price ? it.price.toLocaleString("vi-VN") : ""}"><input class="qdc" data-i="${i}" type="number" min="0" max="100" inputmode="numeric" placeholder="Giảm %"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)"><input type="checkbox" class="qvt" data-i="${i}" style="width:20px;height:20px;margin:0"> Có VAT</label><b class="qpt" data-i="${i}"></b></div></div>`).join("")}
-      <div class="two"><div><label>Báo giá có hiệu lực (ngày)</label><input name="qDays" type="number" min="1" value="30" inputmode="numeric"></div><div><label>Ghi chú</label><input name="qNote" placeholder="Tùy chọn"></div></div>
+      <div class="two"><div><label>Báo giá có hiệu lực (ngày)</label><input name="qDays" type="number" min="1" value="30" inputmode="numeric"></div><div><label>Ghi chú thêm</label><input name="qNote" value="${esc(d.note || "")}" placeholder="Tùy chọn"></div></div>
       <div class="found" id="qSum" style="margin-top:8px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📄 Xuất file Excel</button></div>`;
     const rate = () => Number(F.qVat.value) || 0, val = (c, i) => F.querySelector(`.${c}[data-i="${i}"]`);
@@ -5049,7 +5051,7 @@ window.APP_BUILD = "2026-12-09.44";
         merge(2, 3, 2, NC, QUOTE_CO.short, {bold: true, size: 13, color: DG, fill: YL}); merge(3, 3, 3, NC, "Mã số thuế: " + QUOTE_CO.mst, {size: 9, color: DG, fill: YL});
         merge(4, 3, 4, NC, "📍" + QUOTE_CO.addrFull, {size: 9, color: DG, fill: YL}); merge(5, 3, 5, NC, `📞${QUOTE_CO.tels}     🌐${QUOTE_CO.web}`, {size: 9, color: DG, fill: YL});
         try { const lg = wb.addImage({base64: QUOTE_LOGO, extension: "png"}); ws.addImage(lg, {tl: {col: 0.4, row: 1.1}, ext: {width: 92, height: 70}}); } catch(e){}
-        ws.getRow(6).height = 10; ws.getRow(7).height = 30; merge(7, 1, 7, NC, "BÁO GIÁ SẢN PHẨM", {bold: true, size: 16, color: GR, align: "center"}); ws.getRow(8).height = 8;
+        ws.getRow(6).height = 10; ws.getRow(7).height = 30; merge(7, 1, 7, NC, QTU, {bold: true, size: 16, color: GR, align: "center"}); ws.getRow(8).height = 8;
         // thông tin khách hàng (trái) + báo giá số (phải)
         merge(9, 1, 9, 5, "THÔNG TIN KHÁCH HÀNG", {bold: true, color: WH, fill: GR, align: "center", box: true}); merge(9, 7, 9, NC, `BÁO GIÁ SỐ ${code}`, {bold: true, color: WH, fill: GR, align: "center", box: true});
         const L = [["Tên khách hàng", cus, true], ["Điện thoại", F.qPhone.value.trim()], ["Địa chỉ", F.qAddr.value.trim()]], R = [["Ngày báo giá", fmt(iso(today))], ["Thời hạn đến", fmt(iso(until))], ["Người báo giá", F.qBy.value.trim()], ["Điện thoại", F.qByTel.value.trim()]];
@@ -5078,7 +5080,8 @@ window.APP_BUILD = "2026-12-09.44";
         merge(r, 1, r, 6, "Rất mong được sự hợp tác của Quý khách hàng.", {italic: true}); merge(r, 8, r, NC, QUOTE_CO.boss.toUpperCase(), {bold: true, align: "center"}); r++;
         merge(r, 1, r, 6, "Trân trọng!", {bold: true, italic: true});
         const buf = await wb.xlsx.writeBuffer();
-        await saveBlob(`Bao-gia_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá số ${code} – ${money(t.tot)}`);
+        const fnPre = (d.filePrefix || "Bao-gia");
+        await saveBlob(`${fnPre}_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá số ${code} – ${money(t.tot)}`);
       } catch(e){ toast("Không tạo được file báo giá, kiểm tra mạng và thử lại"); throw e; } finally { pdfBusy = false; } }};
     open("actBg"); };
   $("#odQuote").onclick = () => openQuote(odReadForm());
@@ -5087,6 +5090,17 @@ window.APP_BUILD = "2026-12-09.44";
     lines: (o.lines || []).filter(l => !l.gift).map(l => ({product: l.product, qty: l.qty})),
     gifts: (o.lines || []).filter(l => l.gift).map(l => ({product: l.product, qty: l.qty})),
     services: (o.services || []).map(v => ({name: v.name || "", code: v.code || "", soft: v.soft || "", amount: v.amount || 0}))});
+  // Báo giá sửa chữa cho 1 phiếu BH/SC: liệt kê từng linh kiện (giá gợi ý = giá nhập gần nhất, sửa được) + dòng Công sửa + ghi chú
+  const quoteRepair = t => {
+    let parts = partsOf(t).filter(p => p.name);
+    if (!parts.length && t.lkAppr?.rows) parts = t.lkAppr.rows.map(r => ({name: r.name, qty: r.qty}));
+    const a = t.lkAppr || {}, note = [a.diag && "Bệnh: " + a.diag, a.plan && "Giải pháp: " + a.plan].filter(Boolean).join(" · ");
+    openQuote({customer: t.customer || "", phone: t.phone || "", address: t.address || "",
+      title: "Báo giá sửa chữa", filePrefix: "Bao-gia-sua-chua", note,
+      lines: parts.map(p => ({product: p.name, qty: p.qty || 1, price: costOf(p.name) || 0})),
+      gifts: [],
+      services: [{name: "💼 Công sửa chữa", amount: 0}]});
+  };
   // file Excel có định dạng: logo + tên công ty + tiêu đề + bảng kẻ ô (mỗi sheet: {name, title, sub, head, rows, foot, widths, num: [cột số]})
   async function prettyXlsx(file, sheets, okMsg){
     await loadScript(EXCELJS_URL); const wb = new window.ExcelJS.Workbook(), FN = "Times New Roman", thin = {style: "thin"}, box = {top: thin, left: thin, bottom: thin, right: thin};
