@@ -945,7 +945,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.38";
+window.APP_BUILD = "2026-12-09.39";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4981,7 +4981,7 @@ window.APP_BUILD = "2026-12-09.38";
   const QUOTE_CO = {name: "CÔNG TY TRÁCH NHIỆM HỮU HẠN QUANG ANH MT", short: "CÔNG TY TNHH QUANG ANH MT", mst: "0319480456", addr: "Địa chỉ: 58/56 Thống Nhất, Phường Gò Vấp, Tp.HCM", addrFull: "58/56 Thống Nhất, phường Gò Vấp, TP Hồ Chí Minh, Việt Nam.", tel: "Tel: 0365 498 768 - Email: ketoanquanganh2026@gmail.com", tels: "0365 498 768 / 098 818 6314", web: "www.quanganhaudio.com", bank: "1066.89.5697 | Vietcombank | CÔNG TY TNHH QUANG ANH MT", boss: "Liêu Công Thắng"};
   const EXCELJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
   const qUnit = n => /^dây|cáp|sợi/i.test(n) ? (/cuộn/i.test(n) ? "Cuộn" : "Sợi") : /cuộn/i.test(n) ? "Cuộn" : /bộ\b/i.test(n) ? "Bộ" : /cặp|đôi/i.test(n) ? "Cặp" : "Cái";
-  $("#odQuote").onclick = () => { const d = odReadForm();
+  const openQuote = d => {
     const items = [...d.lines.map(l => ({name: l.product, qty: l.qty, unit: qUnit(l.product), price: lastSalePrice(l.product)})),
       ...d.gifts.map(l => ({name: l.product + " (tặng)", qty: l.qty, unit: qUnit(l.product), gift: true, price: 0})),
       ...d.services.map(v => ({name: v.name.replace(/^[^\p{L}\d]+/u, "") + (v.code ? "" : v.soft ? " – " + v.soft : ""), qty: 1, unit: "Lần", svc: true, price: v.amount || 0}))];
@@ -5056,6 +5056,12 @@ window.APP_BUILD = "2026-12-09.38";
         await saveBlob(`Bao-gia_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá số ${code} – ${money(t.tot)}`);
       } catch(e){ toast("Không tạo được file báo giá, kiểm tra mạng và thử lại"); throw e; } finally { pdfBusy = false; } }};
     open("actBg"); };
+  $("#odQuote").onclick = () => openQuote(odReadForm());
+  // Báo giá cho 1 đơn đã tạo: lấy hàng bán / tặng / dịch vụ + khách của đơn đó
+  const quoteOrder = o => openQuote({customer: o.customer || "", phone: o.phone || "", address: o.address || "",
+    lines: (o.lines || []).filter(l => !l.gift).map(l => ({product: l.product, qty: l.qty})),
+    gifts: (o.lines || []).filter(l => l.gift).map(l => ({product: l.product, qty: l.qty})),
+    services: (o.services || []).map(v => ({name: v.name || "", code: v.code || "", soft: v.soft || "", amount: v.amount || 0}))});
   // file Excel có định dạng: logo + tên công ty + tiêu đề + bảng kẻ ô (mỗi sheet: {name, title, sub, head, rows, foot, widths, num: [cột số]})
   async function prettyXlsx(file, sheets, okMsg){
     await loadScript(EXCELJS_URL); const wb = new window.ExcelJS.Workbook(), FN = "Times New Roman", thin = {style: "thin"}, box = {top: thin, left: thin, bottom: thin, right: thin};
@@ -5320,7 +5326,8 @@ window.APP_BUILD = "2026-12-09.38";
         <div class="btns"><button class="btn danger" id="cxOk">✔ ${o.exportedAt ? (isWh() ? "Kho đồng ý – hàng đã về kho" : "Gửi Kho duyệt") : "Xác nhận hủy đơn"}</button></div></div>` : ""}
       ${o.stage === "cho_huy" ? `<div style="margin-top:12px;padding:10px;border:1px solid var(--bad);border-radius:10px"><b>↩️ Chờ Kho duyệt trả lại kho</b><div class="sub">${esc(o.cancelReq?.by || "")} · ${fmtTime(o.cancelReq?.at)} – ${esc(o.cancelReq?.reason || "")}</div>
         ${isWh() ? `<div class="btns"><button class="btn pri" id="cxApprove">✔ Đồng ý – hàng đã về kho</button><button class="btn danger" id="cxReject">✖ Không duyệt</button></div>` : `<div class="sub">Kho bấm “Đồng ý” thì tồn kho tự cộng lại.</div>`}</div>` : ""}
-      <div class="btns">${canCancel(o) ? `<button class="btn" id="oCancel" style="color:var(--bad);border-color:var(--bad)">${o.exportedAt ? "↩️ Hàng trả lại kho" : "❌ Hủy đơn"}</button>` : ""}${o.ship?.date && o.stage !== "huy" ? `<button class="btn pri" id="oPdf">📊 Phiếu giao hàng Excel</button>` : ""}${canReportPaid(o) ? `<button class="btn okb" id="oPaidReq">✅ Khách đã trả – báo Kế toán</button>` : ""}${canEditPay(o) ? `<button class="btn" id="oPayEdit">✏️ Sửa chi phí</button>` : ""}<button class="btn" data-close="detailBg">Đóng</button></div>`;
+      <div class="btns">${canCancel(o) ? `<button class="btn" id="oCancel" style="color:var(--bad);border-color:var(--bad)">${o.exportedAt ? "↩️ Hàng trả lại kho" : "❌ Hủy đơn"}</button>` : ""}${o.ship?.date && o.stage !== "huy" ? `<button class="btn pri" id="oPdf">📊 Phiếu giao hàng Excel</button>` : ""}${canReportPaid(o) ? `<button class="btn okb" id="oPaidReq">✅ Khách đã trả – báo Kế toán</button>` : ""}${canEditPay(o) ? `<button class="btn" id="oPayEdit">✏️ Sửa chi phí</button>` : ""}${(role === "sa" || boss) && (o.lines || []).length ? `<button class="btn" id="oQuote">📄 Báo giá đơn này</button>` : ""}<button class="btn" data-close="detailBg">Đóng</button></div>`;
+    if ((role === "sa" || boss) && (o.lines || []).length) $("#oQuote").onclick = () => { close("detailBg"); quoteOrder(o); };
     if (o.ship?.date && o.stage !== "huy") $("#oPdf").onclick = () => exportPdf(o);
     if (canEditPay(o)) $("#oPayEdit").onclick = () => { close("detailBg"); openPay(o.id, null, true); };
     if (canReportPaid(o)) $("#oPaidReq").onclick = () => { close("detailBg"); openPaidReq(o.id); };
