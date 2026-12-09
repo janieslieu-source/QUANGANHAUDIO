@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.46";
+window.APP_BUILD = "2026-12-09.47";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -3155,12 +3155,14 @@ window.APP_BUILD = "2026-12-09.46";
     $("#ktChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { ktFilter = c.dataset.k; renderKT(); });
     const f = KTF.find(x => x[0] === ktFilter)[2];
     const rows = tickets.filter(f).sort((a,b) => ktFilter==="xong" ? (b.updatedAt||"").localeCompare(a.updatedAt||"") : (a.createdAt||"").localeCompare(b.createdAt||""));
-    $("#ktList").innerHTML = rows.length ? rows.map(t => tkCard(t, wBadge(t.serial) +
+    $("#ktList").innerHTML = rows.length ? rows.map(t => { const sentBack = t.stage==="dang_sua" && t.lkAppr?.status === "tu_choi";
+      const backBanner = sentBack ? `<div class="reason" style="background:#fef3c7;color:#92400e;margin-top:6px">👔 Giám đốc yêu cầu xem lại${t.lkAppr?.note ? ": " + esc(t.lkAppr.note) : ""}<br>→ Bấm <b>✏️ Thêm lỗi / xuất thêm LK</b> để ghi thêm lỗi / đổi giải pháp / xuất thêm linh kiện rồi gửi lại Giám đốc duyệt.</div>` : "";
+      return tkCard(t, wBadge(t.serial) + backBanner +
         (t.stage==="cho_kt" ? `<div class="cardbtns"><button class="btn pri" data-job="${esc(t.id)}">🔧 Xử lý</button><button class="btn" data-lktest="${esc(t.id)}">🧪 Linh kiện test</button></div>`
-      : t.stage==="dang_sua" ? `<div class="cardbtns"><button class="btn" data-job="${esc(t.id)}">Cập nhật</button><button class="btn" data-lktest="${esc(t.id)}">🧪 Linh kiện test</button><button class="btn okb" data-fin="${esc(t.id)}">✓ Hoàn tất</button></div>`
+      : t.stage==="dang_sua" ? `<div class="cardbtns"><button class="btn ${sentBack ? "pri" : ""}" data-job="${esc(t.id)}">${sentBack ? "✏️ Thêm lỗi / xuất thêm LK" : "Cập nhật"}</button><button class="btn" data-lktest="${esc(t.id)}">🧪 Linh kiện test</button>${sentBack ? "" : `<button class="btn okb" data-fin="${esc(t.id)}">✓ Hoàn tất</button>`}</div>${sentBack ? `<div class="cardbtns" style="margin-top:6px"><button class="btn okb" data-fin="${esc(t.id)}">✓ Hoàn tất (không thêm gì)</button></div>` : ""}`
       : t.stage==="cho_lk" ? `<div class="cardbtns"><button class="btn okb" data-lkok="${esc(t.id)}">✅ Linh kiện đã về – tiếp tục sửa</button></div>` : "")
       + (canWaitLk(t) ? `<div class="cardbtns" style="margin-top:6px"><button class="btn" data-lkwait="${esc(t.id)}">⏳ Chờ linh kiện</button></div>` : "")
-      + (canKtFail(t) ? `<div class="cardbtns" style="margin-top:6px"><button class="btn danger" data-ktfail="${esc(t.id)}">↩ Trả lại khách</button></div>` : ""))).join("")
+      + (canKtFail(t) ? `<div class="cardbtns" style="margin-top:6px"><button class="btn danger" data-ktfail="${esc(t.id)}">↩ Trả lại khách</button></div>` : "")); }).join("")
       : `<div class="empty">Không có việc nào.</div>`;
     bindCards($("#ktList"));
     $("#ktList").querySelectorAll("[data-job]").forEach(b => b.onclick = () => openJob(b.dataset.job));
