@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-10.60";
+window.APP_BUILD = "2026-12-10.61";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1346,7 +1346,8 @@ window.APP_BUILD = "2026-12-10.60";
     document.querySelectorAll(".sheet-bg").forEach(b => b.classList.remove("show"));
     $("#app").classList.add("hide"); $("#login").classList.remove("hide");
   };
-  function markActive(){ try { localStorage.setItem("bh_act", String(Date.now())); } catch(e){} }
+  let _actStamp = 0;
+  function markActive(){ const now = Date.now(); if (now - _actStamp < 4000) return; _actStamp = now; try { localStorage.setItem("bh_act", String(now)); } catch(e){} }
   ["pointerdown", "keydown", "scroll"].forEach(ev => document.addEventListener(ev, () => { if (role) markActive(); }, {passive: true, capture: true}));
   function setBoss(v){ boss = !!v; try { sessionStorage.setItem("bh_boss", boss ? "1" : ""); } catch(e){} }
   function enter(r){
@@ -5004,7 +5005,8 @@ window.APP_BUILD = "2026-12-10.60";
       sg.querySelectorAll(".sg").forEach(b => b.addEventListener("click", e => { if (e.target.closest("a,.cpy")) return; inp.value = b.dataset.n; sg.classList.add("hide"); onPick && onPick(); }));
       sg.querySelectorAll(".sgl a").forEach(a => a.addEventListener("click", e => { e.stopPropagation(); }));
     };
-    inp.addEventListener("focus", show); inp.addEventListener("input", () => { if (inp._picking) return; show(); if (!pickOnly) onPick && onPick(); });
+    let _showT; const showSoon = () => { clearTimeout(_showT); _showT = setTimeout(show, 120); };   // gõ xong mới tìm → chữ hiện ngay, không khựng
+    inp.addEventListener("focus", show); inp.addEventListener("input", () => { if (inp._picking) return; showSoon(); if (!pickOnly) onPick && onPick(); });
     keepSugg(sg); inp.addEventListener("blur", () => setTimeout(() => { if (!suggBusy(sg)) sg.classList.add("hide"); }, 150));
   }
   // mọi ô gõ tên sản phẩm (trước dùng datalist) -> danh sách gợi ý thông minh có tồn kho
