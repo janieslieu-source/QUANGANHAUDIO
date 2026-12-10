@@ -946,7 +946,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-09.51";
+window.APP_BUILD = "2026-12-10.52";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1698,10 +1698,11 @@ window.APP_BUILD = "2026-12-09.51";
   const tkPhotos = t => (t && t.photos || []).filter(Boolean);
   const tkPicLine = t => tkPhotos(t).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${tkPhotos(t).map((u, i) => `<img src="${u}" data-tkpv="${esc(t.id)}" data-i="${i}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : "";
   document.addEventListener("click", e => { const im = e.target.closest("[data-tkpv]"); if (!im) return; e.preventDefault(); e.stopPropagation(); const t = tickets.find(x => x.id === im.dataset.tkpv); if (t) viewPic(tkPhotos(t), +im.dataset.i || 0); }, true);
+  document.addEventListener("click", e => { const b = e.target.closest("[data-tkeditp]"); if (!b) return; e.preventDefault(); e.stopPropagation(); if (!canEditInfo()) return; openEditProduct(b.dataset.tkeditp); }, true);
   function tkCard(t, btns){
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     return `<div class="item ${isLate(t) ? "lateitem" : ""}" data-id="${esc(t.id)}">
-      <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}${qtyTag(t)}</div>
+      <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}${qtyTag(t)}${canEditInfo() && !CLOSED.includes(t.stage) ? ` <button type="button" class="pedit" data-tkeditp="${esc(t.id)}" title="Sửa tên sản phẩm" style="border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px;vertical-align:middle">✏️</button>` : ""}</div>
         <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
       ${accLine(t)}${tkPicLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
@@ -1809,6 +1810,25 @@ window.APP_BUILD = "2026-12-09.51";
       for (const e of expenses.filter(e => (e.ref === x.code || e.orderCode === x.code) && e.customer && norm(e.customer) === norm(old))) await put("ex", Object.assign({}, e, {customer: c}));
     }, after: () => toast(`Đã sửa thông tin ${isOd ? "đơn" : "phiếu"} ${x.code}`)};
     open("actBg");
+  }
+  // ✏️ Sửa tên sản phẩm trên phiếu (gõ nhầm) – cập nhật luôn sổ bảo hành của seri
+  function openEditProduct(id){
+    const x = tickets.find(y => y.id === id); if (!x) return; const F = $("#actForm");
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">✏️ Sửa tên sản phẩm – ${esc(x.code)}</h2>
+      <div class="sub">SN ${esc(x.serial)} · ${esc(x.customer || "")} · nhận ${fmtTime(x.createdAt)}</div>
+      <label>Tên sản phẩm *</label><input name="eprod" value="${esc(x.product || "")}" list="prodList" autocomplete="off">
+      <label>Lý do sửa <span class="sub">(không bắt buộc)</span></label><input name="ewhy" placeholder="VD: gõ nhầm tên máy" autocomplete="off">
+      <div class="sub" style="margin-top:8px">Sổ bảo hành của seri này cũng được đổi tên sản phẩm theo.</div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu</button></div>`;
+    actCtx = {run: async () => {
+      const p = F.eprod.value.trim(); if (!p) { toast("Nhập tên sản phẩm"); F.eprod.focus(); throw new Error("x"); }
+      if (p === (x.product || "")) { toast("Chưa thay đổi gì"); throw new Error("x"); }
+      const now = new Date().toISOString(), old = x.product || "", why = F.ewhy.value.trim();
+      await advance(x, x.stage, `✏️ Sửa tên sản phẩm: ${old || "—"} → ${p}${why ? " – " + why : ""}`, {product: p});
+      for (const r of reg.filter(r => keySN(r.serial) === keySN(x.serial) && norm(r.product) === norm(old) && !r.fromFile))
+        await put("reg", Object.assign({}, r, {product: p, updatedAt: now}));
+    }, after: () => toast(`Đã sửa tên sản phẩm phiếu ${x.code}`)};
+    open("actBg"); setTimeout(() => { try { F.eprod.focus(); F.eprod.select(); } catch(e){} }, 120);
   }
 
   /* ================= XÓA VĨNH VIỄN PHIẾU / ĐƠN (Giám đốc) =================
