@@ -957,7 +957,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-10.54";
+window.APP_BUILD = "2026-12-10.55";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1282,7 +1282,7 @@ window.APP_BUILD = "2026-12-10.54";
   }
   $("#bell").onclick = () => {
     const s = lastSeen(), ev = events();
-    $("#notiSheet").innerHTML = `<div class="grab"></div><h2>🔔 Thông báo</h2>` +
+    $("#notiSheet").innerHTML = `<div class="grab"></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:3;background:var(--card);padding:2px 0 8px"><h2 style="margin:0">🔔 Thông báo</h2><button type="button" class="btn" data-close="notiBg" style="padding:7px 16px;font-weight:800;white-space:nowrap">✕ Đóng</button></div>` +
       (ev.length ? ev.map(({t,h,od,title,sub,st}) => `<div class="noti ${h.at > s ? "new" : ""}" data-id="${esc(t.id)}" data-od="${od ? 1 : ""}">
         <b>${esc(title)} <span class="sub">${esc(sub)}</span></b>
         <div><span class="badge ${st?.cls||""}">${esc(st?.label||h.stage)}</span></div>
@@ -4469,11 +4469,12 @@ window.APP_BUILD = "2026-12-10.54";
       $("#saInfo").innerHTML = !P.value.trim() ? "" : !ex ? `<b style="color:var(--bad)">Không có trong kho – chọn trong danh sách</b>` : `Tồn <b>${q + sn}</b>: đã có seri <b>${sn}</b> · <b style="color:${q > 0 ? "var(--brand)" : "var(--muted)"}">theo số lượng (chưa seri) ${Math.max(0, q)}</b>`;
       const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x));
       $("#saCnt").innerHTML = !sets.length ? "" : `Đã nhập <b>${sets.length}</b>${ex ? `/${Math.max(0, q)}` : ""} bộ (<b>${sns.length}</b> seri)` + (sets.length > q && ex ? ` <b style="color:var(--bad)">– nhiều hơn số bộ chưa có seri</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (has.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${has.map(esc).join(", ")}</b>` : ""); };
-    attachPicker(P, P.nextElementSibling, upd, false, true); P.addEventListener("input", upd); T.addEventListener("input", upd);
+    const fitTA = () => { try { T.style.height = "auto"; T.style.height = Math.min(Math.max(T.scrollHeight + 4, 90), 300) + "px"; } catch(e){} };   // ô seri tự cao theo số dòng (tối đa ~10 dòng)
+    attachPicker(P, P.nextElementSibling, upd, false, true); P.addEventListener("input", upd); T.addEventListener("input", () => { upd(); fitTA(); });
     // thêm các dòng (mỗi dòng = 1 bộ); bỏ bộ nào có seri đã nằm trong ô hoặc đã có trong kho
     const addList = arr => { const have = new Set(allSns().map(keySN)); let add = 0; const lines = [];
       arr.forEach(line => { const parts = snParts(line); if (!parts.length) return; if (parts.some(s => have.has(keySN(s)) || findStock(s))) return; parts.forEach(s => have.add(keySN(s))); lines.push(parts.join("-")); add++; });
-      if (lines.length) { const cur = T.value.trim(); T.value = (cur ? cur + "\n" : "") + lines.join("\n"); } upd(); return add; };
+      if (lines.length) { const cur = T.value.trim(); T.value = (cur ? cur + "\n" : "") + lines.join("\n"); } upd(); fitTA(); if (add) { T.scrollTop = T.scrollHeight; T.scrollIntoView({behavior: "smooth", block: "center"}); } return add; };
     // ⚡ tạo seri hàng loạt chạy liên tục theo bộ – mỗi DÒNG 1 bộ, các seri nối bằng "-"
     $("#saGen").onclick = () => { const start = $("#saGenStart").value.trim().replace(/\s/g, ""), sets = Math.floor(Number($("#saGenSets").value.replace(/[^\d]/g, ""))) || 0, per = Math.floor(Number($("#saGenPer").value.replace(/[^\d]/g, ""))) || 0;
       if (!/^\d+$/.test(start)) { toast("Seri đầu phải là số (VD 52538951)"); $("#saGenStart").focus(); return; }
@@ -4499,7 +4500,7 @@ window.APP_BUILD = "2026-12-10.54";
         await putMany("st", recs);
         await put("mv", {id: "mv_" + uid(), product: ex, qty: -sets.length, at: now, kind: "gan_seri", ref, note: `Chuyển ${sets.length} bộ (${sns.length} seri) sang hàng có seri: ${sns.join(", ")}`, by: actor()});
         if (p && p.noSerial) await put("pr", Object.assign({}, p, {noSerial: false, updatedAt: now}));
-        toast(`Đã ghi ${sets.length} bộ (${sns.length} seri) cho ${ex} – tổng tồn không đổi`); T.value = ""; $("#saPh")._clear?.(); upd(); } catch(e){} finally { b.disabled = false; } };
+        toast(`Đã ghi ${sets.length} bộ (${sns.length} seri) cho ${ex} – tổng tồn không đổi`); T.value = ""; $("#saPh")._clear?.(); upd(); fitTA(); } catch(e){} finally { b.disabled = false; } };
   }
 
   /* ================= 🏗️ HÀNG TẠM XUẤT ĐI CÔNG TRÌNH (Kỹ thuật → Kho duyệt xuất → trả về kho / chốt đã lắp) ================= */
