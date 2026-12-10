@@ -957,7 +957,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-10.55";
+window.APP_BUILD = "2026-12-10.56";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4483,8 +4483,9 @@ window.APP_BUILD = "2026-12-10.55";
       const total = sets * per; if (total > 5000) { toast("Quá nhiều seri (tối đa 5000) – kiểm tra lại số bộ"); return; }
       const width = start.length, base = BigInt(start), lines = []; let lastSn = start;
       for (let s = 0; s < sets; s++) { const grp = []; for (let j = 0; j < per; j++) { const v = (base + BigInt(s * per + j)).toString().padStart(width, "0"); grp.push(v); lastSn = v; } lines.push(grp.join("-")); }
-      const added = addList(lines);
-      $("#saGenInfo").innerHTML = `✅ Đã tạo <b>${sets}</b> bộ (${total} seri · ${per} seri/bộ) · 1 dòng = 1 bộ · seri cuối <b>${esc(lastSn)}</b>${added < lines.length ? ` · <b style="color:var(--bad)">${lines.length - added} bộ trùng đã bỏ</b>` : ""}`; };
+      const added = addList(lines), dupN = lines.length - added;
+      $("#saGenInfo").innerHTML = added ? `✅ Đã điền <b>${added}</b> bộ vào ô seri (${added * per} seri · ${per} seri/bộ) · seri cuối <b>${esc(lastSn)}</b>${dupN ? ` · <b style="color:var(--bad)">${dupN} bộ đã có trong kho – bỏ qua</b>` : ""}` : `<b style="color:var(--bad)">⚠️ Tất cả ${lines.length} bộ này đã có seri trong kho rồi – không điền bộ nào. Đổi "Seri đầu" sang dãy khác.</b>`;
+      toast(added ? `Đã điền ${added} bộ vào ô seri${dupN ? ` (${dupN} bộ đã có trong kho, bỏ qua)` : ""}` : "Các seri này đã có trong kho rồi – đổi seri đầu khác"); };
     $("#saScan").onclick = () => { const ex = prodOf(); if (!ex) { toast("Chọn sản phẩm trước"); P.focus(); return; } const left = Math.max(1, (qtyStock(ex) || 0) - L().length);
       openScanner(sn => { if (allSns().some(x => keySN(x) === keySN(sn))) return false; addList([sn]); return true; }, {multi: true, max: left, has: v => allSns().some(x => keySN(x) === keySN(v)) ? "Seri này đã có trong danh sách" : findStock(v) ? "Seri đã có trong kho" : false}); };
     photoPicker($("#saPh"), 3, imgs => autoReadSn($("#saPh"), imgs, sns => addList(sns)));
