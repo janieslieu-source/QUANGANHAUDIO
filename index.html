@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-10.61";
+window.APP_BUILD = "2026-12-10.62";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1346,9 +1346,9 @@ window.APP_BUILD = "2026-12-10.61";
     document.querySelectorAll(".sheet-bg").forEach(b => b.classList.remove("show"));
     $("#app").classList.add("hide"); $("#login").classList.remove("hide");
   };
-  let _actStamp = 0;
+  let _actStamp = 0, lastType = 0;
   function markActive(){ const now = Date.now(); if (now - _actStamp < 4000) return; _actStamp = now; try { localStorage.setItem("bh_act", String(now)); } catch(e){} }
-  ["pointerdown", "keydown", "scroll"].forEach(ev => document.addEventListener(ev, () => { if (role) markActive(); }, {passive: true, capture: true}));
+  ["pointerdown", "keydown", "scroll"].forEach(ev => document.addEventListener(ev, e => { if (role) markActive(); if (e.type === "keydown") lastType = Date.now(); }, {passive: true, capture: true}));
   function setBoss(v){ boss = !!v; try { sessionStorage.setItem("bh_boss", boss ? "1" : ""); } catch(e){} }
   function enter(r){
     role = r; ccView = false; try { sessionStorage.setItem("bh_role", r); } catch(e){}
@@ -1432,7 +1432,12 @@ window.APP_BUILD = "2026-12-10.61";
     }
   }
   // dữ liệu từ máy chủ về dồn dập (nhiều bảng cùng lúc) -> gộp lại vẽ 1 lần, đỡ giật / chậm trên điện thoại
-  function renderSoon(){ clearTimeout(renderSoon._t); renderSoon._t = setTimeout(() => { renderAll(); if (focusWant && tickets.some(x => x.id === focusWant)) focusItem(focusWant, 99); }, 60); }
+  function renderSoon(){ clearTimeout(renderSoon._t); renderSoon._t = setTimeout(function go(){
+    // đang gõ trong ô (và vừa gõ phím < 0.7 giây) → hoãn vẽ lại để không khựng chữ; gõ xong mới vẽ
+    const el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && Date.now() - lastType < 700) { clearTimeout(renderSoon._t); renderSoon._t = setTimeout(go, 300); return; }
+    renderAll(); if (focusWant && tickets.some(x => x.id === focusWant)) focusItem(focusWant, 99);
+  }, 60); }
   function onTickets(list, soon){
     const first = prevStage === null, map = new Map();
     list.forEach(t => {
