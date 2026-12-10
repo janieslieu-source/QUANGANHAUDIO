@@ -961,7 +961,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-10.58";
+window.APP_BUILD = "2026-12-10.59";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -7112,8 +7112,8 @@ window.APP_BUILD = "2026-12-10.58";
       <div class="full"><label style="margin-top:0;display:flex;justify-content:space-between;gap:8px"><span class="nhlbl">Chọn sản phẩm · Số lượng</span><span class="lstk nhstk"></span></label></div>
       <div style="position:relative"><input class="nhn" placeholder="Gõ model, hãng hoặc tên SP" autocomplete="off"><div class="sugg hide"></div></div>
       <div><input class="nhq" type="number" min="1" inputmode="numeric" value="1"></div>
-      <div class="full nhsnbox"><div class="nhsetw" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 4px"><span class="sub">Mỗi sản phẩm có</span><select class="nhsp" style="width:auto;padding:6px 8px">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} số seri${n > 1 ? " (hàng bộ)" : ""}</option>`).join("")}</select></div><div class="sub nhsetinfo"></div><div class="nhsns"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm pri nhscan">📷 Quét seri bằng camera</button><button type="button" class="btn sm nhsnadd">+ Thêm dòng seri</button><button type="button" class="btn sm nhseqbtn" style="border-color:var(--brand);color:var(--brand)">🔢 Dãy seri liên tiếp</button></div>
-        <div class="found nhseq hide" style="margin-top:8px"><b>🔢 Tạo dãy seri liên tiếp</b><div class="sub" style="margin:2px 0 6px">Quét / gõ <b>seri đầu tiên</b> (sai thì sửa), nhập <b>số lượng</b> → app tự nhảy số: 52527725, 52527726, 52527727…</div>
+      <div class="full nhsnbox"><div class="nhsetw" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 4px"><span class="sub">Mỗi sản phẩm có</span><select class="nhsp" style="width:auto;padding:6px 8px">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} số seri${n > 1 ? " (hàng bộ)" : ""}</option>`).join("")}</select></div><div class="sub nhsetinfo"></div><div class="nhsns"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm pri nhscan">📷 Quét seri bằng camera</button><button type="button" class="btn sm nhsnadd">+ Thêm dòng seri</button><button type="button" class="btn sm nhseqbtn" style="border-color:var(--brand);color:var(--brand)">🔢 Số lượng – seri tự nhảy</button></div>
+        <div class="found nhseq hide" style="margin-top:8px"><b>🔢 Số lượng – seri tự nhảy</b><div class="sub" style="margin:2px 0 6px">Gõ / quét <b>seri đầu tiên</b> (bắt buộc), nhập <b>số lượng</b> → app tự nhảy số: 52527725, 52527726, 52527727… Mỗi máy ra <b>1 hàng</b>; đầu karaoke / box thì có sẵn ô <b>🔑 Mã kích hoạt</b> + <b>🖥️ Mã Mac</b> để điền từng máy.</div>
           <label style="margin-top:0">Seri đầu tiên</label><div class="snrow"><input class="nhseq1" inputmode="numeric" placeholder="VD: 52527725" autocomplete="off"><button type="button" class="scanbtn nhseqscan">📷 Quét</button></div>
           <label>Số lượng seri</label><input class="nhseqn" type="number" min="1" max="1000" inputmode="numeric" placeholder="VD: 100">
           <div class="sub nhseqprev" style="margin-top:6px"></div>
@@ -7175,7 +7175,8 @@ window.APP_BUILD = "2026-12-10.58";
       if (!el._perTouched && n !== el._perFor) { el._perFor = n; el._per = snPerOf(n); $e(".nhsp").value = String(el._per); }
       const list = sns(), useSn = el._hasSn, per = el._per || 1;
       $e(".nhsnbox").classList.toggle("hide", !useSn);
-      const showAct = useSn && n && hasAct(n); el.querySelectorAll(".nhactw").forEach(w => w.classList.toggle("hide", !showAct));
+      const showAct = useSn && n && hasAct(n); el.querySelectorAll(".nhact, .nhmac").forEach(w => w.classList.toggle("hide", !showAct));
+      el.querySelectorAll(".nhsnrow").forEach(r => { r.style.border = showAct ? "1px dashed #c4b5fd" : ""; r.style.borderRadius = showAct ? "10px" : ""; r.style.padding = showAct ? "6px" : ""; r.style.background = showAct ? "rgba(124,58,237,.04)" : ""; });
       $e(".nhsnhint").textContent = useSn ? "📷 Chụp ảnh tem seri – app tự đọc số seri và thêm từng dòng (số lượng tự đếm); kiểm tra lại cho đúng. Không đọc được thì có ảnh là đủ, không cần gõ." : "Hàng nhỏ / không có seri – chỉ cộng tồn theo số lượng (ảnh không bắt buộc).";
       if (useSn && list.length) { $e(".nhq").value = Math.ceil(list.length / per); $e(".nhq").readOnly = true; } else $e(".nhq").readOnly = false;
       const rem = list.length % per;
@@ -7190,7 +7191,7 @@ window.APP_BUILD = "2026-12-10.58";
       drawCost();   // số lượng đổi -> tính lại giá vốn
     };
     el._upd = upd;
-    const addSn = (v, noFocus) => { $e(".nhsns").insertAdjacentHTML("beforeend", `<div style="margin-top:6px"><div style="display:flex;gap:6px"><input class="nhsn" inputmode="numeric" maxlength="20" placeholder="Seri 525xxxxx" value="${esc(v || "")}"><button type="button" class="btn sm nhsnrm">✕</button></div><div class="nhactw hide" style="display:flex;gap:6px;margin-top:4px"><input class="nhact" placeholder="🔑 Mã kích hoạt" autocomplete="off"><input class="nhmac" placeholder="🖥️ Máy MAC" autocomplete="off"></div></div>`);
+    const addSn = (v, noFocus) => { $e(".nhsns").insertAdjacentHTML("beforeend", `<div class="nhsnrow" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input class="nhsn" inputmode="numeric" maxlength="20" placeholder="Số seri 525xxxxx" value="${esc(v || "")}" style="flex:1 1 130px"><input class="nhact hide" placeholder="🔑 Mã kích hoạt" autocomplete="off" style="flex:1 1 130px"><input class="nhmac hide" placeholder="🖥️ Mã Mac" autocomplete="off" style="flex:1 1 130px"><button type="button" class="btn sm nhsnrm">✕</button></div>`);
       const row = $e(".nhsns").lastElementChild, inp = row.querySelector(".nhsn");
       inp.addEventListener("input", upd); inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addSn(); } });
       row.querySelector(".nhsnrm").onclick = () => { row.remove(); upd(); }; upd(); if (!noFocus) setTimeout(() => inp.focus(), 30); };
