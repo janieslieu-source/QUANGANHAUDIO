@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.64";
+window.APP_BUILD = "2026-12-11.65";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5304,18 +5304,19 @@ window.APP_BUILD = "2026-12-11.64";
       <div class="sub" style="margin-top:8px">Gõ <b>giá tiền sửa</b> cho từng món (để trống = 0đ), xong bấm xuất ảnh.</div>
       ${L.map((t, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div><b>${i + 1}. ${esc(t.product)}</b>${qtyTag(t)}</div><div class="sub">SN ${esc(t.serial)}${t.issue ? " · ⚠️ " + esc(t.issue) : ""}</div>
         <div style="margin-top:6px"><input class="rbp" data-i="${i}" inputmode="numeric" placeholder="Giá sửa (đ)" value="${pre(t) ? Number(pre(t)).toLocaleString("vi-VN") : ""}" style="width:100%"></div></div>`).join("")}
+      <div class="two"><div><label>💼 Tiền công (nếu có)</label><input name="rbLabor" class="rbx" inputmode="numeric" placeholder="Tiền công sửa"></div><div><label>🚚 Tiền ship nhận hàng (nếu có)</label><input name="rbShip" class="rbx" inputmode="numeric" placeholder="Phí ship nhận hàng"></div></div>
       <label>Ghi chú thêm (tùy chọn)</label><input name="rbNote" placeholder="VD: Bảo hành sửa chữa 3 tháng" autocomplete="off">
       <div class="found" id="rbSum" style="margin-top:8px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📷 Xuất ảnh JPEG</button></div>`;
-    const calc = () => { let s = 0; L.forEach((_, i) => s += num(F.querySelector(`.rbp[data-i="${i}"]`))); $("#rbSum").innerHTML = `🧮 Tổng tiền sửa: <b>${money(s)}</b>`; return s; };
-    F.querySelectorAll(".rbp").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); })); calc();
+    const calc = () => { let s = 0; L.forEach((_, i) => s += num(F.querySelector(`.rbp[data-i="${i}"]`))); s += num(F.rbLabor) + num(F.rbShip); $("#rbSum").innerHTML = `🧮 Tổng cộng: <b>${money(s)}</b>`; return s; };
+    F.querySelectorAll(".rbp, .rbx").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); })); calc();
     actCtx = {run: async () => {
       const cus = F.rbCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.rbCus.focus(); throw new Error("x"); }
       const items = L.map((t, i) => ({product: t.product, serial: t.serial, qty: t.qty || 1, issue: t.issue || "",
         plan: t.partsUsed?.length ? t.partsUsed.map(u => `${u.name}×${u.qty}`).join(", ") : (t.parts || ACTION[t.action] || ""), price: num(F.querySelector(`.rbp[data-i="${i}"]`))}));
-      const total = items.reduce((a, x) => a + x.price, 0);
+      const labor = num(F.rbLabor), ship = num(F.rbShip), total = items.reduce((a, x) => a + x.price, 0) + labor + ship;
       if (pdfBusy) throw new Error("x"); pdfBusy = true;
-      try { await billToJpeg({cus, phone: F.rbPhone.value.trim(), note: F.rbNote.value.trim(), code: grpCode(L), items, total}); }
+      try { await billToJpeg({cus, phone: F.rbPhone.value.trim(), note: F.rbNote.value.trim(), code: grpCode(L), items, labor, ship, total}); }
       finally { pdfBusy = false; } }};
     open("actBg"); }
   function loadImgEl(src){ return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("img")); im.src = src; }); }
@@ -5329,8 +5330,9 @@ window.APP_BUILD = "2026-12-11.64";
     const rows = d.items.map(it => { const tl = wrap(`${it.product}${it.qty > 1 ? " ×" + it.qty : ""}`, wDesc, `bold 15px ${FN}`), sub = [];
       sub.push(...wrap("SN " + it.serial, wDesc, fSub)); if (it.issue) sub.push(...wrap("Bệnh: " + it.issue, wDesc, fSub)); if (it.plan) sub.push(...wrap("Giải pháp: " + it.plan, wDesc, fSub));
       return {it, tl, sub, h: 12 + tl.length * 20 + sub.length * 16 + 8}; });
+    const extras = []; if (d.labor > 0) extras.push(["💼 Tiền công sửa chữa", d.labor]); if (d.ship > 0) extras.push(["🚚 Tiền ship nhận hàng", d.ship]);
     const headerH = 120, titleH = 50, cusH = 70, thH = 34, totH = 46, noteH = d.note ? 34 : 0, footH = 158;
-    const H = Math.ceil(headerH + titleH + cusH + thH + rows.reduce((a, r) => a + r.h, 0) + totH + noteH + footH);
+    const H = Math.ceil(headerH + titleH + cusH + thH + rows.reduce((a, r) => a + r.h, 0) + extras.length * 32 + totH + noteH + footH);
     const cv = document.createElement("canvas"); cv.width = W * DPR; cv.height = H * DPR;
     const g = cv.getContext("2d"); g.scale(DPR, DPR); g.textBaseline = "top"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
     const txt = (s, x, y, font, color, right) => { g.font = font; g.fillStyle = color; g.textAlign = right ? "right" : "left"; g.fillText(s, x, y); g.textAlign = "left"; };
@@ -5362,6 +5364,8 @@ window.APP_BUILD = "2026-12-11.64";
       r.sub.forEach(l => { txt(l, xDesc, ty, fSub, SUB); ty += 16; });
       txt(r.it.price ? money(r.it.price) : "—", xPriceR, y0 + 10, `bold 15px ${FN}`, INK, true);
       y = y0 + r.h; hline(y, "#e5e7eb"); });
+    // tiền công / tiền ship nhận hàng (nếu có)
+    extras.forEach(([label, amt]) => { txt(label, xDesc, y + 9, `bold 14px ${FN}`, INK); txt(money(amt), xPriceR, y + 9, `bold 14px ${FN}`, INK, true); y += 32; hline(y, "#e5e7eb"); });
     // tổng cộng
     g.fillStyle = GR; g.fillRect(0, y, W, totH);
     txt("TỔNG CỘNG", xDesc, y + 13, `bold 17px ${FN}`, "#fff"); txt(money(d.total), xPriceR, y + 12, `bold 19px ${FN}`, "#fff", true);
