@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.66";
+window.APP_BUILD = "2026-12-11.67";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5306,6 +5306,27 @@ window.APP_BUILD = "2026-12-11.66";
       } catch(e){ toast("Không tạo được file báo giá, kiểm tra mạng và thử lại"); throw e; } finally { pdfBusy = false; } }};
     open("actBg"); };
   // ---- 🧾 Hóa đơn sửa chữa → ảnh JPEG (gom nhiều món của 1 khách vào 1 hóa đơn) ----
+  // Bảng giá sửa chữa tham khảo (dùng để GỢI Ý giá khi làm hóa đơn / báo giá). dl = giá đại lý, le = giá khách lẻ, bh = tháng bảo hành.
+  const REPAIR_PRICES = [
+    {g: "Máy tính bảng PAD 888 / PAD 999", keys: ["pad 888", "pad 999", "pad888", "pad999", "pad"], items: [
+      {n: "Sửa mainboard", dl: 990000, le: 1100000}, {n: "Thay kính cảm ứng", dl: 990000, le: 1100000}, {n: "Thay pin", dl: 770000, le: 880000},
+      {n: "Thay board nút nguồn", dl: 330000, le: 440000}, {n: "Thay board OTG", dl: 330000, le: 440000}, {n: "Thay cáp panel", dl: 220000, le: 330000},
+      {n: "Thay panel", dl: 1350000, le: 1450000}, {n: "Thay mainboard", dl: 1250000, le: 1350000}, {n: "Thay ăngten wifi", dl: 330000, le: 440000}, {n: "Chạy lại phần mềm", dl: 220000, le: 330000}]},
+    {g: "Máy tính bảng Hanet", keys: ["hanet"], items: [
+      {n: "Sửa mainboard", dl: 990000, le: 1100000}, {n: "Thay kính cảm ứng", dl: 1350000, le: 1450000}, {n: "Thay pin", dl: 880000, le: 990000},
+      {n: "Thay board nút nguồn", dl: 330000, le: 440000}, {n: "Thay board OTG", dl: 330000, le: 440000}, {n: "Thay cáp panel", dl: 220000, le: 330000},
+      {n: "Thay panel", dl: 1350000, le: 1450000}, {n: "Thay mainboard", dl: 1250000, le: 1350000}, {n: "Thay ăngten wifi", dl: 330000, le: 440000}, {n: "Chạy lại phần mềm", dl: 220000, le: 330000}]},
+    {g: "Màn hình điện dung (có dây / không dây)", keys: ["dien dung"], items: [
+      {n: "Thay kính cảm ứng + board cảm ứng", dl: 2500000, le: 2700000}, {n: "Sửa mainboard", dl: 990000, le: 1100000}, {n: "Thay dây key", dl: 300000, le: 390000}, {n: "Chạy lại phần mềm", dl: 220000, le: 330000}]},
+    {g: "Màn hình hồng ngoại (Arirang T36/T22/TS24/TS19, OKARA, ACNOS, BTE)", keys: ["hong ngoai", "arirang", "okara", "acnos", "bte", "t36", "t22", "ts24", "ts19"], items: [
+      {n: "Sửa mainboard", dl: 990000, le: 1100000}, {n: "Sửa cảm ứng", dl: 990000, le: 1100000}, {n: "Sửa nguồn", dl: 350000, le: 450000},
+      {n: "Thay kính cảm ứng", dl: 1900000, le: 2100000}, {n: "Thay dây key", dl: 300000, le: 390000}, {n: "Chạy lại phần mềm", dl: 220000, le: 330000}]},
+    {g: "Đầu karaoke Smart K / Smart K+", keys: ["smart k+", "smart k", "smartk"], items: [
+      {n: "Sửa mainboard", dl: 990000, le: 1100000}, {n: "Sửa nguồn", dl: 770000, le: 880000}, {n: "Thay dây sata", dl: 130000, le: 190000}, {n: "Thay nguồn", dl: 1100000, le: 1350000}, {n: "Thay mainboard", dl: 3500000, le: 3950000}]},
+    {g: "Đầu karaoke liền màn 3 in 1 (Arirang 3600WTK/3600WTK+/K1)", keys: ["3600wtk", "3 in 1", "3in1", "lien man", "k1"], items: [
+      {n: "Sửa mainboard", dl: 990000, le: 1100000}, {n: "Sửa nguồn", dl: 770000, le: 990000}, {n: "Thay dây sata", dl: 130000, le: 190000}, {n: "Thay adapter", dl: 550000, le: 660000}, {n: "Thay mainboard", dl: 3700000, le: 3950000}, {n: "Thay kính cảm ứng + bo cảm ứng", dl: 3700000, le: 3950000}]}
+  ];
+  const matchRepairGroup = name => { const p = norm(name); return REPAIR_PRICES.find(gr => gr.keys.some(k => p.includes(norm(k)))) || null; };
   function repairBill(L){
     L = (L || []).filter(Boolean); if (!L.length) { toast("Không có mặt hàng"); return; }
     const f = L[0], F = $("#actForm"), num = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
@@ -5315,13 +5336,27 @@ window.APP_BUILD = "2026-12-11.66";
       <div class="two"><div><label style="margin-top:0">Tên khách hàng *</label><input name="rbCus" value="${esc(f.customer || "")}" autocomplete="off"></div><div><label style="margin-top:0">Điện thoại</label><input name="rbPhone" value="${esc(f.phone || "")}" inputmode="tel"></div></div>
       <div class="sub" style="margin-top:8px">Gõ <b>giá tiền sửa</b> cho từng món (để trống = 0đ), xong bấm xuất ảnh.</div>
       ${L.map((t, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div><b>${i + 1}. ${esc(t.product)}</b>${qtyTag(t)}</div><div class="sub">SN ${esc(t.serial)}${t.issue ? " · ⚠️ " + esc(t.issue) : ""}</div>
-        <div style="margin-top:6px"><input class="rbp" data-i="${i}" inputmode="numeric" placeholder="Giá sửa (đ)" value="${pre(t) ? Number(pre(t)).toLocaleString("vi-VN") : ""}" style="width:100%"></div></div>`).join("")}
+        <div style="margin-top:6px;display:flex;gap:6px"><input class="rbp" data-i="${i}" inputmode="numeric" placeholder="Giá sửa (đ)" value="${pre(t) ? Number(pre(t)).toLocaleString("vi-VN") : ""}" style="flex:1"><button type="button" class="btn" data-rbsug="${i}" style="white-space:nowrap">💡 Gợi ý giá</button></div>
+        <div class="rbsugbox" data-sb="${i}" style="display:none;margin-top:6px"></div></div>`).join("")}
       <div class="two"><div><label>💼 Tiền công (nếu có)</label><input name="rbLabor" class="rbx" inputmode="numeric" placeholder="Tiền công sửa"></div><div><label>🚚 Tiền ship nhận hàng (nếu có)</label><input name="rbShip" class="rbx" inputmode="numeric" placeholder="Phí ship nhận hàng"></div></div>
       <label>Ghi chú thêm (tùy chọn)</label><input name="rbNote" placeholder="VD: Bảo hành sửa chữa 3 tháng" autocomplete="off">
       <div class="found" id="rbSum" style="margin-top:8px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📷 Xuất ảnh JPEG</button></div>`;
     const calc = () => { let s = 0; L.forEach((_, i) => s += num(F.querySelector(`.rbp[data-i="${i}"]`))); s += num(F.rbLabor) + num(F.rbShip); $("#rbSum").innerHTML = `🧮 Tổng cộng: <b>${money(s)}</b>`; return s; };
     F.querySelectorAll(".rbp, .rbx").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); })); calc();
+    // 💡 Gợi ý giá sửa theo bảng giá tham khảo
+    const sugRows = (gr, i) => `<div class="sub" style="margin:2px 0 4px"><b>${esc(gr.g)}</b> · chạm để điền giá:</div>` +
+      gr.items.map(it => `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed var(--line)"><span style="flex:1">${esc(it.n)}</span>
+        <button type="button" class="btn" data-fill="${it.le}" data-fi="${i}" style="padding:4px 8px">Lẻ ${money(it.le)}</button>
+        <button type="button" class="btn" data-fill="${it.dl}" data-fi="${i}" style="padding:4px 8px">Đại lý ${money(it.dl)}</button></div>`).join("");
+    const drawSug = (box, gr, i) => { box.innerHTML = gr ? sugRows(gr, i)
+      : `<div class="sub" style="margin-bottom:4px">Không tự nhận ra loại máy – chọn bảng giá:</div>` + REPAIR_PRICES.map((g, gi) => `<button type="button" class="btn" data-gpick="${gi}" data-gi="${i}" style="margin:2px 4px 2px 0">${esc(g.g)}</button>`).join("");
+      box.querySelectorAll("[data-gpick]").forEach(b => b.addEventListener("click", () => drawSug(box, REPAIR_PRICES[+b.dataset.gpick], i)));
+      box.querySelectorAll("[data-fill]").forEach(b => b.addEventListener("click", () => { const inp = F.querySelector(`.rbp[data-i="${b.dataset.fi}"]`); inp.value = Number(b.dataset.fill).toLocaleString("vi-VN"); calc(); toast("Đã điền giá – sửa lại nếu cần"); })); };
+    F.querySelectorAll("[data-rbsug]").forEach(btn => btn.addEventListener("click", () => {
+      const i = btn.dataset.rbsug, box = F.querySelector(`.rbsugbox[data-sb="${i}"]`);
+      if (box.style.display === "block") { box.style.display = "none"; return; }
+      box.style.display = "block"; drawSug(box, matchRepairGroup(L[+i].product), i); }));
     actCtx = {run: async () => {
       const cus = F.rbCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.rbCus.focus(); throw new Error("x"); }
       const items = L.map((t, i) => ({product: t.product, serial: t.serial, qty: t.qty || 1, issue: t.issue || "",
