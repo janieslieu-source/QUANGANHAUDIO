@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.67";
+window.APP_BUILD = "2026-12-11.68";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5262,7 +5262,7 @@ window.APP_BUILD = "2026-12-11.67";
       if (pdfBusy) throw new Error("x"); pdfBusy = true;
       try { toast("Đang tạo file báo giá…"); await loadScript(EXCELJS_URL);
         const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Báo giá", {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .3, right: .3, top: .4, bottom: .4, header: .2, footer: .2}}, views: [{showGridLines: false}]});
-        const FN = "Arial", YL = "FFFDE67C", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
+        const FN = "Arial", YL = "FFD4AF37", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
         ws.columns = [{width: 5}, {width: 10}, {width: 30}, {width: 9}, {width: 16}, {width: 12}, {width: 6}, {width: 5}, {width: 13}, {width: 14}];
         const NC = 10, fill = c => ({type: "pattern", pattern: "solid", fgColor: {argb: c}});
         const cell = (r, c, v, o = {}) => { const x = ws.getCell(r, c); x.value = v; x.font = {name: FN, size: o.size || 10, bold: !!o.bold, italic: !!o.italic, color: {argb: o.color || "FF111111"}}; x.alignment = {horizontal: o.align || "left", vertical: "middle", wrapText: true, indent: o.indent || 0}; if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; if (o.fmt) x.numFmt = o.fmt; return x; };
@@ -5294,9 +5294,7 @@ window.APP_BUILD = "2026-12-11.67";
         merge(r, 1, r, 9, "GIÁ TRỊ THỰC CỦA ĐƠN HÀNG", {align: "right", bold: true, color: WH, fill: GR, box: true}); cell(r, 10, t.tot, {box: true, align: "right", bold: true, fmt: "#,##0", color: WH, fill: GR}); ws.getRow(r).height = 20; r += 2;
         const nt = F.qNote.value.trim(); if (nt) { merge(r, 1, r, NC, "Ghi chú: " + nt, {italic: true}); r += 2; }
         // chân trang
-        merge(r, 1, r, 6, QUOTE_CO.short, {bold: true}); merge(r, 8, r, NC, "GIÁM ĐỐC", {bold: true, align: "center"}); r++;
-        merge(r, 1, r, 6, "Địa chỉ: " + QUOTE_CO.addrFull, {size: 8}); r++;
-        merge(r, 1, r, 6, `Điện thoại: ${QUOTE_CO.tels} | Website: ${QUOTE_CO.web}`, {size: 8}); r += 2;
+        merge(r, 8, r, NC, "GIÁM ĐỐC", {bold: true, align: "center"}); r++;
         merge(r, 1, r + 1, 6, `STK: ${QUOTE_CO.bank}`, {bold: true}); r += 3;
         merge(r, 1, r, 6, "Rất mong được sự hợp tác của Quý khách hàng.", {italic: true}); merge(r, 8, r, NC, QUOTE_CO.boss.toUpperCase(), {bold: true, align: "center"}); r++;
         merge(r, 1, r, 6, "Trân trọng!", {bold: true, italic: true});
@@ -5468,7 +5466,7 @@ window.APP_BUILD = "2026-12-11.67";
       if (pdfBusy) throw new Error("x"); pdfBusy = true;
       try { toast("Đang tạo bảng giá…"); await loadScript(EXCELJS_URL);
         const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Bảng giá", {pageSetup: {paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .3, right: .3, top: .4, bottom: .4, header: .2, footer: .2}}, views: [{showGridLines: false}]});
-        const FN = "Arial", YL = "FFFDE67C", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
+        const FN = "Arial", YL = "FFD4AF37", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
         const NC = anyQ ? 11 : 10;
         ws.columns = [{width: 5}, {width: 10}, {width: 30}, {width: 9}, {width: 18}, {width: 6}, {width: 13}, {width: 13}, {width: 14}, {width: 7}, {width: 14}].slice(0, NC);
         const fill = c => ({type: "pattern", pattern: "solid", fgColor: {argb: c}});
@@ -5497,9 +5495,7 @@ window.APP_BUILD = "2026-12-11.67";
         if (anyQ) { merge(r, 1, r, NC - 1, "TỔNG CỘNG (các dòng có số lượng)", {align: "right", bold: true, color: WH, fill: GR, box: true}); cell(r, NC, sumTT, {box: true, align: "right", bold: true, fmt: "#,##0", color: WH, fill: GR}); ws.getRow(r).height = 20; r += 2; }
         else r += 1;
         const nt = F.qNote.value.trim(); if (nt) { merge(r, 1, r, NC, "Ghi chú: " + nt, {italic: true}); r += 2; }
-        merge(r, 1, r, Math.min(6, NC), QUOTE_CO.short, {bold: true}); merge(r, Math.min(8, NC), r, NC, "GIÁM ĐỐC", {bold: true, align: "center"}); r++;
-        merge(r, 1, r, Math.min(6, NC), "Địa chỉ: " + QUOTE_CO.addrFull, {size: 8}); r++;
-        merge(r, 1, r, Math.min(6, NC), `Điện thoại: ${QUOTE_CO.tels} | Website: ${QUOTE_CO.web}`, {size: 8}); r += 2;
+        merge(r, Math.min(8, NC), r, NC, "GIÁM ĐỐC", {bold: true, align: "center"}); r++;
         merge(r, 1, r + 1, Math.min(6, NC), `STK: ${QUOTE_CO.bank}`, {bold: true}); r += 3;
         merge(r, 1, r, Math.min(6, NC), "Rất mong được sự hợp tác của Quý khách hàng.", {italic: true}); merge(r, Math.min(8, NC), r, NC, QUOTE_CO.boss.toUpperCase(), {bold: true, align: "center"}); r++;
         merge(r, 1, r, Math.min(6, NC), "Trân trọng!", {bold: true, italic: true});
