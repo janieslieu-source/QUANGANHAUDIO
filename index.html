@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.63";
+window.APP_BUILD = "2026-12-11.64";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -1778,8 +1778,9 @@ window.APP_BUILD = "2026-12-11.63";
       <div class="tl">${(t.history||[]).map(h => `<div><b>${esc(STAGES[h.stage]?.label||h.stage)}</b><br><span class="sub">${esc(h.by)} · ${fmtTime(h.at)}</span>${h.note ? `<br>${esc(noteView(h.note))}` : ""}</div>`).join("")}</div>
       ${canKtFail(t) || canCancelTk(t) ? `<div class="btns" style="flex-wrap:wrap">${canWaitLk(t) ? `<button class="btn" id="dLkWait">⏳ Chờ linh kiện</button>` : ""}${t.stage === "cho_lk" && canKtFail(t) ? `<button class="btn okb" id="dLkOk">✅ Linh kiện đã về</button>` : ""}${canKtFail(t) ? `<button class="btn danger" id="dKtFail">↩ Trả lại khách</button>` : ""}${canCancelTk(t) ? `<button class="btn danger" id="dCancelTk">❌ Hủy phiếu</button>` : ""}</div>` : ""}
       ${t.stage === "huy" && t.cancel ? `<div class="reason" style="margin-top:10px;background:var(--badbg);color:var(--bad)">❌ Đã hủy phiếu – ${esc(t.cancel.by)} · ${fmtTime(t.cancel.at)}<br>Lý do: ${esc(t.cancel.reason)}</div>` : ""}
-      <div class="btns" style="flex-wrap:wrap">${canReportPaid(t) ? `<button class="btn okb" id="dPaidReq">✅ Khách đã trả – báo Kế toán</button>` : ""}${canEditPay(t) ? `<button class="btn" id="dPayEdit">✏️ Sửa chi phí</button>` : ""}${t.ship ? `<button class="btn pri" id="dPdf">📊 Xuất Excel</button>` : ""}<button class="btn" data-close="detailBg">Đóng</button></div>`;
+      <div class="btns" style="flex-wrap:wrap">${canReportPaid(t) ? `<button class="btn okb" id="dPaidReq">✅ Khách đã trả – báo Kế toán</button>` : ""}${canEditPay(t) ? `<button class="btn" id="dPayEdit">✏️ Sửa chi phí</button>` : ""}${t.ship ? `<button class="btn pri" id="dPdf">📊 Xuất Excel</button>` : ""}<button class="btn" id="dBill" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">🧾 Hóa đơn sửa (ảnh)</button><button class="btn" data-close="detailBg">Đóng</button></div>`;
     if (t.ship) $("#dPdf").onclick = () => exportPdf(t);
+    $("#dBill") && ($("#dBill").onclick = () => { close("detailBg"); detailId = null; repairBill(grpOf(t)); });
     if (canEditPay(t)) $("#dPayEdit").onclick = () => { close("detailBg"); detailId = null; openPay(t.id, null, true); };
     if (canWaitLk(t)) $("#dLkWait").onclick = () => { close("detailBg"); detailId = null; openWaitLk(t.id); };
     if (t.stage === "cho_lk" && canKtFail(t)) $("#dLkOk").onclick = () => { close("detailBg"); detailId = null; openLkArrived(t.id); };
@@ -2352,9 +2353,10 @@ window.APP_BUILD = "2026-12-11.63";
       <table class="ptable" style="margin-top:8px"><tr><th style="width:28px">#</th><th style="text-align:left;width:auto">Mặt hàng · seri · lỗi</th><th>Tình trạng</th></tr>
       ${L.map((t, i) => `<tr data-grpit="${esc(t.id)}" style="cursor:pointer"><td>${i + 1}</td><td style="text-align:left"><span class="tag ${t.type}">${TYPE[t.type] || ""}</span><b>${esc(t.product)}</b>${qtyTag(t)}<div class="sub">SN ${esc(t.serial)} · ${esc(t.code)}</div>${t.issue ? `<div style="font-size:13px">⚠️ ${esc(t.issue)}</div>` : ""}${t.accessories ? `<div class="sub">🎒 ${esc(t.accessories)}</div>` : ""}</td><td><span class="badge ${(STAGES[t.stage] || {}).cls || ""}">${esc((STAGES[t.stage] || {label: t.stage}).label)}</span></td></tr>`).join("")}</table>
       <div class="sub" style="margin-top:6px">Chạm vào từng mặt hàng để xem chi tiết / xử lý.</div>
-      <div class="btns"><button type="button" class="btn pri" data-grpadd="${esc(t0.id)}">➕ Thêm hàng vào phiếu</button><button type="button" class="btn" data-close="detailBg">Đóng</button></div>`;
+      <div class="btns" style="flex-wrap:wrap"><button type="button" class="btn" data-rbill="${esc(t0.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">🧾 Hóa đơn sửa (ảnh)</button><button type="button" class="btn pri" data-grpadd="${esc(t0.id)}">➕ Thêm hàng vào phiếu</button><button type="button" class="btn" data-close="detailBg">Đóng</button></div>`;
     open("detailBg");
-    $("#detail").querySelectorAll("[data-grpit]").forEach(tr => tr.onclick = () => showDetail(tr.dataset.grpit)); }
+    $("#detail").querySelectorAll("[data-grpit]").forEach(tr => tr.onclick = () => showDetail(tr.dataset.grpit));
+    $("#detail").querySelectorAll("[data-rbill]").forEach(b => b.onclick = () => { close("detailBg"); repairBill(grpOf(t0)); }); }
   async function grpAdd(id){ const t0 = tickets.find(x => x.id === id); if (!t0) return; const L = grpOf(t0); close("detailBg");
     if (role !== "bh" && !boss) { toast("Thêm hàng vào phiếu ở tab Bảo hành – Sửa chữa"); return; }
     const gc = grpCode(L), fix = L.filter(x => x.grp !== gc).map(x => Object.assign({}, x, {grp: gc}));   // phiếu cũ chưa có mã phiếu chung → ghi vào để hàng mới gom đúng phiếu
@@ -5291,6 +5293,88 @@ window.APP_BUILD = "2026-12-11.63";
         await saveBlob(`${fnPre}_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá số ${code} – ${money(t.tot)}`);
       } catch(e){ toast("Không tạo được file báo giá, kiểm tra mạng và thử lại"); throw e; } finally { pdfBusy = false; } }};
     open("actBg"); };
+  // ---- 🧾 Hóa đơn sửa chữa → ảnh JPEG (gom nhiều món của 1 khách vào 1 hóa đơn) ----
+  function repairBill(L){
+    L = (L || []).filter(Boolean); if (!L.length) { toast("Không có mặt hàng"); return; }
+    const f = L[0], F = $("#actForm"), num = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
+    const pre = t => { const p = t.pay || {}; return p.total != null ? p.total : (p.amount != null ? p.amount : (t.svcTotal || "")); };
+    F.innerHTML = `<div class="grab"></div><h2>🧾 Hóa đơn sửa chữa → ảnh</h2>
+      <div class="sub" style="margin-bottom:6px"><b>${esc(f.customer || "")}</b>${f.phone ? " · " + esc(f.phone) : ""} · ${L.length} mặt hàng</div>
+      <div class="two"><div><label style="margin-top:0">Tên khách hàng *</label><input name="rbCus" value="${esc(f.customer || "")}" autocomplete="off"></div><div><label style="margin-top:0">Điện thoại</label><input name="rbPhone" value="${esc(f.phone || "")}" inputmode="tel"></div></div>
+      <div class="sub" style="margin-top:8px">Gõ <b>giá tiền sửa</b> cho từng món (để trống = 0đ), xong bấm xuất ảnh.</div>
+      ${L.map((t, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div><b>${i + 1}. ${esc(t.product)}</b>${qtyTag(t)}</div><div class="sub">SN ${esc(t.serial)}${t.issue ? " · ⚠️ " + esc(t.issue) : ""}</div>
+        <div style="margin-top:6px"><input class="rbp" data-i="${i}" inputmode="numeric" placeholder="Giá sửa (đ)" value="${pre(t) ? Number(pre(t)).toLocaleString("vi-VN") : ""}" style="width:100%"></div></div>`).join("")}
+      <label>Ghi chú thêm (tùy chọn)</label><input name="rbNote" placeholder="VD: Bảo hành sửa chữa 3 tháng" autocomplete="off">
+      <div class="found" id="rbSum" style="margin-top:8px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📷 Xuất ảnh JPEG</button></div>`;
+    const calc = () => { let s = 0; L.forEach((_, i) => s += num(F.querySelector(`.rbp[data-i="${i}"]`))); $("#rbSum").innerHTML = `🧮 Tổng tiền sửa: <b>${money(s)}</b>`; return s; };
+    F.querySelectorAll(".rbp").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); })); calc();
+    actCtx = {run: async () => {
+      const cus = F.rbCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.rbCus.focus(); throw new Error("x"); }
+      const items = L.map((t, i) => ({product: t.product, serial: t.serial, qty: t.qty || 1, issue: t.issue || "",
+        plan: t.partsUsed?.length ? t.partsUsed.map(u => `${u.name}×${u.qty}`).join(", ") : (t.parts || ACTION[t.action] || ""), price: num(F.querySelector(`.rbp[data-i="${i}"]`))}));
+      const total = items.reduce((a, x) => a + x.price, 0);
+      if (pdfBusy) throw new Error("x"); pdfBusy = true;
+      try { await billToJpeg({cus, phone: F.rbPhone.value.trim(), note: F.rbNote.value.trim(), code: grpCode(L), items, total}); }
+      finally { pdfBusy = false; } }};
+    open("actBg"); }
+  function loadImgEl(src){ return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error("img")); im.src = src; }); }
+  async function billToJpeg(d){
+    toast("Đang tạo ảnh hóa đơn…");
+    const W = 820, M = 28, DPR = 2, FN = "Arial, sans-serif", GR = "#0b5a1e", GRD = "#083f15", INK = "#111827", SUB = "#6b7280", LINE = "#cbd5e1";
+    const mc = document.createElement("canvas").getContext("2d");
+    const wrap = (txt, maxW, font) => { mc.font = font; const words = String(txt).split(/\s+/).filter(Boolean); const out = []; let cur = "";
+      for (const w of words) { const test = cur ? cur + " " + w : w; if (mc.measureText(test).width > maxW && cur) { out.push(cur); cur = w; } else cur = test; } if (cur) out.push(cur); return out.length ? out : [""]; };
+    const xNo = M, xDesc = M + 40, wDesc = 470, xPriceR = W - M, fSub = `12px ${FN}`;
+    const rows = d.items.map(it => { const tl = wrap(`${it.product}${it.qty > 1 ? " ×" + it.qty : ""}`, wDesc, `bold 15px ${FN}`), sub = [];
+      sub.push(...wrap("SN " + it.serial, wDesc, fSub)); if (it.issue) sub.push(...wrap("Bệnh: " + it.issue, wDesc, fSub)); if (it.plan) sub.push(...wrap("Giải pháp: " + it.plan, wDesc, fSub));
+      return {it, tl, sub, h: 12 + tl.length * 20 + sub.length * 16 + 8}; });
+    const headerH = 120, titleH = 50, cusH = 70, thH = 34, totH = 46, noteH = d.note ? 34 : 0, footH = 158;
+    const H = Math.ceil(headerH + titleH + cusH + thH + rows.reduce((a, r) => a + r.h, 0) + totH + noteH + footH);
+    const cv = document.createElement("canvas"); cv.width = W * DPR; cv.height = H * DPR;
+    const g = cv.getContext("2d"); g.scale(DPR, DPR); g.textBaseline = "top"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    const txt = (s, x, y, font, color, right) => { g.font = font; g.fillStyle = color; g.textAlign = right ? "right" : "left"; g.fillText(s, x, y); g.textAlign = "left"; };
+    const hline = (y, color) => { g.strokeStyle = color || LINE; g.lineWidth = 1; g.beginPath(); g.moveTo(M, y + .5); g.lineTo(W - M, y + .5); g.stroke(); };
+    // đầu trang: logo + thông tin công ty
+    try { const lg = await loadImgEl("data:image/png;base64," + QUOTE_LOGO); g.drawImage(lg, M, 18, 78, 60); } catch(e){}
+    txt(QUOTE_CO.short, M + 94, 20, `bold 17px ${FN}`, GR);
+    txt("MST: " + QUOTE_CO.mst, M + 94, 44, `12px ${FN}`, INK);
+    txt("📍 " + QUOTE_CO.addrFull, M + 94, 62, `12px ${FN}`, INK);
+    txt(`📞 ${QUOTE_CO.tels}   🌐 ${QUOTE_CO.web}`, M + 94, 80, `12px ${FN}`, INK);
+    hline(104, LINE);
+    let y = headerH;
+    // tiêu đề
+    g.fillStyle = GR; g.fillRect(0, y, W, titleH);
+    g.font = `bold 22px ${FN}`; g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText("HÓA ĐƠN SỬA CHỮA", W / 2, y + 13); g.textAlign = "left";
+    y += titleH + 10;
+    // khách hàng + ngày / số
+    const today = new Date();
+    txt("Khách hàng: " + d.cus, M, y, `bold 15px ${FN}`, INK); txt("Ngày: " + fmt(iso(today)), xPriceR, y, `13px ${FN}`, SUB, true); y += 22;
+    if (d.phone) txt("Điện thoại: " + d.phone, M, y, `14px ${FN}`, INK); txt("Số phiếu: " + d.code, xPriceR, y, `13px ${FN}`, SUB, true); y += cusH - 22 - 6;
+    // tiêu đề bảng
+    g.fillStyle = GRD; g.fillRect(0, y, W, thH);
+    txt("TT", xNo, y + 9, `bold 13px ${FN}`, "#fff"); txt("NỘI DUNG SỬA CHỮA", xDesc, y + 9, `bold 13px ${FN}`, "#fff"); txt("THÀNH TIỀN", xPriceR, y + 9, `bold 13px ${FN}`, "#fff", true);
+    y += thH;
+    // từng dòng
+    rows.forEach((r, i) => { const y0 = y; let ty = y + 8;
+      txt(String(i + 1), xNo + 4, ty + 2, `14px ${FN}`, INK);
+      r.tl.forEach(l => { txt(l, xDesc, ty, `bold 15px ${FN}`, INK); ty += 20; });
+      r.sub.forEach(l => { txt(l, xDesc, ty, fSub, SUB); ty += 16; });
+      txt(r.it.price ? money(r.it.price) : "—", xPriceR, y0 + 10, `bold 15px ${FN}`, INK, true);
+      y = y0 + r.h; hline(y, "#e5e7eb"); });
+    // tổng cộng
+    g.fillStyle = GR; g.fillRect(0, y, W, totH);
+    txt("TỔNG CỘNG", xDesc, y + 13, `bold 17px ${FN}`, "#fff"); txt(money(d.total), xPriceR, y + 12, `bold 19px ${FN}`, "#fff", true);
+    y += totH;
+    if (d.note) { y += 6; txt("Ghi chú: " + d.note, M, y, `italic 13px ${FN}`, INK); y += 24; }
+    // chân trang
+    y += 16; txt("STK: " + QUOTE_CO.bank, M, y, `bold 13px ${FN}`, INK); y += 24;
+    txt("Rất mong được sự hợp tác của Quý khách hàng. Trân trọng!", M, y, `italic 13px ${FN}`, SUB);
+    txt("GIÁM ĐỐC", xPriceR, y - 24, `bold 14px ${FN}`, INK, true); txt(QUOTE_CO.boss.toUpperCase(), xPriceR, y + 44, `bold 14px ${FN}`, INK, true);
+    const slug = d.cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30);
+    const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", 0.92));
+    await saveBlob(`Hoa-don-sua_${d.code}_${slug}.jpg`, blob, `Đã xuất ảnh hóa đơn – ${money(d.total)}`);
+  }
   // ---- 📋 Bảng giá sỉ / lẻ (3 mức giá): mỗi SP hiện Giá sỉ · Giá lẻ · Giá sỉ cấp 1; điền SL dòng nào thì dòng đó mới có Thành tiền + Tổng cộng ----
   const PL_TIERS = [["si", "Sỉ"], ["le", "Lẻ"], ["si1", "Sỉ1"]];
   const openPriceList = d => {
