@@ -588,8 +588,8 @@
         <button type="button" class="gdrep" data-acrep="vcTkBox"><span class="ic">📦</span>Chờ gửi trả khách<b class="gdbadge hide" id="vcbTk"></b></button>
         <button type="button" class="gdrep" data-acrep="vcDoneBox"><span class="ic">🗂️</span>Đã gửi – lưu trữ</button>
         <button type="button" class="gdrep" data-acrep="exVc"><span class="ic">🧾</span>Chi phí</button></div></div>
-      <div class="panel odpanel kthid" id="vcOdBox"><h3>🛒 Đơn bán chờ gửi <span class="sub" id="vcOdCnt"></span></h3><div class="list" id="vcOdList"></div></div>
-      <div class="panel kthid" id="vcTkBox"><h3>📦 Chờ gửi trả khách <span class="sub" id="vcCnt"></span></h3><div class="list" id="vcList"></div></div>
+      <div class="panel odpanel kthid" id="vcOdBox"><h3>🛒 Đơn bán chờ gửi <span class="sub" id="vcOdCnt"></span></h3><input id="vcOdQ" type="search" placeholder="Tìm tên khách, SĐT, seri, mã đơn…" autocomplete="off" style="margin-bottom:10px"><div class="list" id="vcOdList"></div></div>
+      <div class="panel kthid" id="vcTkBox"><h3>📦 Chờ gửi trả khách <span class="sub" id="vcCnt"></span></h3><input id="vcTkQ" type="search" placeholder="Tìm tên khách, SĐT, seri, mã phiếu…" autocomplete="off" style="margin-bottom:10px"><div class="list" id="vcList"></div></div>
       <div class="panel kthid" id="vcDoneBox"><h3>🗂️ Đã gửi – lưu trữ</h3>
         <div class="seg" id="vcSeg"><button data-g="tk">🛠️ Bảo hành & Sửa chữa</button><button data-g="od" class="yel">🛒 Đơn bán</button></div>
         <div style="margin-bottom:10px"><input id="vcQ" type="search" placeholder="Tìm seri, khách, chành xe, mã vận đơn…" autocomplete="off"></div>
@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-10.62";
+window.APP_BUILD = "2026-12-11.63";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4717,9 +4717,16 @@ window.APP_BUILD = "2026-12-10.62";
     if (isGrab(s.method)) return `${SHIP[s.method]}${s.carrier ? " · tài xế " + e(s.carrier) : ""}${s.carrierPhone ? " (" + e(s.carrierPhone) + ")" : ""}${s.tracking ? " · mã chuyến " + e(s.tracking) : ""}`;
     return `Bưu điện${s.carrier ? " " + e(s.carrier) : ""}${s.tracking ? " · Mã vận đơn " + e(s.tracking) : ""}`;
   }
-  function renderVC(){
-    const wait = tickets.filter(t => WAIT_VC.includes(t.stage)).sort((a,b) => (a.updatedAt||"").localeCompare(b.updatedAt||""));
+  function renderVC(){ drawVcTk(); drawVcOd();
+    drawVcDone(); drawExpenses($("#exVc"));
+    const cs = new Set(); [...tickets, ...orders].forEach(t => t.ship && t.ship.method === "chanh" && t.ship.carrier && cs.add(t.ship.carrier));
+    $("#carrierList").innerHTML = [...cs].map(c => `<option value="${esc(c)}">`).join("");
+  }
+  function drawVcTk(){
+    const q = norm($("#vcTkQ") ? $("#vcTkQ").value : "");
+    let wait = tickets.filter(t => WAIT_VC.includes(t.stage)).sort((a,b) => (a.updatedAt||"").localeCompare(b.updatedAt||""));
     $("#vcCnt").textContent = wait.length ? `(${wait.length})` : ""; { const e = $("#vcbTk"); if (e) { e.textContent = wait.length; e.classList.toggle("hide", !wait.length); } }
+    if (q) wait = wait.filter(t => norm([t.code,t.serial,t.customer,t.phone,t.product].join(" ")).includes(q));
     $("#vcList").innerHTML = wait.length ? wait.map(t => tkCard(t, t.stage === "kho_tra"
         ? `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Kho không duyệt (seri trùng) – trả nguyên trạng cho khách${t.snReject?.reason ? ". Lý do: " + esc(t.snReject.reason) : ""}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
         : t.stage === "kt_tra"
@@ -4727,19 +4734,20 @@ window.APP_BUILD = "2026-12-10.62";
         : t.stage === "tra_lai"
         ? `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Giám đốc không duyệt sửa – trả nguyên trạng cho khách${(() => { const h = (t.history||[]).filter(h => h.stage === "tra_lai").pop(); return h && h.note ? ". Lý do: " + esc(h.note) : ""; })()}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
         : `<div class="cardbtns"><button class="btn pri" data-ship="${esc(t.id)}">🚚 Gửi trả khách</button></div>`)).join("")
-      : `<div class="empty">Không có hàng chờ gửi.</div>`;
+      : `<div class="empty">${q ? "Không tìm thấy." : "Không có hàng chờ gửi."}</div>`;
     bindCards($("#vcList"));
     $("#vcList").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => openShip(b.dataset.ship));
-    const wo = orders.filter(o => o.stage === "cho_vc").sort((a,b) => (isUrgent(b) - isUrgent(a)) || (a.updatedAt||"").localeCompare(b.updatedAt||""));
+  }
+  function drawVcOd(){
+    const q = norm($("#vcOdQ") ? $("#vcOdQ").value : "");
+    let wo = orders.filter(o => o.stage === "cho_vc").sort((a,b) => (isUrgent(b) - isUrgent(a)) || (a.updatedAt||"").localeCompare(b.updatedAt||""));
     $("#vcOdCnt").textContent = wo.length ? `(${wo.length})` : ""; { const e = $("#vcbOd"); if (e) { e.textContent = wo.length; e.classList.toggle("hide", !wo.length); } }
+    if (q) wo = wo.filter(o => norm([o.code,o.customer,o.phone,orderSummary(o),(o.lines||[]).flatMap(l=>l.serials||[]).join(" ")].join(" ")).includes(q));
     $("#vcOdList").innerHTML = wo.length ? wo.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-ship="${esc(o.id)}">🚚 Gửi hàng</button><button class="btn" data-vcret="${esc(o.id)}" style="color:var(--bad);border-color:var(--bad)">↩️ Trả lại / 🔄 Đổi hàng</button></div>`)).join("")
-      : `<div class="empty">Không có đơn chờ gửi.</div>`;
+      : `<div class="empty">${q ? "Không tìm thấy." : "Không có đơn chờ gửi."}</div>`;
     bindOd($("#vcOdList"));
     $("#vcOdList").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => openShip(b.dataset.ship));
     $("#vcOdList").querySelectorAll("[data-vcret]").forEach(b => b.onclick = e => { e.stopPropagation(); openVcReturn(b.dataset.vcret); });
-    drawVcDone(); drawExpenses($("#exVc"));
-    const cs = new Set(); [...tickets, ...orders].forEach(t => t.ship && t.ship.method === "chanh" && t.ship.carrier && cs.add(t.ship.carrier));
-    $("#carrierList").innerHTML = [...cs].map(c => `<option value="${esc(c)}">`).join("");
   }
   // 📊 Excel lịch sử vận chuyển (phiếu BH/SC trả khách + đơn bán đã gửi)
   const vcxRows = () => { const f = $("#vcxFrom").value, t = $("#vcxTo").value;
@@ -4776,6 +4784,8 @@ window.APP_BUILD = "2026-12-10.62";
     $("#vcDone").querySelectorAll("[data-pdf]").forEach(b => b.onclick = () => exportPdf(findAny(b.dataset.pdf)));
   }
   $("#vcQ").addEventListener("input", drawVcDone);
+  $("#vcTkQ") && $("#vcTkQ").addEventListener("input", drawVcTk);
+  $("#vcOdQ") && $("#vcOdQ").addEventListener("input", drawVcOd);
   let vcGroup = "tk";
   $("#vcSeg").querySelectorAll("button").forEach(b => b.onclick = () => { vcGroup = b.dataset.g; drawVcDone(); });
 
