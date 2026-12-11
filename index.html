@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.68";
+window.APP_BUILD = "2026-12-11.69";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5264,7 +5264,8 @@ window.APP_BUILD = "2026-12-11.68";
         const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Báo giá", {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .3, right: .3, top: .4, bottom: .4, header: .2, footer: .2}}, views: [{showGridLines: false}]});
         const FN = "Arial", YL = "FFD4AF37", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
         ws.columns = [{width: 5}, {width: 10}, {width: 30}, {width: 9}, {width: 16}, {width: 12}, {width: 6}, {width: 5}, {width: 13}, {width: 14}];
-        const NC = 10, fill = c => ({type: "pattern", pattern: "solid", fgColor: {argb: c}});
+        const GOLD = {type: "gradient", gradient: "angle", degree: 90, stops: [{position: 0, color: {argb: "FFCFA12B"}}, {position: 0.35, color: {argb: "FFF4DE6B"}}, {position: 0.5, color: {argb: "FFFEEE73"}}, {position: 0.65, color: {argb: "FFF4DE6B"}}, {position: 1, color: {argb: "FFB8860B"}}]};
+        const NC = 10, fill = c => c === YL ? GOLD : {type: "pattern", pattern: "solid", fgColor: {argb: c}};
         const cell = (r, c, v, o = {}) => { const x = ws.getCell(r, c); x.value = v; x.font = {name: FN, size: o.size || 10, bold: !!o.bold, italic: !!o.italic, color: {argb: o.color || "FF111111"}}; x.alignment = {horizontal: o.align || "left", vertical: "middle", wrapText: true, indent: o.indent || 0}; if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; if (o.fmt) x.numFmt = o.fmt; return x; };
         const merge = (r1, c1, r2, c2, v, o) => { ws.mergeCells(r1, c1, r2, c2); cell(r1, c1, v, o); if (o && (o.fill || o.box)) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; } };
         // khung đầu trang màu xanh
@@ -5469,7 +5470,8 @@ window.APP_BUILD = "2026-12-11.68";
         const FN = "Arial", YL = "FFD4AF37", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
         const NC = anyQ ? 11 : 10;
         ws.columns = [{width: 5}, {width: 10}, {width: 30}, {width: 9}, {width: 18}, {width: 6}, {width: 13}, {width: 13}, {width: 14}, {width: 7}, {width: 14}].slice(0, NC);
-        const fill = c => ({type: "pattern", pattern: "solid", fgColor: {argb: c}});
+        const GOLD = {type: "gradient", gradient: "angle", degree: 90, stops: [{position: 0, color: {argb: "FFCFA12B"}}, {position: 0.35, color: {argb: "FFF4DE6B"}}, {position: 0.5, color: {argb: "FFFEEE73"}}, {position: 0.65, color: {argb: "FFF4DE6B"}}, {position: 1, color: {argb: "FFB8860B"}}]};
+        const fill = c => c === YL ? GOLD : {type: "pattern", pattern: "solid", fgColor: {argb: c}};
         const cell = (r, c, v, o = {}) => { const x = ws.getCell(r, c); x.value = v; x.font = {name: FN, size: o.size || 10, bold: !!o.bold, italic: !!o.italic, color: {argb: o.color || "FF111111"}}; x.alignment = {horizontal: o.align || "left", vertical: "middle", wrapText: true}; if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; if (o.fmt) x.numFmt = o.fmt; return x; };
         const merge = (r1, c1, r2, c2, v, o) => { ws.mergeCells(r1, c1, r2, c2); cell(r1, c1, v, o); if (o && (o.fill || o.box)) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; } };
         for (let r = 1; r <= 5; r++) { ws.getRow(r).height = r === 1 ? 8 : 17; for (let c = 1; c <= NC; c++) ws.getCell(r, c).fill = fill(YL); }
