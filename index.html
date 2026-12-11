@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.65";
+window.APP_BUILD = "2026-12-11.66";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2367,6 +2367,18 @@ window.APP_BUILD = "2026-12-11.65";
     toast(`Nhập hàng mới cho phiếu ${grpCode(L)} – bấm “➕ Lưu & thêm hàng mới” hoặc Lưu`); }
   document.addEventListener("click", e => { const v = e.target.closest("[data-grpv]"), a = e.target.closest("[data-grpadd]"); if (!v && !a) return; e.stopPropagation(); e.preventDefault();
     if (v) showGroup(v.dataset.grpv); else grpAdd(a.dataset.grpadd); }, true);
+  // gom các phiếu cùng khách (cùng grpKey) vào 1 khung "🧾 Phiếu" khi có ≥ 2 món – dùng cho giao diện Giám đốc (duyệt / cần xử lý)
+  function groupTkHtml(L, renderOne){
+    const order = [], groups = new Map();
+    L.forEach(t => { const k = grpKey(t); if (!groups.has(k)) { groups.set(k, []); order.push(k); } groups.get(k).push(t); });
+    return order.map(k => { const g = groups.get(k);
+      if (g.length < 2) return renderOne(g[0]);
+      const whole = grpOf(g[0]), f = g[0], done = whole.filter(x => CLOSED.includes(x.stage)).length;
+      return `<div class="grpbox" style="border:2px solid #0e7490;border-radius:16px;padding:10px;margin:10px 0;background:rgba(14,116,144,.05)">
+        <div style="font-weight:800;color:#0e7490">🧾 Phiếu ${esc(grpCode(whole))} · ${g.length} món${whole.length > g.length ? ` (cả phiếu ${whole.length} món, xong ${done})` : ""}</div>
+        <div class="sub" style="margin-bottom:4px">${esc(f.customer || "")}${f.phone ? " · " + esc(f.phone) : ""} · nhận ${fmt(f.createdAt)}</div>
+        <div class="list">${g.map(renderOne).join("")}</div></div>`; }).join("");
+  }
   function renderBH(){
     drawWLookup($("#wlBh")); drawRiBatches();
     refreshRecv();
@@ -2831,7 +2843,7 @@ window.APP_BUILD = "2026-12-11.65";
     $("#gdOpenChips").innerHTML = [["all", "Tất cả", all.length], ...Object.keys(cnt).map(k => [k, STAGES[k]?.label || k, cnt[k]])].map(([k, l, n]) => `<button type="button" class="chip ${gdOpenF === k ? "sel" : ""}" data-of="${esc(k)}">${esc(l)} (${n})</button>`).join("");
     $("#gdOpenChips").querySelectorAll("[data-of]").forEach(b => b.onclick = () => { gdOpenF = b.dataset.of; drawGdOpen(); });
     const L = all.filter(t => gdOpenF === "all" || t.stage === gdOpenF);
-    box.innerHTML = L.length ? L.slice(0, 60).map(t => card(t)).join("") : `<div class="empty">Không có hàng sửa chữa / bảo hành cần xử lý.</div>`; bindAny(box); }
+    box.innerHTML = L.length ? groupTkHtml(L.slice(0, 60), t => card(t)) : `<div class="empty">Không có hàng sửa chữa / bảo hành cần xử lý.</div>`; bindAny(box); }
   function drawGdStock(){ const box = $("#gdStockBody"); try { const lw = lowStock(); const bd = $("#gdStockBadge"); if (bd) { bd.textContent = lw.low.length; bd.classList.toggle("hide", !lw.low.length); } if ($("#gdLowBox")) $("#gdLowBox").innerHTML = lowHtml(lw, "gd"); lowBind($("#gdLowBox")); if ($("#gdTvBox")) $("#gdTvBox").innerHTML = tvSumHtml("gd"); } catch(e){}
     if (!box || $("#gdStockBox").classList.contains("hide")) return;
     const d = iso(new Date()), q = norm($("#gdStockQ").value || ""), S = stockReport(d, d).filter(r => !q || norm(r.name).includes(q));
@@ -2947,7 +2959,7 @@ window.APP_BUILD = "2026-12-11.65";
   // 👔 GĐ duyệt sau khi Kỹ thuật kiểm tra: bệnh + giải pháp + linh kiện cần xuất kho
   function drawGdLkAppr(){ const L = tickets.filter(t => t.stage === "cho_gdlk").sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
     $("#gdLkApprBox").classList.toggle("hide", !L.length); $("#gdLkApprCnt").textContent = L.length ? `(${L.length})` : "";
-    $("#gdLkApprList").innerHTML = L.map(t => tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`)).join("");
+    $("#gdLkApprList").innerHTML = groupTkHtml(L, t => tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`));
     bindCards($("#gdLkApprList"));
     $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) quoteRepair(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkswap]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkswap); if (t) openGdSwap(t); });
@@ -3091,7 +3103,7 @@ window.APP_BUILD = "2026-12-11.65";
         <div class="stat ${late.length ? "late" : ""} c-bad"><b>${late.length}</b><span>Tồn quá ${LATE_DAYS} ngày</span></div>
         <div class="stat c-warn"><b>${openT.length}</b><span>Chưa trả khách</span></div></div></div>
 
-      <div class="panel"><h3>📦 Hàng chưa trả khách (${openT.length})</h3><div class="list" id="gdOpen">${openT.length ? openT.slice().sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||"")).map(t => tkCard(t)).join("") : `<div class="empty">Không có.</div>`}</div></div>
+      <div class="panel"><h3>📦 Hàng chưa trả khách (${openT.length})</h3><div class="list" id="gdOpen">${openT.length ? groupTkHtml(openT.slice().sort((a,b) => (a.createdAt||"").localeCompare(b.createdAt||"")), t => tkCard(t)) : `<div class="empty">Không có.</div>`}</div></div>
       ${monthReport()}
       <div class="panel"><h3>Hàng theo giai đoạn</h3>${hbars(Object.keys(STAGES).map(k => [STAGES[k].label, c(k)]))}</div>
       ${Object.keys(prod).length ? `<div class="panel"><h3>Sản phẩm nhận nhiều nhất</h3>${hbars(Object.entries(prod).sort((a,b) => b[1]-a[1]).slice(0,5))}</div>` : ""}
