@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.75";
+window.APP_BUILD = "2026-12-13.76";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6371,9 +6371,14 @@ window.APP_BUILD = "2026-12-13.75";
         <div class="seg xkmode ${l.direct ? "hide" : ""}" data-i="${i}" style="margin:6px 0 2px"><button type="button" data-x="nhap" style="font-size:13px;padding:8px 4px">🔢 Nhập seri</button><button type="button" data-x="anh" style="font-size:13px;padding:8px 4px">📷 Ảnh seri</button><button type="button" data-x="khong" style="font-size:13px;padding:8px 4px">➖ Không seri</button></div>
         <div class="sub xkhint" data-i="${i}"></div>
         <div class="xksn" data-i="${i}"><label class="xklbl" style="margin-top:4px"></label>
-          ${(() => { const av = inStock(l.product); return av.length ? `<div class="row" style="align-items:center;margin:6px 0 4px"><span class="sub">Kho còn <b>${av.length}</b> seri – bấm để chọn:</span>
+          ${(() => { const av = inStock(l.product), ha = hasAct(l.product); return av.length ? `<div class="row" style="align-items:center;margin:6px 0 4px"><span class="sub">Kho còn <b>${av.length}</b> seri – bấm để chọn${ha ? " (xanh = đã chọn)" : ""}:</span>
             <button type="button" class="btn sm pri auto" data-i="${i}">⚡ Chọn tự động ${l.qty}</button></div>
-            <div class="chips snpick" data-i="${i}" style="flex-wrap:wrap;max-height:150px;overflow:auto">${av.slice(0, 200).map(x => `<button type="button" class="chip" data-sn="${esc(x.serial)}">${esc(x.serial)}</button>`).join("")}</div>`
+            <div class="chips snpick" data-i="${i}" style="flex-wrap:wrap;max-height:${ha ? 280 : 150}px;overflow:auto">${av.slice(0, 200).map(x => {
+              if (!ha) return `<button type="button" class="chip" data-sn="${esc(x.serial)}">${esc(x.serial)}</button>`;
+              const ao = actOfSn(x.serial) || {}, reg = findReg(x.serial) || {};
+              const code = String(x.actCodeNew || x.actCode || ao.a2 || ao.a1 || "").trim(), mc = String(x.mac || reg.mac || "").trim();
+              return `<button type="button" class="chip" data-sn="${esc(x.serial)}" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;border-radius:10px;padding:7px 11px;width:100%;margin-bottom:5px">🔢 <b>${esc(x.serial)}</b><span style="font-size:12px;margin-top:1px">🔑 ${code ? esc(code) : "chưa ghi mã"}${mc ? ` · 🖥️ ${esc(mc)}` : ""}</span></button>`;
+            }).join("")}</div>`
             : `<div class="sub" style="margin:4px 0">${(() => { const n = qtyStock(l.product); return n != null ? `Tồn kho: <b style="color:${n >= l.qty ? "var(--ok)" : "var(--bad)"}">${n}</b> cái · ` : ""; })()}Gõ seri bên dưới (mỗi dòng 1 seri).</div>`; })()}
           <textarea class="sn" data-i="${i}" rows="${Math.min(8, Math.max(2, l.qty * snPerOf(l.product)))}" placeholder="${snPerOf(l.product) > 1 ? `Hàng bộ: mỗi sản phẩm ${snPerOf(l.product)} seri – gõ / quét đủ ${l.qty * snPerOf(l.product)} seri (mỗi dòng 1 seri)` : Array.from({length: Math.min(l.qty, 3)}, (_, k) => "525xxxxx").join("\n")}">${esc(snOf(o,i).join("\n"))}</textarea>
           <button type="button" class="btn sm pri xkscan" data-i="${i}" style="margin-top:6px">📷 Quét seri bằng camera</button>
@@ -6420,18 +6425,21 @@ window.APP_BUILD = "2026-12-13.75";
       const full = so.per > 1 ? (!so.rem && units === l.qty) : n === l.qty, over = so.per > 1 ? units > l.qty : n > l.qty;
       el.style.color = bad.length ? "var(--bad)" : full ? "var(--ok)" : (over || (l.months && modes[i] === "nhap")) ? "var(--bad)" : ""; });
     const setList = (i, L) => { F5.querySelector(`.sn[data-i="${i}"]`).value = L.join("\n"); sync(); };
-    // 🔑 gõ seri thường (đầu/box): tự điền mã kích hoạt + Mã Mac đã lưu trong kho theo đúng thứ tự seri (ô trống mới điền, không đè mã tự gõ)
+    // 🔑 gõ seri thường (đầu/box): mã kích hoạt + Mã Mac LUÔN khớp theo từng seri; mã tự gõ tay giữ riêng theo seri (manAct/manMac) nên bỏ chọn / đổi seri vẫn đúng
+    const manAct = {}, manMac = {};
+    const stCodeOf = sn => { const x = findStock(sn), ao = actOfSn(sn); return (x && (x.actCodeNew || x.actCode)) ? (x.actCodeNew || x.actCode) : (ao ? (ao.a2 || ao.a1) : ""); };
+    const stMacOf = sn => { const x = findStock(sn); if (x && x.mac) return x.mac; const r = findReg(sn); return (r && r.mac) ? r.mac : ""; };
     const fillActMacSimple = () => (o.lines || []).forEach((l, i) => {
       if (l.gift || l.direct || !hasAct(l.product)) return;
       const actW = F5.querySelector(`.xkactW[data-i="${i}"]`); if (!actW || actW.classList.contains("hide")) return; // đang ở kiểu "tạo dãy" thì bỏ qua
       const at = F5.querySelector(`.xkact[data-i="${i}"]`), mt = F5.querySelector(`.xkmac[data-i="${i}"]`); if (!at || !mt) return;
       const sns = snList(i); if (!sns.length) return;
-      const aL = at.value.split(/\r?\n/), mL = mt.value.split(/\r?\n/); let aCh = false, mCh = false;
-      sns.forEach((sn, k) => { const x = findStock(sn), ao = actOfSn(sn);
-        if (!(aL[k] || "").trim()) { const v = x && (x.actCodeNew || x.actCode) ? (x.actCodeNew || x.actCode) : ao ? (ao.a2 || ao.a1) : ""; if (v) { aL[k] = v; aCh = true; } }
-        if (!(mL[k] || "").trim()) { const v = x && x.mac ? x.mac : ""; if (v) { mL[k] = v; mCh = true; } } });
-      if (aCh) at.value = aL.join("\n").replace(/\n+$/, "");
-      if (mCh) mt.value = mL.join("\n").replace(/\n+$/, ""); });
+      at.value = sns.map(sn => { const k = i + "|" + keySN(sn); return (k in manAct) ? manAct[k] : stCodeOf(sn); }).join("\n").replace(/\n+$/, "");
+      mt.value = sns.map(sn => { const k = i + "|" + keySN(sn); return (k in manMac) ? manMac[k] : stMacOf(sn); }).join("\n").replace(/\n+$/, ""); });
+    // gõ tay mã / MAC ở kiểu seri thường → lưu riêng theo seri để không bị xô lệch khi đổi seri
+    const capMan = (store, cls) => F5.querySelectorAll(cls).forEach(t => t.addEventListener("input", () => {
+      const i = Number(t.dataset.i), sns = snList(i), lines = t.value.split(/\r?\n/);
+      sns.forEach((sn, k) => { store[i + "|" + keySN(sn)] = (lines[k] || "").trim(); }); }));
     const sync = () => { count(); fillActMacSimple(); F5.querySelectorAll(".snpick").forEach(box => { const L = snList(box.dataset.i).map(keySN);
       box.querySelectorAll(".chip").forEach(c => c.classList.toggle("sel", L.includes(keySN(c.dataset.sn)))); }); };
     F5.querySelectorAll(".snpick .chip").forEach(c => c.onclick = () => {
@@ -6443,7 +6451,7 @@ window.APP_BUILD = "2026-12-13.75";
       const i = Number(b.dataset.i), l = o.lines[i], used = new Set((o.lines||[]).flatMap((_, j) => j === i ? [] : snList(j)).map(keySN));
       setList(i, inStock(l.product).map(x => x.serial).filter(sn => !used.has(keySN(sn))).slice(0, l.qty));
     });
-    F5.querySelectorAll(".sn").forEach(t => t.addEventListener("input", sync)); sync();
+    F5.querySelectorAll(".sn").forEach(t => t.addEventListener("input", sync)); capMan(manAct, ".xkact"); capMan(manMac, ".xkmac"); sync();
     // quét camera: duyệt từng seri, thêm vào dòng hàng, quét tiếp tới khi đủ số lượng
     F5.querySelectorAll(".xkscan").forEach(b => b.onclick = () => { const i = Number(b.dataset.i), l = o.lines[i];
       const used = v => (o.lines || []).some((_, j) => snList(j).some(x => keySN(x) === keySN(v)));
