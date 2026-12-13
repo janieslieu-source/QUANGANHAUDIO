@@ -971,7 +971,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.83";
+window.APP_BUILD = "2026-12-13.84";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5055,8 +5055,9 @@ window.APP_BUILD = "2026-12-13.83";
       const bar = `<div class="sgf" style="display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--card)">${chip("all", "Tất cả", all.length)}${chip("sp", "🛒 Sản phẩm", sp.length)}${chip("lk", "🔩 Linh kiện", lkL.length)}</div>`;
       if (!list.length) { sg.innerHTML = bar + `<div class="sub" style="padding:10px">Không có ${f === "lk" ? "linh kiện" : "sản phẩm"} khớp.</div>`; sg.classList.remove("hide"); sg.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { lp._f = b.dataset.of; showSugg(); lp.focus(); }); return; }
       // thứ tự cột: Tên sản phẩm · Tồn kho · Link tham khảo
-      sg.innerHTML = bar + `<div class="sgh"><span>Tên sản phẩm <b style="color:var(--brand)">(${list.length}${hits.length > list.length ? "+" : ""})</b>${q ? " · Model → Hãng → Tên" : list.length > 5 ? " · vuốt ↕ xem thêm" : ""}</span><span>Tồn kho</span><span>Link</span></div>` + list.map(n => { const k = stockOf(n), u = linkOf(n);
-        return `<div class="sg" data-n="${esc(n)}"><span class="sgn">${prThumb(n, 30)}${esc(n)}${kindTags(kindOf[n] || [])}</span><b style="color:${k == null ? "var(--muted)" : k > 0 ? "var(--ok)" : "var(--bad)"}">${k == null ? "—" : k}</b>${u ? `<span class="sgl"><a href="${esc(u)}" target="_blank" rel="noopener">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button></span>` : `<span class="sgl sub">—</span>`}</div>`; }).join("");
+      const cm = soldPendingMap();
+      sg.innerHTML = bar + `<div class="sgh"><span>Tên sản phẩm <b style="color:var(--brand)">(${list.length}${hits.length > list.length ? "+" : ""})</b>${q ? " · Model → Hãng → Tên" : list.length > 5 ? " · vuốt ↕ xem thêm" : ""}</span><span>Còn bán được</span><span>Link</span></div>` + list.map(n => { const k = stockOf(n), c = cm.get(norm(n)) || 0, av = k == null ? null : k - c, u = linkOf(n);
+        return `<div class="sg" data-n="${esc(n)}"><span class="sgn">${prThumb(n, 30)}${esc(n)}${kindTags(kindOf[n] || [])}</span><span style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.15"><b style="color:${av == null ? "var(--muted)" : av > 0 ? "var(--ok)" : "var(--bad)"}">${av == null ? "—" : av}</b>${c > 0 ? `<small style="color:#b45309;font-size:10px;white-space:nowrap">kho ${k} − ${c} đơn</small>` : ""}</span>${u ? `<span class="sgl"><a href="${esc(u)}" target="_blank" rel="noopener">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button></span>` : `<span class="sgl sub">—</span>`}</div>`; }).join("");
       sg.classList.remove("hide");
       // chọn bằng "chạm" (click) – kéo để cuộn danh sách không bị chọn nhầm
       sg.querySelectorAll("[data-of]").forEach(b => b.onclick = () => { lp._f = b.dataset.of; showSugg(); lp.focus(); });
