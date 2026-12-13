@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-11.69";
+window.APP_BUILD = "2026-12-13.70";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6367,7 +6367,7 @@ window.APP_BUILD = "2026-12-11.69";
           ${!l.gift && !l.direct && !hasAct(l.product) ? `<label style="display:flex;gap:8px;align-items:center;color:#7c3aed;font-size:14px;margin:8px 0 0;cursor:pointer"><input type="checkbox" class="xkactOn" data-i="${i}" ${(l.actCodes || []).length ? "checked" : ""} style="width:20px;height:20px;margin:0"> 🔑 Có mã kích hoạt (box Android, phần mềm…)</label>` : ""}
           ${!l.gift && !l.direct ? `<div class="xkactW ${hasAct(l.product) || (l.actCodes || []).length || (l.macs || []).length ? "" : "hide"}" data-i="${i}" style="margin-top:8px;padding:8px;border:2px solid #7c3aed;border-radius:10px;background:rgba(124,58,237,.05)"><label style="margin-top:0;color:#7c3aed">🔑 Mã kích hoạt & 🖥️ Máy MAC <span class="sub">(mỗi dòng 1 giá trị – theo đúng thứ tự seri ở trên; dòng 1 = máy 1…; không có thì để trống)</span></label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px"><div><div class="sub" style="color:#7c3aed;font-weight:700">🔑 Mã kích hoạt</div><textarea class="xkact" data-i="${i}" rows="${Math.min(6, Math.max(1, l.qty))}" placeholder="Mã kích hoạt&#10;(mỗi dòng 1 mã)">${esc((l.actCodes || []).join("\n"))}</textarea></div>
-            <div><div class="sub" style="color:#7c3aed;font-weight:700">🖥️ Máy MAC</div><textarea class="xkmac" data-i="${i}" rows="${Math.min(6, Math.max(1, l.qty))}" placeholder="Máy MAC&#10;(mỗi dòng 1 MAC)">${esc((l.macs || []).join("\n"))}</textarea></div></div><div class="sub">Có mã / MAC → tự ghi vào sổ bảo hành và mục 💿 Phần mềm (theo đúng seri cùng dòng)</div></div>` : ""}${!l.gift && !l.direct && hasAct(l.product) ? `<div class="xkrowsW" data-i="${i}" style="margin-top:8px"><div style="padding:8px;border:1px dashed #7c3aed;border-radius:10px;background:rgba(124,58,237,.05)"><div style="font-weight:600;color:#7c3aed;font-size:14px">🔢 Số lượng – seri tự nhảy</div><div class="sub" style="margin:2px 0 6px">Gõ <b>seri đầu (bắt buộc)</b> + số lượng → seri tự nhảy; <b>mỗi máy 1 hàng</b> để điền 🔑 Mã kích hoạt + 🖥️ Mã Mac (tự lấy từ kho nếu đã ghi).</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><label style="margin-top:0">Seri đầu</label><input class="xkq1" data-i="${i}" inputmode="numeric" placeholder="52527725" autocomplete="off"></div><div><label style="margin-top:0">Số lượng</label><input class="xkqn" data-i="${i}" type="number" min="1" inputmode="numeric" placeholder="${l.qty}"></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm pri xkqgo" data-i="${i}" style="width:auto">🔢 Tạo dãy máy</button>${inStock(l.product).length ? `<button type="button" class="btn sm xkpick" data-i="${i}" style="width:auto">⚡ Lấy ${l.qty} seri trong kho</button>` : ""}<button type="button" class="btn sm xkrowadd" data-i="${i}" style="width:auto">+ Thêm 1 máy</button></div></div><div class="xkrows" data-i="${i}" style="margin-top:8px"></div></div>` : ""}</div>`).join("")}
+            <div><div class="sub" style="color:#7c3aed;font-weight:700">🖥️ Máy MAC</div><textarea class="xkmac" data-i="${i}" rows="${Math.min(6, Math.max(1, l.qty))}" placeholder="Máy MAC&#10;(mỗi dòng 1 MAC)">${esc((l.macs || []).join("\n"))}</textarea></div></div><div class="sub">Có mã / MAC → tự ghi vào sổ bảo hành và mục 💿 Phần mềm (theo đúng seri cùng dòng)</div>${hasAct(l.product) ? `<button type="button" class="btn sm xkToRows" data-i="${i}" style="margin-top:6px;width:auto">🔢 Nhiều máy – tạo dãy seri tự nhảy</button>` : ""}</div>` : ""}${!l.gift && !l.direct && hasAct(l.product) ? `<div class="xkrowsW hide" data-i="${i}" style="margin-top:8px"><div style="padding:8px;border:1px dashed #7c3aed;border-radius:10px;background:rgba(124,58,237,.05)"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div style="font-weight:600;color:#7c3aed;font-size:14px">🔢 Số lượng – seri tự nhảy</div><button type="button" class="btn sm xkToSimple" style="width:auto">⌨️ Gõ seri thường</button></div><div class="sub" style="margin:2px 0 6px">Gõ <b>seri đầu (bắt buộc)</b> + số lượng → seri tự nhảy; <b>mỗi máy 1 hàng</b> để điền 🔑 Mã kích hoạt + 🖥️ Mã Mac (tự lấy từ kho nếu đã ghi).</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><label style="margin-top:0">Seri đầu</label><input class="xkq1" data-i="${i}" inputmode="numeric" placeholder="52527725" autocomplete="off"></div><div><label style="margin-top:0">Số lượng</label><input class="xkqn" data-i="${i}" type="number" min="1" inputmode="numeric" placeholder="${l.qty}"></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm pri xkqgo" data-i="${i}" style="width:auto">🔢 Tạo dãy máy</button>${inStock(l.product).length ? `<button type="button" class="btn sm xkpick" data-i="${i}" style="width:auto">⚡ Lấy ${l.qty} seri trong kho</button>` : ""}<button type="button" class="btn sm xkrowadd" data-i="${i}" style="width:auto">+ Thêm 1 máy</button></div></div><div class="xkrows" data-i="${i}" style="margin-top:8px"></div></div>` : ""}</div>`).join("")}
       ${(o.lines || []).some(l => !l.direct && isTV(l.product)) ? `<div style="margin-top:10px;padding:8px 10px;border:2px solid #0e7490;border-radius:12px;background:rgba(14,116,144,.06)"><label style="margin-top:0;color:#0e7490">📺 Xuất Tivi từ kho nào? <span class="sub">(seri thì theo kho của seri)</span></label><div class="seg" id="xkKho"><button type="button" data-kho="tn" class="on">🏬 Kho TN</button><button type="button" data-kho="bd">🏬 Kho BD</button></div></div>` : ""}
       <div id="xkApproveW" class="hide" style="margin-top:10px;padding:10px;border:2px solid var(--bad);border-radius:10px">
         <label style="display:flex;gap:8px;align-items:flex-start;color:var(--bad);font-size:14px;margin:0"><input type="checkbox" id="xkApprove" style="width:auto;margin:3px 0 0"> <span><b>Kho duyệt xuất các seri bị cảnh báo</b> (đã kiểm tra, không phải máy đổi cho khách khác)</span></label>
@@ -6386,7 +6386,7 @@ window.APP_BUILD = "2026-12-11.69";
       F5.querySelector(`.xksn[data-i="${i}"] .xklbl`).textContent = m === "anh" ? `Số seri (quét / đọc từ ảnh / gõ – kiểm tra lại, có thể sửa) – tối đa ${l.qty * snPerOf(l.product)} seri`
         : `Số seri ${l.months ? "*" : "(nếu có)"} – mỗi dòng 1 seri, cần ${l.qty * snPerOf(l.product)} seri${snPerOf(l.product) > 1 ? ` (${l.qty} bộ × ${snPerOf(l.product)} seri)` : ""} (${SN_HINT})`;
       F5.querySelector(`.xkph[data-i="${i}"]`).classList.toggle("hide", m === "khong");
-      F5.querySelector(`.xkrowsW[data-i="${i}"]`)?.classList.toggle("hide", m === "khong");
+      if (m === "khong") F5.querySelector(`.xkrowsW[data-i="${i}"]`)?.classList.add("hide");
       F5.querySelector(`.xkhint[data-i="${i}"]`).textContent = l.direct ? "" : XKHINT[m] + (m === "khong" && l.months ? " Seri không được ghi vào sổ bảo hành tự động." : "");
       sync();
     });
@@ -6440,11 +6440,8 @@ window.APP_BUILD = "2026-12-11.69";
       if (l.gift || l.direct || !hasAct(l.product)) return;
       const W = F5.querySelector(`.xkrowsW[data-i="${i}"]`); if (!W) return;
       const snT = F5.querySelector(`.sn[data-i="${i}"]`), actT = F5.querySelector(`.xkact[data-i="${i}"]`), macT = F5.querySelector(`.xkmac[data-i="${i}"]`), box = F5.querySelector(`.xkrows[data-i="${i}"]`);
-      F5.querySelector(`.xkactW[data-i="${i}"]`)?.classList.add("hide");            // ẩn 2 ô mã/MAC kiểu cũ
-      snT.style.display = "none";                                                   // ẩn ô seri kiểu cũ (vẫn dùng ngầm để lưu)
-      F5.querySelector(`.xksn[data-i="${i}"] .xklbl`)?.classList.add("hide");
-      const pk = F5.querySelector(`.snpick[data-i="${i}"]`); if (pk) { pk.style.display = "none"; if (pk.previousElementSibling) pk.previousElementSibling.style.display = "none"; }
-      const sc = F5.querySelector(`.xkscan[data-i="${i}"]`); if (sc) sc.style.display = "none";
+      const actW = F5.querySelector(`.xkactW[data-i="${i}"]`), lbl = F5.querySelector(`.xksn[data-i="${i}"] .xklbl`);
+      const pk = F5.querySelector(`.snpick[data-i="${i}"]`), sc = F5.querySelector(`.xkscan[data-i="${i}"]`), pkPrev = pk ? pk.previousElementSibling : null;
       const rowEls = () => [...box.querySelectorAll(".xrr")];
       const liveSns = () => rowEls().map(r => r.querySelector(".xrsn").value.trim()).filter(Boolean);
       const syncRows = () => { const rs = rowEls().filter(r => r.querySelector(".xrsn").value.trim());
@@ -6460,7 +6457,15 @@ window.APP_BUILD = "2026-12-11.69";
         r.querySelector(".xract").addEventListener("input", syncRows); r.querySelector(".xrmac").addEventListener("input", syncRows);
         r.querySelector(".xrrm").onclick = () => { r.remove(); syncRows(); };
         if (v) fill(v, r); syncRows(); if (focus) setTimeout(() => sn.focus(), 30); };
-      snOf(o, i).forEach(sn => addRow(sn));
+      let built = false;
+      const buildRows = () => { if (built) return; built = true; const seed = snT.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean); (seed.length ? seed : snOf(o, i)).forEach(sn => addRow(sn)); };
+      // ⌨️ Gõ seri thường (mặc định): hiện ô seri + ô 🔑 mã kích hoạt / 🖥️ MAC; ẩn khung tạo dãy
+      const toSimple = () => { if (built) syncRows(); W.classList.add("hide"); actW?.classList.remove("hide"); snT.style.display = ""; lbl?.classList.remove("hide"); if (pk) pk.style.display = ""; if (pkPrev) pkPrev.style.display = ""; if (sc) sc.style.display = ""; sync(); };
+      // 🔢 Nhiều máy – tạo dãy seri tự nhảy: ẩn ô seri thường, hiện khung dãy máy
+      const toRows = () => { buildRows(); W.classList.remove("hide"); actW?.classList.add("hide"); snT.style.display = "none"; lbl?.classList.add("hide"); if (pk) pk.style.display = "none"; if (pkPrev) pkPrev.style.display = "none"; if (sc) sc.style.display = "none"; syncRows(); };
+      F5.querySelector(`.xkToRows[data-i="${i}"]`)?.addEventListener("click", toRows);
+      W.querySelector(".xkToSimple")?.addEventListener("click", toSimple);
+      toSimple();
       W.querySelector(".xkrowadd").onclick = () => addRow("", true);
       const pickBtn = W.querySelector(".xkpick");
       if (pickBtn) pickBtn.onclick = () => { const used = new Set((o.lines || []).flatMap((_, j) => j === i ? [] : (F5.querySelector(`.sn[data-i="${j}"]`)?.value || "").split(/\r?\n/)).map(keySN));
