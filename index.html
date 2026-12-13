@@ -729,6 +729,7 @@
         <div class="sub" style="margin:-4px 0 6px">Hàng đã nhập <b>theo số lượng</b> (chưa có seri) → ghi seri vào kho để quản lý từng máy. <b>Tổng tồn kho không đổi.</b></div>
         <label>Sản phẩm *</label><div style="position:relative"><input id="saP" placeholder="Gõ model, hãng hoặc tên sản phẩm" autocomplete="off"><div class="sugg hide"></div></div>
         <div class="sub" id="saInfo" style="margin-top:4px"></div>
+        <div id="saDraftBar"></div>
         <label>📦 Ghi chú lô (đợt nhập) <span class="sub">– áp dụng cho tất cả seri lần này</span></label><input id="saLot" list="lotList" placeholder="VD: Lô 17/12" autocomplete="off">
         <div id="saSnW"><label>Số seri <span class="sub">(mỗi dòng = 1 bộ; bộ nhiều seri gõ cách nhau dấu "-")</span></label><textarea id="saSn" rows="4" placeholder="52538951-52538952  (1 bộ HDMI 1-1)"></textarea></div>
         <div id="saMacW" class="hide">
@@ -755,7 +756,7 @@
         <div id="saScanW"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm pri" id="saScan" style="width:auto">📷 Quét seri bằng camera</button></div>
         <div id="saPh" style="margin-top:6px"></div></div>
         <div class="sub" id="saCnt" style="margin-top:4px"></div>
-        <div class="btns"><button type="button" class="btn pri" id="saGo">💾 Lưu seri vào kho</button></div></div>
+        <div class="btns"><button type="button" class="btn pri" id="saGo">💾 Lưu seri vào kho</button><button type="button" class="btn" id="saDraftSave" style="background:#f59e0b;color:#fff;border-color:#f59e0b">📝 Lưu tạm (nhập tiếp sau)</button></div></div>
       <div class="panel" data-w="ton"><h3>📈 Báo cáo Nhập – Xuất – Tồn</h3>
         <div class="seg" id="rpSeg"><button data-m="day">Ngày</button><button data-m="week">Tuần</button><button data-m="month">Tháng</button><button data-m="range">Khoảng</button></div>
         <div class="two" id="rpOne"><div><label style="margin-top:0">Chọn ngày</label><input type="date" id="rpDate"></div><div><label style="margin-top:0">Tìm sản phẩm</label><input id="rpQ" type="search" placeholder="Tên / mã hàng…"></div></div>
@@ -970,7 +971,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.80";
+window.APP_BUILD = "2026-12-13.81";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4609,7 +4610,7 @@ window.APP_BUILD = "2026-12-13.80";
           if (newRows.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: -newRows.length, at: now, kind: "gan_seri", ref, note: `Chuyển ${newRows.length} máy sang hàng có seri: ${newRows.map(r => r.sn).join(", ")}`, by: actor()});
           if (mergeRows.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: 0, at: now, kind: "gan_seri", ref, note: `Gộp (cập nhật mã/Mac/lô) ${mergeRows.length} máy: ${mergeRows.map(r => r.sn).join(", ")}`, by: actor()});
           if (p && p.noSerial && newRows.length) await put("pr", Object.assign({}, p, {noSerial: false, updatedAt: now}));
-          toast(`Đã ${msg} cho ${ex}`); $("#saRows").innerHTML = ""; $("#saRowsInfo").innerHTML = ""; $("#saDupBox").innerHTML = ""; upd(); } catch(e){} finally { b.disabled = false; }
+          toast(`Đã ${msg} cho ${ex}`); $("#saRows").innerHTML = ""; $("#saRowsInfo").innerHTML = ""; $("#saDupBox").innerHTML = ""; saDraftDel(); drawSaDraft(); upd(); } catch(e){} finally { b.disabled = false; }
         return;
       }
       const sets = L(), sns = allSns();
@@ -4630,7 +4631,32 @@ window.APP_BUILD = "2026-12-13.80";
         if (newSets.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: -newSets.length, at: now, kind: "gan_seri", ref, note: `Chuyển ${newSets.length} bộ (${newSn.length} seri) sang hàng có seri: ${newSn.join(", ")}`, by: actor()});
         if (mergeSets.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: 0, at: now, kind: "gan_seri", ref, note: `Gộp (cập nhật lô) ${mergeSets.length} bộ: ${mergeSets.map(l => snParts(l)[0]).join(", ")}`, by: actor()});
         if (p && p.noSerial && newSets.length) await put("pr", Object.assign({}, p, {noSerial: false, updatedAt: now}));
-        toast(`Đã ${msg} cho ${ex}`); T.value = ""; $("#saPh")._clear?.(); $("#saDupBox").innerHTML = ""; saMerge.clear(); upd(); fitTA(); } catch(e){} finally { b.disabled = false; } };
+        toast(`Đã ${msg} cho ${ex}`); T.value = ""; $("#saPh")._clear?.(); $("#saDupBox").innerHTML = ""; saMerge.clear(); saDraftDel(); drawSaDraft(); upd(); fitTA(); } catch(e){} finally { b.disabled = false; } };
+    // ===== 📝 Lưu tạm bản nhập seri (trên máy) – chưa xong thì lưu, lần sau mở lại nhập tiếp, KHỎI gõ lại =====
+    const saDraftGet = () => { try { return JSON.parse(localStorage.getItem("bh_sadraft") || "null"); } catch(e){ return null; } };
+    const saDraftSet = d => { try { localStorage.setItem("bh_sadraft", JSON.stringify(d)); } catch(e){} };
+    const saDraftDel = () => { try { localStorage.removeItem("bh_sadraft"); } catch(e){} };
+    const saCollect = () => { const ex = prodOf(), act = !!(ex && hasAct(ex));
+      const rows = rowEls().map(r => ({sn: r.querySelector(".sasn").value.trim(), a: r.querySelector(".saact").value.trim(), m: r.querySelector(".samac").value.trim()})).filter(r => r.sn || r.a || r.m);
+      return {product: P.value.trim(), lot: ($("#saLot")?.value || "").trim(), act, rows, text: T.value, at: new Date().toISOString()}; };
+    const drawSaDraft = () => { const bar = $("#saDraftBar"); if (!bar) return; const d = saDraftGet();
+      if (!d) { bar.innerHTML = ""; return; }
+      const n = d.act ? (d.rows || []).length : (d.text || "").split(/\n+/).map(x => x.trim()).filter(Boolean).length;
+      bar.innerHTML = `<div style="margin:6px 0;padding:8px 10px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb">
+        <div style="font-weight:700;color:#b45309;font-size:14px">📝 Có bản nhập tạm chưa lưu vào kho</div>
+        <div class="sub" style="margin:2px 0 6px">${esc(d.product || "(chưa chọn SP)")} · <b>${n}</b> máy/bộ${d.lot ? ` · 📦 ${esc(d.lot)}` : ""} · lúc ${d.at ? fmt(d.at) : ""}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm pri" id="saDraftLoad" style="width:auto">✏️ Mở lại nhập tiếp</button><button type="button" class="btn sm" id="saDraftDel" style="width:auto">🗑️ Xóa bản tạm</button></div></div>`;
+      $("#saDraftLoad").onclick = () => saDraftLoad(d);
+      $("#saDraftDel").onclick = () => { if (!confirm("Xóa bản nhập tạm này?")) return; saDraftDel(); drawSaDraft(); toast("Đã xóa bản tạm"); }; };
+    const saDraftLoad = d => { P.value = d.product || ""; P.dispatchEvent(new Event("input")); saMerge.clear(); $("#saDupBox").innerHTML = "";
+      setTimeout(() => { if ($("#saLot")) $("#saLot").value = d.lot || ""; const ex = prodOf(), act = !!(ex && hasAct(ex));
+        if (act) { $("#saRows").innerHTML = ""; (d.rows || []).forEach(r => saAddRow(r.sn, false)); const rs = rowEls(); (d.rows || []).forEach((r, i) => { if (rs[i]) { rs[i].querySelector(".saact").value = r.a || ""; rs[i].querySelector(".samac").value = r.m || ""; } }); }
+        else { T.value = d.text || ""; fitTA(); }
+        upd(); $("#snAddBox").scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở lại bản tạm – nhập tiếp rồi bấm 💾 Lưu seri vào kho"); }, 70); };
+    $("#saDraftSave").onclick = () => { if (!P.value.trim()) { toast("Chọn sản phẩm trước"); P.focus(); return; } const d = saCollect();
+      const has = (d.rows && d.rows.length) || (d.text && d.text.trim()); if (!has) { toast("Chưa có seri/máy nào để lưu tạm"); return; }
+      saDraftSet(d); drawSaDraft(); toast("✅ Đã lưu tạm – lần sau mở lại nhập tiếp, khỏi gõ lại"); };
+    drawSaDraft();
   }
 
   /* ================= 🏗️ HÀNG TẠM XUẤT ĐI CÔNG TRÌNH (Kỹ thuật → Kho duyệt xuất → trả về kho / chốt đã lắp) ================= */
