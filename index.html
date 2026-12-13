@@ -971,7 +971,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.82";
+window.APP_BUILD = "2026-12-13.83";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5913,11 +5913,12 @@ window.APP_BUILD = "2026-12-13.82";
     let list = w.length ? all.filter(n => { const k = norm(n); return w.every(x => k.includes(x)); }) : [];
     if (!w.length) { $("#lkBody").innerHTML = `<div class="sub">${all.length} mặt hàng trong kho – gõ tên để xem tồn kho. Bấm vào tên để thêm vào đơn.</div>`; return; }
     const more = list.length - 30; list = list.slice(0, 30);
-    $("#lkBody").innerHTML = list.length ? `<table class="ptable lktab"><tr><th style="text-align:left;width:auto">Tên sản phẩm</th><th>Tồn kho</th><th style="width:96px;text-align:center">Link</th></tr>
-      ${list.map(n => { const k = stockOf(n), u = linkOf(n); return `<tr class="lkrow" data-n="${esc(n)}"><td><b>${esc(n)}</b> <span class="sub">＋</span></td>
-        <td><b style="font-size:16px;color:${k == null ? "var(--muted)" : k > 0 ? "var(--ok)" : "var(--bad)"}">${k ?? "—"}</b></td>
+    const cm = soldPendingMap();   // hàng đang trong đơn bán chờ Kho xuất
+    $("#lkBody").innerHTML = list.length ? `<table class="ptable lktab"><tr><th style="text-align:left;width:auto">Tên sản phẩm</th><th>Còn bán được</th><th style="width:96px;text-align:center">Link</th></tr>
+      ${list.map(n => { const k = stockOf(n), c = cm.get(norm(n)) || 0, av = k == null ? null : k - c, u = linkOf(n); return `<tr class="lkrow" data-n="${esc(n)}"><td><b>${esc(n)}</b> <span class="sub">＋</span></td>
+        <td style="white-space:nowrap"><b style="font-size:16px;color:${av == null ? "var(--muted)" : av > 0 ? "var(--ok)" : "var(--bad)"}">${av == null ? "—" : av}</b>${c > 0 ? `<div class="sub" style="font-size:11px;line-height:1.3">tồn kho ${k} − <b style="color:#b45309">${c} đang trong đơn chưa xuất</b></div>` : ""}</td>
         <td style="text-align:center;white-space:nowrap">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener" class="plink" onclick="event.stopPropagation()">🔗 Xem</a> <button type="button" class="cpy" data-copy="${esc(u)}">📋</button>` : `<span class="sub">—</span>`}</td></tr>`; }).join("")}</table>
-      ${more > 0 ? `<div class="sub" style="margin-top:6px">+${more} mặt hàng khác – gõ thêm chữ để lọc.</div>` : ""}`
+      <div class="sub" style="margin-top:6px">Số <b>Còn bán được</b> = tồn kho đã trừ hàng đang nằm trong đơn bán <b>chờ Kho xuất</b>.${more > 0 ? ` · +${more} mặt hàng khác – gõ thêm chữ để lọc.` : ""}</div>`
       : `<div class="sub">Không tìm thấy sản phẩm.</div>`;
     $("#lkBody").querySelectorAll(".lkrow").forEach(tr => tr.onclick = e => {
       if (e.target.closest("a,.cpy")) return;
@@ -6833,6 +6834,11 @@ window.APP_BUILD = "2026-12-13.82";
   const stockOfSlow = name => { const a = stock.filter(x => norm(x.product) === norm(name)), b = qtyStock(name);
     return a.length || b != null ? a.filter(x => x.status === "in").length + (b || 0) : null; };
   const qtyStock = name => { const L = moves.filter(m => !m.ext && norm(m.product) === norm(name)); return L.length ? L.reduce((a,m) => a + (Number(m.qty)||0), 0) : null; };
+  // 🛒 Số hàng đang nằm trong ĐƠN BÁN đã xác nhận nhưng Kho CHƯA xuất (stage cho_xk → chưa trừ kho) – để tính "còn bán được"
+  const soldPendingMap = () => { const m = new Map();
+    orders.forEach(o => { if (o.stage !== "cho_xk") return;
+      [...(o.lines || []).filter(l => !l.direct), ...(o.gifts || [])].forEach(l => { if (!l || !l.product) return; const k = norm(l.product); m.set(k, (m.get(k) || 0) + (Number(l.qty) || 0)); }); });
+    return m; };
   /* ---------- DANH MỤC LINH KIỆN NGOÀI (riêng, không lẫn tồn kho chính) ---------- */
   const extMoves = () => moves.filter(m => m.ext);
   function extNames(){ const m = new Map(); extMoves().forEach(x => m.has(norm(x.product)) || m.set(norm(x.product), x.product)); return [...m.values()].sort((a,b) => a.localeCompare(b, "vi")); }
