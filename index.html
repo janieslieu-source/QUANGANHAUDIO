@@ -734,7 +734,7 @@
         <div id="saMacW" class="hide">
           <div id="saQtyW" style="margin-top:4px;padding:8px;border:1px dashed #7c3aed;border-radius:10px;background:rgba(124,58,237,.05)">
             <div style="font-weight:600;color:#7c3aed;font-size:14px">🔢 Số lượng – seri tự nhảy</div>
-            <div class="sub" style="margin:2px 0 6px">Gõ <b>seri đầu (bắt buộc)</b> + số lượng → seri tự nhảy, <b>mỗi máy ra 1 hàng</b> để điền 🔑 Mã kích hoạt + 🖥️ Mã Mac.</div>
+            <div class="sub" style="margin:2px 0 6px">Gõ <b>seri đầu</b> + số lượng → bấm <b>🔢 Tạo dãy máy</b>: seri tự nhảy, <b>mỗi máy ra 1 hàng</b>, bạn chỉ điền 🔑 Mã kích hoạt + 🖥️ Mã Mac.<br>Hoặc gõ <b>seri đầu</b> rồi bấm <b>+ Thêm 1 máy</b> – seri tự điền vào dòng (<b>khỏi gõ lại</b>), lần sau tự tăng 1.</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><label style="margin-top:0">Seri đầu</label><input id="saQ1" inputmode="numeric" placeholder="52527725" autocomplete="off"></div><div><label style="margin-top:0">Số lượng</label><input id="saQn" type="number" min="1" max="1000" inputmode="numeric" placeholder="VD: 10"></div></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm pri" id="saQgo" style="width:auto">🔢 Tạo dãy máy</button><button type="button" class="btn sm" id="saRowAdd" style="width:auto">+ Thêm 1 máy</button></div>
           </div>
@@ -970,7 +970,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.79";
+window.APP_BUILD = "2026-12-13.80";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4572,7 +4572,11 @@ window.APP_BUILD = "2026-12-13.79";
           if (add.length) { const cur = T.value.trim(); T.value = (cur ? cur + "\n" : "") + add.join("\n"); } upd(); fitTA(); }
         mb.disabled = true; mb.textContent = `✅ Đã chọn gộp ${n} máy – kiểm tra rồi bấm Lưu`;
         toast(`Đã chọn gộp ${n} máy – bấm Lưu để cập nhật`); }; };
-    $("#saRowAdd").onclick = () => saAddRow("", true);
+    $("#saRowAdd").onclick = () => { const q1 = $("#saQ1"), raw = q1.value.trim().replace(/\s/g, "");
+      if (/^\d+$/.test(raw) && !rowSns().some(s => keySN(s) === keySN(raw))) {   // seri ở ô "Seri đầu" chảy thẳng vào dòng mới – KHỎI gõ lại
+        saAddRow(raw, false); q1.value = (BigInt(raw) + 1n).toString().padStart(raw.length, "0");   // tự tăng 1 cho máy kế
+        const r = $("#saRows").lastElementChild; if (r) setTimeout(() => { const ac = r.querySelector(".saact"); if (ac) ac.focus(); }, 30);   // nhảy tới ô Mã, khỏi gõ seri lần nữa
+      } else saAddRow("", true); };
     $("#saQgo").onclick = () => { const ex = prodOf(); if (!ex) { toast("Chọn sản phẩm trước"); P.focus(); return; }
       const start = $("#saQ1").value.trim().replace(/\s/g, ""), n = Math.floor(Number($("#saQn").value.replace(/[^\d]/g, ""))) || 0;
       if (!/^\d+$/.test(start)) { toast("Seri đầu phải là số (VD 52527725)"); $("#saQ1").focus(); return; }
