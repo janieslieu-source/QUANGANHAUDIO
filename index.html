@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.74";
+window.APP_BUILD = "2026-12-13.75";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -2022,6 +2022,21 @@ window.APP_BUILD = "2026-12-13.74";
       if (isHead(F.product.value || rec.product)) [[F.actCode, v1], [F.actCode2, v2]].forEach(([el, v]) => { if (!el.value.trim() || el.value === el.dataset.auto) el.value = el.dataset.auto = v; });
       toast(`Đã lưu mã kích hoạt vào sổ – SN ${sn}`); setTimeout(refreshRecv, 200); }};
     open("actBg"); setTimeout(() => A.ac1.focus(), 150); });
+  // 🔑 Ghi / sửa mã kích hoạt + Máy MAC cho seri ĐANG CÒN TRONG KHO (chi tiết tồn kho) → lưu vào kho (st) + sổ bảo hành (reg) để hiện ở cả Tồn kho và Xuất kho
+  document.addEventListener("click", e => { const b = e.target.closest("[data-stact]"); if (!b) return; e.preventDefault();
+    const sn = b.dataset.stact, x = findStock(sn); if (!x) return;
+    const A = $("#actForm"), a1 = String(x.actCodeNew || x.actCode || "").trim(), mc = String(x.mac || (findReg(sn) || {}).mac || "").trim();
+    A.innerHTML = `<div class="grab"></div><h2>🔑 ${a1 || mc ? "Sửa" : "Ghi"} mã kích hoạt / Máy MAC</h2>
+      <div style="margin-bottom:6px"><b>${esc(x.product || "")}</b> <span class="sub">SN ${esc(sn)}</span></div>
+      <label>🔑 Mã kích hoạt</label><input name="ac1" inputmode="numeric" autocomplete="off" value="${esc(a1)}" placeholder="VD: 233594">
+      <label>🖥️ Máy MAC <span class="sub">(nếu có)</span></label><input name="mc" autocomplete="off" value="${esc(mc)}" placeholder="VD: AA:BB:CC:11:22:33">
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu</button></div>`;
+    actCtx = {run: async () => { const v1 = A.ac1.value.trim(), vm = A.mc.value.trim(), now = new Date().toISOString();
+      if (!v1 && !vm) { toast("Gõ mã kích hoạt hoặc Máy MAC"); throw new Error("x"); }
+      await put("st", Object.assign({}, x, {actCode: v1, mac: vm, actBy: actor(), actAt: now}));
+      const r = findReg(sn); if (r && r.id && !r.fromFile) await put("reg", Object.assign({}, r, {actCode: v1, mac: vm, actBy: actor(), actAt: now, updatedAt: now}));
+      toast(`Đã lưu mã kích hoạt – SN ${sn}`); }, after: () => showStockOf(x.product)};
+    close("detailBg"); open("actBg"); setTimeout(() => A.ac1.focus(), 150); });
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
@@ -6910,9 +6925,12 @@ window.APP_BUILD = "2026-12-13.74";
       <div class="sub">Bật: khi nhập / xuất kho mặt hàng này mặc định “Không seri”, chỉ tính theo số lượng.</div>
       <h4 style="margin:12px 0 6px;font-size:14px">Seri còn trong kho</h4>
       ${hasAct(name) ? `<div style="display:flex;flex-direction:column;gap:6px">${list.map(x => {
-        const a1 = String(x.actCode || "").trim(), a2 = String(x.actCodeNew || "").trim(), mac = String(x.mac || "").trim();
+        // lấy mã: ưu tiên kho (st) → nếu kho chưa có thì tra sổ bảo hành (reg) / phiếu / đơn (actOfSn)
+        const ao = actOfSn(x.serial) || {}, reg = findReg(x.serial) || {};
+        const a1 = String(x.actCode || ao.a1 || "").trim(), a2 = String(x.actCodeNew || ao.a2 || "").trim(), mac = String(x.mac || reg.mac || "").trim();
         const act = a2 ? `<strong>${esc(a2)}</strong>${a1 && a1 !== a2 ? ` <span style="font-weight:400">(mã cũ ${esc(a1)})</span>` : ""}` : a1 ? `<strong>${esc(a1)}</strong>` : `<span style="color:var(--warn)">chưa ghi</span>`;
-        return `<div style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(124,58,237,.06)">🔢 Seri: <strong>${esc(x.serial)}</strong>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>🔑 Mã kích hoạt: ${act}${mac ? `<br>🖥️ Máy MAC: <strong>${esc(mac)}</strong>` : ""}</div>`;
+        const ed = `<button type="button" class="btn sm" data-stact="${esc(x.serial)}" style="margin-top:6px;width:auto;padding:2px 10px;font-size:13px;min-height:0">${a1 || a2 || mac ? "✏️ Sửa mã" : "➕ Ghi mã"}</button>`;
+        return `<div style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(124,58,237,.06)">🔢 Seri: <strong>${esc(x.serial)}</strong>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>🔑 Mã kích hoạt: ${act}${mac ? `<br>🖥️ Máy MAC: <strong>${esc(mac)}</strong>` : ""}<br>${ed}</div>`;
       }).join("") || `<span class="sub">Hết hàng</span>`}</div>` : `<div class="chips" style="flex-wrap:wrap">${list.map(x => `<span class="chip">${esc(x.serial)}</span>`).join("") || `<span class="sub">Hết hàng</span>`}</div>`}
       ${out.length ? `<h4 style="margin:12px 0 6px;font-size:14px">Đã xuất gần đây</h4>${out.slice(0, 30).map(x => `<div class="sub">${esc(x.serial)} → đơn ${esc(x.orderCode||"")} · ${fmtTime(x.outAt)}</div>`).join("")}` : ""}
       <div class="btns"><button class="btn" data-close="detailBg">Đóng</button></div>`;
