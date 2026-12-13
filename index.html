@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.71";
+window.APP_BUILD = "2026-12-13.72";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6889,7 +6889,11 @@ window.APP_BUILD = "2026-12-13.71";
       <label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-size:14px;cursor:pointer"><input type="checkbox" id="pNoSn" style="width:auto;margin:0" ${noSerial(name) ? "checked" : ""}> 🔹 Hàng nhỏ – không cần số seri</label>
       <div class="sub">Bật: khi nhập / xuất kho mặt hàng này mặc định “Không seri”, chỉ tính theo số lượng.</div>
       <h4 style="margin:12px 0 6px;font-size:14px">Seri còn trong kho</h4>
-      <div class="chips" style="flex-wrap:wrap">${list.map(x => `<span class="chip">${esc(x.serial)}</span>`).join("") || `<span class="sub">Hết hàng</span>`}</div>
+      ${hasAct(name) ? `<div style="display:flex;flex-direction:column;gap:6px">${list.map(x => {
+        const a1 = String(x.actCode || "").trim(), a2 = String(x.actCodeNew || "").trim(), mac = String(x.mac || "").trim();
+        const act = a2 ? `<strong>${esc(a2)}</strong>${a1 && a1 !== a2 ? ` <span style="font-weight:400">(mã cũ ${esc(a1)})</span>` : ""}` : a1 ? `<strong>${esc(a1)}</strong>` : `<span style="color:var(--warn)">chưa ghi</span>`;
+        return `<div style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(124,58,237,.06)">🔢 Seri: <strong>${esc(x.serial)}</strong>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>🔑 Mã kích hoạt: ${act}${mac ? `<br>🖥️ Máy MAC: <strong>${esc(mac)}</strong>` : ""}</div>`;
+      }).join("") || `<span class="sub">Hết hàng</span>`}</div>` : `<div class="chips" style="flex-wrap:wrap">${list.map(x => `<span class="chip">${esc(x.serial)}</span>`).join("") || `<span class="sub">Hết hàng</span>`}</div>`}
       ${out.length ? `<h4 style="margin:12px 0 6px;font-size:14px">Đã xuất gần đây</h4>${out.slice(0, 30).map(x => `<div class="sub">${esc(x.serial)} → đơn ${esc(x.orderCode||"")} · ${fmtTime(x.outAt)}</div>`).join("")}` : ""}
       <div class="btns"><button class="btn" data-close="detailBg">Đóng</button></div>`;
     const savePr = async patch => {
@@ -6928,8 +6932,8 @@ window.APP_BUILD = "2026-12-13.71";
     const s1 = X.utils.aoa_to_sheet([...head, ["STT", "Sản phẩm", "Mã hàng", "BH (tháng)", "Tồn đầu ngày", "Nhập trong ngày", "Xuất trong ngày", "Tồn cuối ngày"], ...rows.map((r, i) => [i + 1, r.n, r.code, r.m, r.start, r.inD, r.outD, r.end]), [], ["", "TỔNG", "", "", T.start, T.inD, T.outD, T.end]]);
     s1["!cols"] = [{wch: 5}, {wch: 42}, {wch: 12}, {wch: 9}, {wch: 12}, {wch: 13}, {wch: 13}, {wch: 13}];
     const inSn = stock.filter(x => x.status === "in" && dayOfT(x.importedAt) <= D).sort((a, b) => a.product.localeCompare(b.product, "vi") || String(a.serial).localeCompare(String(b.serial)));
-    const s2 = X.utils.aoa_to_sheet([...head.slice(0, 2), [`Seri còn trong kho (${inSn.length})`], [], ["STT", "Sản phẩm", "Số seri", "Seri kèm (hàng bộ)", "Ngày nhập", "Lô / NCC"], ...inSn.map((x, i) => [i + 1, x.product, x.serial, (x.subSerials || []).join(", "), fmt(dayOfT(x.importedAt)), x.ref || ""])]);
-    s2["!cols"] = [{wch: 5}, {wch: 40}, {wch: 12}, {wch: 24}, {wch: 11}, {wch: 30}];
+    const s2 = X.utils.aoa_to_sheet([...head.slice(0, 2), [`Seri còn trong kho (${inSn.length})`], [], ["STT", "Sản phẩm", "Số seri", "Seri kèm (hàng bộ)", "Mã kích hoạt", "Máy MAC", "Ngày nhập", "Lô / NCC"], ...inSn.map((x, i) => [i + 1, x.product, x.serial, (x.subSerials || []).join(", "), String(x.actCodeNew || x.actCode || ""), String(x.mac || ""), fmt(dayOfT(x.importedAt)), x.ref || ""])]);
+    s2["!cols"] = [{wch: 5}, {wch: 40}, {wch: 12}, {wch: 24}, {wch: 14}, {wch: 16}, {wch: 11}, {wch: 30}];
     const outs = ev.filter(e => e.d === D && e.q < 0 && e.kind !== "kiemke"), nm = k => names.get(k) || k;
     const s3 = X.utils.aoa_to_sheet([...head.slice(0, 2), [`Hàng xuất trong ngày (${outs.reduce((a, e) => a - e.q, 0)})`], [], ["STT", "Sản phẩm", "SL", "Seri", "Loại", "Mã đơn / phiếu", "Khách"],
       ...outs.map((e, i) => { const doc = e.ref ? (orders.find(o => o.code === e.ref) || tickets.find(t => t.code === e.ref)) : null; return [i + 1, nm(e.k), -e.q, e.sn || "", MV_KIND[e.kind] || e.kind || "", e.ref || "", e.cus || doc?.customer || ""]; })]);
@@ -6938,8 +6942,8 @@ window.APP_BUILD = "2026-12-13.71";
     try { await prettyXlsx(`Ton-kho_${D}.xlsx`, [
       {name: "Tồn kho", title: `BÁO CÁO TỒN KHO CUỐI NGÀY ${fmt(D)}`, sub, head: ["STT", "Sản phẩm", "Mã hàng", "BH (tháng)", "Tồn đầu ngày", "Nhập trong ngày", "Xuất trong ngày", "Tồn cuối ngày"], widths: [6, 44, 12, 9, 12, 12, 12, 12], num: [3, 4, 5, 6, 7],
         rows: rows.map((r, i) => [i + 1, r.n, r.code, r.m, r.start, r.inD, r.outD, r.end]), foot: ["", "TỔNG CỘNG", "", "", T.start, T.inD, T.outD, T.end]},
-      {name: "Seri trong kho", title: `SERI CÒN TRONG KHO – ${inSn.length} máy`, sub, head: ["STT", "Sản phẩm", "Số seri", "Seri kèm (hàng bộ)", "Ngày nhập", "Lô / NCC"], widths: [6, 40, 14, 24, 12, 30], num: [4],
-        rows: inSn.map((x, i) => [i + 1, x.product, x.serial, (x.subSerials || []).join(", "), fmt(dayOfT(x.importedAt)), x.ref || ""])},
+      {name: "Seri trong kho", title: `SERI CÒN TRONG KHO – ${inSn.length} máy`, sub, head: ["STT", "Sản phẩm", "Số seri", "Seri kèm (hàng bộ)", "Mã kích hoạt", "Máy MAC", "Ngày nhập", "Lô / NCC"], widths: [6, 40, 14, 24, 15, 16, 12, 30], num: [4],
+        rows: inSn.map((x, i) => [i + 1, x.product, x.serial, (x.subSerials || []).join(", "), String(x.actCodeNew || x.actCode || ""), String(x.mac || ""), fmt(dayOfT(x.importedAt)), x.ref || ""])},
       {name: "Xuất trong ngày", title: `HÀNG XUẤT TRONG NGÀY ${fmt(D)} – ${outs.reduce((a, e) => a - e.q, 0)} sản phẩm`, sub, head: ["STT", "Sản phẩm", "SL", "Seri", "Loại", "Mã đơn / phiếu", "Khách"], widths: [6, 40, 6, 14, 20, 16, 26], num: [2],
         rows: outs.map((e, i) => { const doc = e.ref ? (orders.find(o => o.code === e.ref) || tickets.find(t => t.code === e.ref)) : null; return [i + 1, nm(e.k), -e.q, e.sn || "", MV_KIND[e.kind] || e.kind || "", e.ref || "", e.cus || doc?.customer || ""]; })}],
       `Đã lưu file tồn kho ngày ${fmt(D)}`); return; } catch(e){}
