@@ -970,7 +970,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.78";
+window.APP_BUILD = "2026-12-13.79";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6558,14 +6558,7 @@ window.APP_BUILD = "2026-12-13.78";
         for (let j = 0; j < n; j++) { const v = (base + BigInt(j)).toString().padStart(width, "0"); last = v; if (have.has(keySN(v))) continue; have.add(keySN(v)); addRow(v); add++; }
         toast(add ? `Đã tạo ${add} máy (seri ${start} … ${last})` : "Các seri này đã có trong danh sách"); F5.querySelector(`.xkqn[data-i="${i}"]`).value = ""; };
     });
-    // 🔑 Đầu / box: mở màn hình xuất kho là tự điền sẵn seri còn trong kho (đủ số lượng) → kéo theo mã kích hoạt + Máy MAC tự hiện; anh vẫn đổi / bỏ chọn được
-    (o.lines || []).forEach((l, i) => {
-      if (l.gift || l.direct || !hasAct(l.product) || modes[i] !== "nhap") return;
-      if (snList(i).length) return; // đã có sẵn seri (lưu trước đó) thì giữ nguyên
-      const used = new Set((o.lines || []).flatMap((_, j) => j === i ? [] : snList(j)).map(keySN));
-      const av = inStock(l.product).map(x => x.serial).filter(sn => !used.has(keySN(sn))).slice(0, l.qty);
-      if (av.length) setList(i, av);
-    });
+    // 🔑 Đầu / box: KHÔNG tự chọn seri khi mở – Kho tự bấm chọn (hoặc dùng nút ⚡ Chọn tự động / ⚡ Lấy N seri trong kho)
     actCtx = {run: async () => {
       // seri phụ của hàng bộ → đổi về seri chính của bộ (bỏ trùng)
       const setsAll = (o.lines||[]).map((l,i) => modes[i] === "khong" ? {sets: [], per: 1, rem: 0} : setsOf(i));
