@@ -967,7 +967,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.72";
+window.APP_BUILD = "2026-12-13.73";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -6405,7 +6405,19 @@ window.APP_BUILD = "2026-12-13.72";
       const full = so.per > 1 ? (!so.rem && units === l.qty) : n === l.qty, over = so.per > 1 ? units > l.qty : n > l.qty;
       el.style.color = bad.length ? "var(--bad)" : full ? "var(--ok)" : (over || (l.months && modes[i] === "nhap")) ? "var(--bad)" : ""; });
     const setList = (i, L) => { F5.querySelector(`.sn[data-i="${i}"]`).value = L.join("\n"); sync(); };
-    const sync = () => { count(); F5.querySelectorAll(".snpick").forEach(box => { const L = snList(box.dataset.i).map(keySN);
+    // 🔑 gõ seri thường (đầu/box): tự điền mã kích hoạt + Mã Mac đã lưu trong kho theo đúng thứ tự seri (ô trống mới điền, không đè mã tự gõ)
+    const fillActMacSimple = () => (o.lines || []).forEach((l, i) => {
+      if (l.gift || l.direct || !hasAct(l.product)) return;
+      const actW = F5.querySelector(`.xkactW[data-i="${i}"]`); if (!actW || actW.classList.contains("hide")) return; // đang ở kiểu "tạo dãy" thì bỏ qua
+      const at = F5.querySelector(`.xkact[data-i="${i}"]`), mt = F5.querySelector(`.xkmac[data-i="${i}"]`); if (!at || !mt) return;
+      const sns = snList(i); if (!sns.length) return;
+      const aL = at.value.split(/\r?\n/), mL = mt.value.split(/\r?\n/); let aCh = false, mCh = false;
+      sns.forEach((sn, k) => { const x = findStock(sn), ao = actOfSn(sn);
+        if (!(aL[k] || "").trim()) { const v = x && (x.actCodeNew || x.actCode) ? (x.actCodeNew || x.actCode) : ao ? (ao.a2 || ao.a1) : ""; if (v) { aL[k] = v; aCh = true; } }
+        if (!(mL[k] || "").trim()) { const v = x && x.mac ? x.mac : ""; if (v) { mL[k] = v; mCh = true; } } });
+      if (aCh) at.value = aL.join("\n").replace(/\n+$/, "");
+      if (mCh) mt.value = mL.join("\n").replace(/\n+$/, ""); });
+    const sync = () => { count(); fillActMacSimple(); F5.querySelectorAll(".snpick").forEach(box => { const L = snList(box.dataset.i).map(keySN);
       box.querySelectorAll(".chip").forEach(c => c.classList.toggle("sel", L.includes(keySN(c.dataset.sn)))); }); };
     F5.querySelectorAll(".snpick .chip").forEach(c => c.onclick = () => {
       const i = c.parentElement.dataset.i, L = snList(i), k = L.findIndex(x => keySN(x) === keySN(c.dataset.sn));
