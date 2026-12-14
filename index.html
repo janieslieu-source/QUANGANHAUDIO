@@ -629,6 +629,14 @@
           <label>Sản phẩm cũ của khách *</label>
           <div class="choice"><button type="button" class="opt" data-tir="1"><span class="ic">📥</span>Đã nhận hàng cũ</button><button type="button" class="opt" data-tir="0"><span class="ic">⏳</span>Khách gửi sau<br><span class="sub">nhắc sau 5 ngày</span></button></div>
         </div>
+        <h4 class="sechd">🔄 Đổi bù tiền <span class="sub">(khách đổi đầu cũ – còn nợ trả lại)</span></h4>
+        <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;margin-top:8px;cursor:pointer"><input type="checkbox" name="dbtOn" style="width:22px;height:22px;margin:0"> <span><b>Khách đổi bù tiền – còn phải trả lại đầu cũ</b></span></label>
+        <div id="dbtBox" class="hide">
+          <div class="sub" style="margin-top:8px">Khai cái đầu / máy khách phải trả lại công ty. Xác nhận đơn xong, nó tự hiện ở <b>Kho → 🤝 Mượn hàng → 👤 Khách mượn → 📋 Đang mượn</b> để nhắc & theo dõi tới khi khách trả.</div>
+          <div class="two"><div><label>Đầu / máy khách phải trả lại *</label><input name="dbtOld" list="prodList" placeholder="VD: Đầu 1U Pro SmartK (máy cũ)" autocomplete="off"></div><div><label>Số lượng</label><input name="dbtQ" type="number" min="1" inputmode="numeric" value="1"></div></div>
+          <label>Số seri đầu đổi <span class="sub">(nếu biết – cách nhau dấu phẩy)</span></label><input name="dbtSn" autocomplete="off" placeholder="VD: 52512345">
+          <div class="two"><div><label>Hẹn ngày khách trả lại</label><input name="dbtDue" type="date"></div><div><label>Ghi chú</label><input name="dbtNote" autocomplete="off" placeholder="VD: khách giữ đầu cũ xài tạm"></div></div>
+        </div>
         <h4 class="sechd">💼 Dịch vụ <span class="sub">(không bắt buộc – không trừ kho)</span></h4>
         <div class="chips" id="osvcChips" style="flex-wrap:wrap;margin:6px 0 2px"></div>
         <div id="osvcRows"></div>
@@ -971,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-13.85";
+window.APP_BUILD = "2026-12-14.86";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -5170,7 +5178,7 @@ window.APP_BUILD = "2026-12-13.85";
   function setOKind(v){ SF.otest.value = v ? "1" : ""; document.querySelectorAll("#oKind button").forEach(b => b.classList.toggle("on", b.dataset.ok === (v ? "1" : ""))); $("#oKindHint").classList.toggle("hide", !v); }
   document.querySelectorAll("#oKind button").forEach(b => b.onclick = () => setOKind(b.dataset.ok));
   function resetSale(){
-    SF.reset(); setOKind(""); $("#olines").innerHTML = ""; $("#glines").innerHTML = ""; if ($("#swLines")) $("#swLines").innerHTML = ""; if ($("#osvcRows")) { $("#osvcRows").innerHTML = ""; try { osvcDraw(); } catch(e){} } SF.tiNew.innerHTML = ""; delete SF.tiNewQ.dataset.touched; addLine(); saleShip = null; syncSale(); tiRecv = null; tiSync();
+    SF.reset(); setOKind(""); $("#olines").innerHTML = ""; $("#glines").innerHTML = ""; if ($("#swLines")) $("#swLines").innerHTML = ""; if ($("#osvcRows")) { $("#osvcRows").innerHTML = ""; try { osvcDraw(); } catch(e){} } SF.tiNew.innerHTML = ""; delete SF.tiNewQ.dataset.touched; addLine(); saleShip = null; syncSale(); tiRecv = null; tiSync(); $("#dbtBox")?.classList.add("hide");
     SF.saleDate.value = iso(new Date()); SF.ocode.value = oCode();
   }
   function syncSale(){
@@ -5214,6 +5222,8 @@ window.APP_BUILD = "2026-12-13.85";
   ["tiNew", "tiNewQ", "tiOldQ", "tiNewP", "tiOldP"].forEach(n => SF[n].addEventListener("input", tiSync)); SF.tiNew.addEventListener("change", () => { const x = soldNames().find(y => y.p === SF.tiNew.value); if (x) SF.tiNewQ.value = x.q; tiSync(); });
   ["tiNewP", "tiOldP"].forEach(n => SF[n].addEventListener("blur", () => { const v = mny(SF[n].value); SF[n].value = v ? v.toLocaleString("vi-VN") : ""; }));
   SF.querySelectorAll(".opt[data-tir]").forEach(o => o.onclick = () => { tiRecv = o.dataset.tir === "1"; tiSync(); });
+  // 🔄 Đổi bù tiền: tick → hiện khung khai đầu khách phải trả lại; tự gợi ý hẹn trả +5 ngày
+  if (SF.dbtOn) SF.dbtOn.addEventListener("change", () => { $("#dbtBox").classList.toggle("hide", !SF.dbtOn.checked); if (SF.dbtOn.checked && !SF.dbtDue.value) SF.dbtDue.value = iso(new Date(Date.now() + 5 * 864e5)); });
   $("#olines").addEventListener("input", () => SF.tiOn.checked && tiSync()); $("#olines").addEventListener("change", () => SF.tiOn.checked && tiSync());
   const tiLeft = o => o.tradeIn && !o.tradeIn.received ? Math.round((new Date(o.tradeIn.due + "T00:00:00") - today()) / 864e5) : null;
   const tiLine = o => { const x = o.tradeIn; if (!x) return ""; const left = tiLeft(o);
@@ -5671,6 +5681,19 @@ window.APP_BUILD = "2026-12-13.85";
     const software = swEls.map(el => ({name: el.querySelector(".swn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".swq").value) || 1), term: el.dataset.t, key: el.querySelector(".swk").value.trim()}));
     { const sd = SF.saleDate.value || iso(new Date()); software.forEach(x => { x.start = sd; x.until = x.term === "vv" ? "" : iso(addMonths(new Date(sd + "T00:00:00"), 12)); }); }
     const now = new Date().toISOString();
+    // 🔄 Đổi bù tiền: đầu cũ KHÁCH phải trả lại công ty → tạo phiếu "Khách mượn" (noStock: KHÔNG trừ / cộng kho), tự hiện ở mục Đang mượn + nhắc hạn
+    let dbtRec = null;
+    if (SF.dbtOn && SF.dbtOn.checked) {
+      const op = SF.dbtOld.value.trim();
+      if (!op) { toast("Đổi bù tiền: nhập tên đầu / máy khách phải trả lại"); SF.dbtOld.focus(); return; }
+      const q = Math.max(1, parseInt(SF.dbtQ.value) || 1), sns = SF.dbtSn.value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+      const sd = SF.saleDate.value || iso(new Date()), due = SF.dbtDue.value || iso(new Date(new Date(sd + "T00:00:00").getTime() + 5 * 864e5));
+      const ocode = SF.ocode.value || oCode();
+      dbtRec = {id: "mu_" + uid(), kind: "muon", code: "DBT" + iso(new Date()).replace(/-/g, "").slice(2) + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        type: "khach", exch: true, noStock: true, who: SF.customer.value.trim(), phone: SF.phone.value.trim(),
+        lines: [{product: op, qty: Math.max(q, sns.length), serials: sns}], date: sd, due,
+        note: `Đổi bù tiền – đơn ${ocode}${SF.dbtNote.value.trim() ? " · " + SF.dbtNote.value.trim() : ""}`, status: "dang", amount: 0, createdAt: now, by: actor()};
+    }
     const o = {id: uid(), code: SF.ocode.value || oCode(), saleDate: SF.saleDate.value || iso(new Date()), createdAt: now,
       customer: SF.customer.value.trim(), phone: SF.phone.value.trim(), address: SF.address.value.trim(), lines,
       ship: {method: saleShip, carrier: saleShip === "chanh" ? SF.carrier.value.trim() : saleShip === "buudien" ? SF.post.value.trim() : ""}, note: SF.onote.value.trim(), ...(SF.otest.value ? {test: true} : {}), ...(tradeIn ? {tradeIn} : {}), ...(software.length ? {software} : {}), ...(services.length ? {services, svcTotal} : {}),
@@ -5678,9 +5701,11 @@ window.APP_BUILD = "2026-12-13.85";
     const allDirect = lines.every(l => l.direct);   // cả đơn giao thẳng từ NCC → không qua Kho / Vận chuyển, chuyển Kế toán
     if (svcOnly) { o.stage = "cho_tt"; o.ship = {method: "", carrier: ""}; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `💼 Đơn dịch vụ: ${svcText(o)} – không qua kho`}];
       try { await put("od", o); } catch(err){ return; }
+      if (dbtRec) try { await put("ex", Object.assign(dbtRec, {orderCode: o.code})); } catch(e){}
       await odDraftDone(); lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn dịch vụ ${o.code} – ${o.customer}`, svcText(o), o.id); resetSale(); toast("Đã lưu đơn dịch vụ – chuyển Kế toán"); return; }
     if (allDirect) { o.stage = "cho_tt"; o.directAt = now; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `${orderSummary({lines})} · 🚚 Giao thẳng từ NCC ${[...new Set(lines.map(l => l.direct.ncc))].join(", ")} – không qua kho`}]; }
     try { await put("od", o); } catch(err){ return; }
+    if (dbtRec) try { await put("ex", Object.assign(dbtRec, {orderCode: o.code})); } catch(e){}
     for (const l of lines.filter(l => l.direct?.cost)) await dirPayable(o, l);
     if (allDirect) { await odDraftDone(); lastOrderId = o.id; pushTo("ac", `🔔 Kế toán: đơn ${o.code} – ${o.customer} (giao thẳng từ NCC)`, orderSummary(o), o.id); resetSale(); toast("Đã lưu đơn giao thẳng từ NCC – chuyển Kế toán"); return; }
     await odDraftDone(); lastOrderId = o.id;
@@ -6118,6 +6143,7 @@ window.APP_BUILD = "2026-12-13.85";
     } catch(e){} finally { b.disabled = false; }
   };
   async function loanRestock(x, now){   // khách trả / chuyển mua: hoàn lại phần tạm trừ kho
+    if (x.noStock) return;   // đổi bù tiền: đầu của KHÁCH, không trừ kho lúc tạo → trả cũng không cộng kho
     const st = stock.filter(z => z.loanCode === x.code && z.status === "muon").map(z => { const c = Object.assign({}, z, {status: "in", loanReturnedAt: now}); delete c.loanCode; delete c.loanAt; delete c.customer; return c; });
     if (st.length) await putMany("st", st);
     const mv = x.lines.map(l => ({l, n: l.qty - (l.serials || []).length})).filter(y => y.n > 0).map(({l, n}) => ({id: "mv_" + uid(), product: l.product, qty: n, at: now, kind: "muon_tra", ref: x.code, note: `Hoàn tạm trừ – ${x.who}`, by: actor()}));
@@ -6157,7 +6183,7 @@ window.APP_BUILD = "2026-12-13.85";
   }
   async function loanReturn(id){
     const x = loans().find(y => y.id === id); if (!x || x.status !== "dang") return;
-    if (!confirm(`${x.type === "khach" ? `Khách ${x.who} đã trả hàng mượn` : `Công ty đã trả hàng cho ${x.who}`}?\n${x.lines.map(l => `• ${l.product} × ${l.qty}`).join("\n")}${x.type === "khach" ? "\n\nKho sẽ tự cộng lại." : ""}`)) return;
+    if (!confirm(`${x.type === "khach" ? (x.exch ? `Khách ${x.who} đã trả lại đầu đổi` : `Khách ${x.who} đã trả hàng mượn`) : `Công ty đã trả hàng cho ${x.who}`}?\n${x.lines.map(l => `• ${l.product} × ${l.qty}`).join("\n")}${x.type === "khach" && !x.noStock ? "\n\nKho sẽ tự cộng lại." : ""}`)) return;
     const now = new Date().toISOString();
     if (x.type === "khach") await loanRestock(x, now);
     else {   // công ty trả hàng đã mượn: trừ kho
@@ -6174,14 +6200,15 @@ window.APP_BUILD = "2026-12-13.85";
     toast(x.type === "khach" ? `Đã nhận lại hàng – kho đã cộng lại (${x.code})` : `Đã ghi: công ty đã trả hàng cho ${x.who} (${x.code})`);
   }
   function loanCard(x){ const d = loanLeft(x), open = x.status === "dang";
-    return `<div class="item ${open && d < 0 ? "lateitem" : ""}" style="cursor:default"><div class="row"><div><div class="pname"><span class="tag ${x.type === "khach" ? "bh" : "vc"}">${x.type === "khach" ? "👤 Khách mượn" : "🏢 Công ty mượn"}</span>${esc(x.who)}</div>
+    return `<div class="item ${open && d < 0 ? "lateitem" : ""}" style="cursor:default"><div class="row"><div><div class="pname"><span class="tag ${x.type === "khach" ? "bh" : "vc"}">${x.type === "khach" ? (x.exch ? "🔄 Đổi bù tiền" : "👤 Khách mượn") : "🏢 Công ty mượn"}</span>${esc(x.who)}</div>
       <div class="sub">${esc(x.code)}${x.phone ? " · 📞 " + esc(x.phone) : ""} · mượn ${fmt(x.date)}</div>
       <div style="font-size:14px;margin-top:4px">${x.lines.map(l => `• <b>${esc(l.product)}</b> × ${l.qty}${(l.serials || []).length ? ` <span class="sub">SN ${l.serials.map(esc).join(", ")}</span>` : ""}`).join("<br>")}</div>
       ${x.note ? `<div class="sub">📝 ${esc(x.note)}</div>` : ""}</div>
       <span class="badge ${!open ? "b-ok" : d < 0 ? "b-bad" : d <= 1 ? "b-warn" : "b-info"}">${!open ? (x.status === "ban" ? "Đã mua" : "Đã trả") : d < 0 ? `Quá hạn ${-d} ngày` : d === 0 ? "Hạn hôm nay" : `Còn ${d} ngày`}</span></div>
-      <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? " · đang tạm trừ kho" : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
-      ${open && x.type === "khach" && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn trả – gọi hỏi khách: <b>mua luôn</b> hay <b>trả hàng</b>?</div>` : ""}
-      ${open ? `<div class="cardbtns">${x.type === "khach" && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? "Khách đã trả" : "Công ty đã trả"}</button></div>` : ""}</div>`; }
+      <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : " · đang tạm trừ kho") : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
+      ${open && x.type === "khach" && !x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn trả – gọi hỏi khách: <b>mua luôn</b> hay <b>trả hàng</b>?</div>` : ""}
+      ${open && x.type === "khach" && x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn – gọi nhắc khách trả lại đầu đổi.</div>` : ""}
+      ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả") : "Công ty đã trả"}</button></div>` : ""}</div>`; }
   function drawLoans(){
     if (!$("#muLines")) return; if (!$("#muLines").children.length) { muReset(); muSyncType(); }
     const L = loans(), op = L.filter(x => x.status === "dang").sort((a, b) => a.due.localeCompare(b.due)), late = op.filter(x => loanLeft(x) < 0).length;
