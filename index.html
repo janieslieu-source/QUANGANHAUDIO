@@ -979,17 +979,26 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-15.88";
+window.APP_BUILD = "2026-12-15.89";
 (function(){
   if (location.protocol === "file:") return;
-  let pending = false;
+  let pending = false, newBuild = "", dirty = false;
+  // chú ĐÃ GÕ gì vào form chưa → nếu rồi thì KHÔNG tự tải lại (tránh mất dữ liệu đang nhập); chỉ tính thao tác gõ tay thật (e.isTrusted)
+  document.addEventListener("input", e => { const t = e.target; if (e.isTrusted && t && t.matches && t.matches("input,textarea,select") && !t.matches("[data-nodirty]") && (t.value || "").trim()) dirty = true; }, true);
   const busy = () => document.querySelector(".sheet-bg.show") || document.activeElement?.matches?.("input,textarea,select");
-  const go = () => { if (busy()) { pending = true; return; } location.replace(location.pathname + "?v=" + Date.now() + location.hash); };
+  const reload = () => location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+  // thanh nhắc cập nhật – để chú lưu xong rồi tự bấm, không bị mất gì
+  const banner = () => { if (document.getElementById("updBar")) return;
+    const d = document.createElement("div"); d.id = "updBar";
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:76px;z-index:99999;background:#0b5a1e;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 22px rgba(0,0,0,.28);display:flex;align-items:center;gap:10px;font-size:14px";
+    d.innerHTML = `<span style="flex:1;line-height:1.35">🔄 Có bản cập nhật mới. Lưu xong việc đang làm rồi bấm <b>Cập nhật</b> nhé (để không mất dữ liệu đang nhập).</span><button type="button" style="background:#fff;color:#0b5a1e;border:0;border-radius:9px;padding:9px 15px;font-weight:700;cursor:pointer;white-space:nowrap">Cập nhật</button>`;
+    d.querySelector("button").onclick = reload; document.body.appendChild(d); };
+  const go = () => { if (dirty) { banner(); return; } if (busy()) { pending = true; return; } reload(); };
   async function check(){
     try { const r = await fetch(location.pathname + "?chk=" + Date.now(), {cache: "no-store"}); const t = await r.text();
-      const m = t.match(/APP_BUILD = "([^"]+)"/); if (m && m[1] !== window.APP_BUILD) go(); } catch(e){}
+      const m = t.match(/APP_BUILD = "([^"]+)"/); if (m && m[1] !== window.APP_BUILD) { newBuild = m[1]; go(); } } catch(e){}
   }
-  setInterval(() => pending ? go() : check(), 60000);
+  setInterval(() => (pending || newBuild) ? go() : check(), 60000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
   window.addEventListener("pageshow", e => { if (e.persisted) check(); });
   setTimeout(check, 4000);
