@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-15.89";
+window.APP_BUILD = "2026-12-15.90";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6352,12 +6352,12 @@ window.APP_BUILD = "2026-12-15.89";
       E.push({type: "ban", product: l.product + (l.gift ? " 🎁 (tặng)" : ""), qty: Number(l.qty) || 0, ref: o.code, customer: o.customer, phone: o.phone || "", at: o.exportedAt, sns: snOf(o, i), order: o, line: l})));
     moves.forEach(m => { if (m.ext || !(Number(m.qty) < 0) || dayOf(m.at) !== day) return;
       const t = m.kind === "linhkien" ? "thay" : m.kind === "lk_tam" ? "test" : m.kind === "lk_test" ? "test" : m.kind === "doimoi" ? "doi" : m.kind === "lammoi" ? "lammoi" : m.kind === "tang" ? "tang" : m.kind === "nangcap" ? "nangcap" : m.kind === "congtrinh" ? "congtrinh" : null; if (!t) return;
-      const tk = tkBy.get(m.ref); E.push({type: t, product: m.product, qty: -Number(m.qty), ref: m.ref || "", customer: tk?.customer || m.customer || "", phone: tk?.phone || m.phone || "", at: m.at, sns: m.serials || [], note: m.note || ""}); });
+      const tk = tkBy.get(m.ref); E.push({type: t, product: m.product, qty: -Number(m.qty), ref: m.ref || "", customer: tk?.customer || m.customer || "", phone: tk?.phone || m.phone || "", at: m.at, sns: m.serials || [], note: m.note || "", mvId: m.id, mvKind: m.kind}); });
     stock.forEach(x => { if (x.status !== "out" || !x.outAt || dayOf(x.outAt) !== day) return;
-      if (x.outKind === "congtrinh") { E.push({type: "congtrinh", product: x.product, qty: 1, ref: x.orderCode, customer: x.customer || "", phone: "", at: x.outAt, sns: [x.serial], note: "Tạm xuất công trình"}); return; }
-      if (x.outKind === "nangcap") { E.push({type: "nangcap", product: x.product, qty: 1, ref: x.orderCode, customer: "", phone: "", at: x.outAt, sns: [x.serial], note: "Nâng cấp sản phẩm"}); return; }
+      if (x.outKind === "congtrinh") { E.push({type: "congtrinh", product: x.product, qty: 1, ref: x.orderCode, customer: x.customer || "", phone: "", at: x.outAt, sns: [x.serial], note: "Tạm xuất công trình", stId: x.id}); return; }
+      if (x.outKind === "nangcap") { E.push({type: "nangcap", product: x.product, qty: 1, ref: x.orderCode, customer: "", phone: "", at: x.outAt, sns: [x.serial], note: "Nâng cấp sản phẩm", stId: x.id}); return; }
       const tk = tkBy.get(x.orderCode); if (!tk) return;
-      E.push({type: tk.exchange && keySN(tk.exchange.newSerial) === keySN(x.serial) ? "doi" : "thay", product: x.product, qty: 1, ref: tk.code, customer: tk.customer, phone: tk.phone || "", at: x.outAt, sns: [x.serial]}); });
+      E.push({type: tk.exchange && keySN(tk.exchange.newSerial) === keySN(x.serial) ? "doi" : "thay", product: x.product, qty: 1, ref: tk.code, customer: tk.customer, phone: tk.phone || "", at: x.outAt, sns: [x.serial], stId: x.id}); });
     return E.sort((a,b) => (a.at || "").localeCompare(b.at || ""));
   }
   const dayOf = s => s ? iso(new Date(s)) : "";
@@ -6415,7 +6415,7 @@ window.APP_BUILD = "2026-12-15.89";
     const E = whOutEntries(whDay), cnt = {}; WH_TYPES.forEach(([k]) => cnt[k] = E.filter(x => x.type === k).reduce((a, x) => a + x.qty, 0));
     const sel = E.filter(x => whTypes.has(x.type)), done = [...new Map(sel.filter(x => x.order).map(x => [x.order.id, x.order])).values()];
     const refs = new Set(sel.map(x => x.ref)).size;
-    const sum = {}; sel.forEach(x => { const k = x.type + "|" + norm(x.product); (sum[k] = sum[k] || {name: x.product, type: x.type, qty: 0, refs: new Set()}); sum[k].qty += x.qty; sum[k].refs.add(x.ref); });
+    const sum = {}; sel.forEach(x => { const k = x.type + "|" + norm(x.product); (sum[k] = sum[k] || {name: x.product, type: x.type, qty: 0, refs: new Set(), src: []}); sum[k].qty += x.qty; sum[k].refs.add(x.ref); sum[k].src.push(x); });
     const items = Object.values(sum).sort((a,b) => WH_TYPES.findIndex(t => t[0] === a.type) - WH_TYPES.findIndex(t => t[0] === b.type) || b.qty - a.qty), total = items.reduce((a,x) => a + x.qty, 0);
     const [y, m, d] = whDay.split("-"), tl = k => WH_TYPES.find(t => t[0] === k);
     $("#whSum").innerHTML = `
@@ -6425,10 +6425,32 @@ window.APP_BUILD = "2026-12-15.89";
         <div class="stat c-ok"><b>${total}</b><span>Tổng số lượng</span></div>
         <div class="stat"><b>${items.length}</b><span>Mặt hàng</span></div></div>
       <h4 style="margin:14px 0 6px;font-size:14px">Hàng xuất ngày ${d}/${m}/${y}</h4>
-      ${items.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Loại</th><th>SL</th><th>Đơn / phiếu</th></tr>${items.map(x => `<tr><td>${esc(x.name)}</td><td style="white-space:nowrap;font-size:12px">${tl(x.type)[1]} ${tl(x.type)[2]}</td><td><b>${x.qty}</b></td><td>${x.refs.size}</td></tr>`).join("")}<tr><td><b>TỔNG</b></td><td></td><td><b>${total}</b></td><td>${refs}</td></tr></table>` : `<div class="sub">${E.length ? "Không có hàng xuất thuộc loại đang tick." : "Chưa xuất hàng nào trong ngày."}</div>`}
+      ${items.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Loại</th><th>SL</th><th>Đơn / phiếu</th><th></th></tr>${items.map((x, i) => `<tr><td>${esc(x.name)}</td><td style="white-space:nowrap;font-size:12px">${tl(x.type)[1]} ${tl(x.type)[2]}</td><td><b>${x.qty}</b></td><td>${x.refs.size}</td><td>${x.type === "ban" ? "" : `<button type="button" class="btn sm danger" data-whdel="${i}" title="Xóa & hoàn lại kho" style="padding:3px 9px;font-size:13px">✕</button>`}</td></tr>`).join("")}<tr><td><b>TỔNG</b></td><td></td><td><b>${total}</b></td><td>${refs}</td><td></td></tr></table><div class="sub" style="margin-top:4px">Nút ✕ = xóa mục xuất kho ghi nhầm và hoàn lại số lượng vào tồn kho (có hỏi xác nhận). Đơn bán xử lý ở Vận chuyển → ↩️ Trả lại.</div>` : `<div class="sub">${E.length ? "Không có hàng xuất thuộc loại đang tick." : "Chưa xuất hàng nào trong ngày."}</div>`}
       ${done.length ? `<h4 style="margin:14px 0 6px;font-size:14px">Chi tiết đơn bán</h4><div class="list" id="whDone">${done.map(o => odCard(o)).join("")}</div>` : ""}
       ${back.length ? `<h4 style="margin:14px 0 6px;font-size:14px;color:var(--bad)">↩️ Đơn hủy – hàng đã trả lại kho (${back.length}) <span class="sub">không tính vào hàng xuất</span></h4><div class="list" id="whBack">${back.map(o => odCard(o)).join("")}</div>` : ""}`;
     $("#whSum").querySelectorAll("[data-xt]").forEach(c => c.onchange = () => { c.checked ? whTypes.add(c.dataset.xt) : whTypes.delete(c.dataset.xt); renderWH(); });
+    // ✕ Xóa 1 mục xuất kho ghi nhầm → hoàn lại tồn kho + cập nhật phiếu liên quan
+    $("#whSum").querySelectorAll("[data-whdel]").forEach(b => b.onclick = async () => {
+      const it = items[+b.dataset.whdel]; if (!it || it.type === "ban") return;
+      if (!confirm(`Xóa mục xuất kho này?\n\n• ${it.name}\n• ${tl(it.type)[1]} ${tl(it.type)[2]}\n• Số lượng: ${it.qty}\n\nApp sẽ HOÀN LẠI ${it.qty} vào tồn kho${it.src.some(s => s.ref) ? " và gỡ khỏi phiếu liên quan" : ""}. Không hoàn tác được.`)) return;
+      b.disabled = true;
+      try {
+        for (const s of (it.src || [])) {
+          if (s.mvId) {   // linh kiện / hàng theo số lượng → xóa biến động xuất là tồn kho tự cộng lại
+            await delDoc("mv", s.mvId);
+            if (s.mvKind === "linhkien" && s.ref) {   // KT thay cho khách: gỡ linh kiện khỏi phiếu để phiếu không còn báo đã thay
+              const t = tickets.find(x => x.code === s.ref); if (t) { const key = norm(s.product); let left = s.qty;
+                const used = (t.partsUsed || []).reduce((acc, u) => { if (left > 0 && norm(u.name) === key && (u.src || "kho") === "kho" && !u.fromTest) { const take = Math.min(left, Number(u.qty) || 0); left -= take; const rem = (Number(u.qty) || 0) - take; if (rem > 0) acc.push(Object.assign({}, u, {qty: rem})); } else acc.push(u); return acc; }, []);
+                const sa = JSON.parse(JSON.stringify(t.stockApplied || {kho: {}, thao: []})); sa.kho = sa.kho || {}; if (sa.kho[key]) { sa.kho[key].qty = Math.max(0, (Number(sa.kho[key].qty) || 0) - s.qty); if (!sa.kho[key].qty) delete sa.kho[key]; }
+                await advance(t, t.stage, `🗑️ Kho xóa linh kiện xuất nhầm: ${s.product} ×${s.qty} – đã hoàn lại kho`, {partsUsed: used, parts: used.map(u => `${u.name} x${u.qty}`).join(", "), stockApplied: sa}); }
+            }
+          } else if (s.stId) {   // hàng có seri → trả seri về kho (còn trong kho)
+            const x = stock.find(z => z.id === s.stId); if (x) { const c = Object.assign({}, x, {status: "in", returnedAt: new Date().toISOString()}); delete c.outAt; delete c.orderCode; delete c.outKind; delete c.customer; await put("st", c); }
+          }
+        }
+        toast(`Đã xóa & hoàn lại kho: ${it.name} ×${it.qty}`); renderWH();
+      } catch(e){ b.disabled = false; toast("Xóa thất bại, thử lại"); }
+    });
     if ($("#whDone")) bindOd($("#whDone"));
     if ($("#whBack")) bindOd($("#whBack"));
   }
