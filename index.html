@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-14.87";
+window.APP_BUILD = "2026-12-15.88";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false;
@@ -4536,7 +4536,7 @@ window.APP_BUILD = "2026-12-14.87";
         nSet = rs.length; sns = rs.map(r => r.sn).filter(Boolean); }
       else { nSet = L().length; sns = allSns(); }
       const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x));
-      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > q && ex ? ` <b style="color:var(--bad)">– nhiều hơn số ${unit} chưa có seri</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (has.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${has.map(esc).join(", ")}</b>` : ""); };
+      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > q && ex ? ` <b style="color:var(--bad)">– nhiều hơn số ${unit} chưa có seri</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (has.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${has.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : ""); };
     const fitTA = () => { try { T.style.height = "auto"; T.style.height = Math.min(Math.max(T.scrollHeight + 4, 90), 300) + "px"; } catch(e){} };   // ô seri tự cao theo số dòng (tối đa ~10 dòng)
     attachPicker(P, P.nextElementSibling, upd, false, true); P.addEventListener("input", upd); P.addEventListener("input", () => { $("#saDupBox").innerHTML = ""; saMerge.clear(); }); T.addEventListener("input", () => { upd(); fitTA(); });
     // thêm các dòng (mỗi dòng = 1 bộ); bỏ bộ nào có seri đã nằm trong ô hoặc đã có trong kho
@@ -4586,6 +4586,15 @@ window.APP_BUILD = "2026-12-14.87";
           if (add.length) { const cur = T.value.trim(); T.value = (cur ? cur + "\n" : "") + add.join("\n"); } upd(); fitTA(); }
         mb.disabled = true; mb.textContent = `✅ Đã chọn gộp ${n} máy – kiểm tra rồi bấm Lưu`;
         toast(`Đã chọn gộp ${n} máy – bấm Lưu để cập nhật`); }; };
+    // 👆 chạm vào seri "đã có trong kho" ở dòng tóm tắt → hiện thông tin máy cũ + tự đánh dấu gộp để bổ sung mã / Mac
+    const saClickDup = sn => { const x = findStock(sn), ex = prodOf(); if (!x || !ex) return;
+      drawSaDups([x], ex); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"});
+      if (norm(x.product) !== norm(ex)) { toast(`Seri ${sn} thuộc sản phẩm khác (${x.product})`); return; }
+      if (hasAct(ex)) { const row = rowEls().find(r => keySN(r.querySelector(".sasn").value.trim()) === keySN(sn));
+        if (row) { if (row.dataset.merge !== "1") { row.dataset.merge = "1"; row.style.border = "1px solid #f59e0b"; row.style.background = "rgba(245,158,11,.08)"; if (!row.querySelector(".mgbadge")) row.insertAdjacentHTML("afterbegin", `<div class="mgbadge" style="flex:1 1 100%;font-size:12px;color:#b45309;font-weight:700">🔀 Gộp – ghi đè máy đã có trong kho</div>`); }
+          const mc = row.querySelector(".samac"); mc && mc.focus(); upd(); toast("Đã chọn gộp – gõ thêm 🖥️ Mã Mac rồi bấm Lưu"); }
+        else toast("Xem thông tin máy đã có ở khung bên dưới"); } };
+    $("#saCnt")?.addEventListener("click", e => { const u = e.target.closest(".sadupsn"); if (u) saClickDup(u.dataset.sn); });
     $("#saRowAdd").onclick = () => { const q1 = $("#saQ1"), raw = q1.value.trim().replace(/\s/g, "");
       if (/^\d+$/.test(raw) && !rowSns().some(s => keySN(s) === keySN(raw))) {   // seri ở ô "Seri đầu" chảy thẳng vào dòng mới – KHỎI gõ lại
         saAddRow(raw, false); q1.value = (BigInt(raw) + 1n).toString().padStart(raw.length, "0");   // tự tăng 1 cho máy kế
