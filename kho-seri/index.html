@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kho Quang Anh</title>
+<meta name="claude:search" content="Ứng dụng quản lý kho thiết bị điện tử theo lô: tạo lô nhập với ngày và số lượng, quét số seri và địa chỉ MAC của từng máy bằng súng quét hoặc ảnh chụp tem, xuất bán và tra cứu máy theo seri hoặc MAC. Giao diện xanh cobalt và trắng kiểu bảng thông số kỹ thuật. Còn gọi là quản lý serial, quản lý IMEI, sổ bảo hành, inventory theo lô.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0a0d18);--pale:light-dark(#eef2ff,#141a2e);--card:light-dark(#fff,#10152a);--ink:light-dark(#0b0d14,#eef1ff);--mute:light-dark(#5b6275,#9aa3c0);
+--line:light-dark(#dde3f5,#232b48);--co:#1240e0;--coL:light-dark(#1240e0,#7b9bff);--ok:light-dark(#0f8a4a,#4fd68f);--bad:light-dark(#d12a2a,#ff6b6b);--warn:light-dark(#b86e00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:100%}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--co);color:#fff}
+.top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-block:20px 14px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05}
+.sub{font-size:14px;color:#c9d4ff}
+.pri{background:var(--co);color:#fff}
+header .pri,.wh{background:#fff;color:var(--co)}
+.gh{background:transparent;border:1px solid var(--line)}
+header .gh{border-color:#5b7cf0;color:#fff}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #3a63f0}
+.kp div{padding:12px 16px;border-right:1px solid #3a63f0}.kp div:last-child{border:0}
+.kp b{display:block;font:700 clamp(22px,3.4vw,30px)/1.1 "Space Grotesk",sans-serif}.kp span{font-size:13px;color:#c9d4ff}
+@media(max-width:620px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp div:nth-child(2){border-right:0}.kp div:nth-child(-n+2){border-bottom:1px solid #3a63f0}}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{background:transparent;color:#c9d4ff;border-radius:10px 10px 0 0;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding-bottom:60px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 12px;align-items:center}
+.bar input{flex:1 1 220px}.bar select{flex:0 1 200px;width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.lot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;cursor:pointer;text-align:left;font-weight:400;min-height:0}
+.lot:hover{border-color:var(--coL)}
+.lh{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.lc{font:700 20px/1.1 "Space Grotesk",sans-serif}
+.ty{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--pale);color:var(--coL)}
+.ty.k{background:light-dark(#fff1d6,#3a2a0a);color:var(--warn)}.ty.t{background:light-dark(#e2f6ea,#0f2e1e);color:var(--ok)}
+.meta{font-size:13px;color:var(--mute)}
+.track{height:8px;background:var(--pale);border-radius:99px;overflow:hidden;display:flex}
+.track i{display:block;height:100%;background:var(--co)}.track i.s{background:var(--ok)}
+.nums{display:flex;justify-content:space-between;font-size:14px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:32px 20px;text-align:center;background:var(--pale)}
+.empty h2{margin:0 0 6px}.empty p{margin:0 0 14px;color:var(--mute)}
+/* lot detail */
+.back{background:transparent;padding:0;color:var(--coL);min-height:36px;margin-top:14px}
+.dh{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:end;margin:6px 0 14px}
+.dh h2{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1}
+.scan{background:var(--pale);border-radius:16px;padding:16px;display:grid;gap:12px;border:2px solid transparent}
+.scan.okf{border-color:var(--ok)}.scan.badf{border-color:var(--bad)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.fld{display:grid;gap:4px}.fld>span{font-size:13px;font-weight:600;color:var(--mute)}
+.in2{display:flex;gap:6px}.in2 input{font:600 18px "Space Grotesk",monospace;letter-spacing:.5px}
+.cam{flex:none;width:48px;padding:0;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.cam svg{width:22px;height:22px}
+.msg{min-height:28px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
+.prog{display:flex;align-items:baseline;gap:8px}
+.prog .big{font-size:34px;font-weight:700;line-height:1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px;border-bottom:2px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.c{font:600 14px "Space Grotesk",monospace;overflow-wrap:anywhere}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.st.in{background:var(--pale);color:var(--coL)}.st.sold{background:light-dark(#e2f6ea,#0f2e1e);color:var(--ok)}
+.mini{min-height:34px;padding:0 10px;font-size:13px;background:var(--pale)}
+.mini.x{color:var(--bad);background:transparent}
+.scroll{overflow-x:auto}
+@media(max-width:620px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font:400 13px Inter,sans-serif}.stack td:empty{display:none}}
+.sold-list{display:grid;gap:6px;margin-top:12px}
+.sr{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex-wrap:wrap}
+.res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}
+.res .c{font:700 18px "Space Grotesk",monospace;overflow-wrap:anywhere}
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#050a2099}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h3{margin:0;font-size:22px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.del{background:transparent;color:var(--bad);margin-right:auto;padding:0 6px}
+pre{white-space:pre;overflow:auto;background:var(--pale);border-radius:10px;padding:12px;max-height:300px;font-size:13px;margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:9;max-width:calc(100vw - 24px);display:flex;gap:10px;align-items:center}
+.toast button{min-height:34px;background:#ffd43b;color:#000}
+.note{font-size:13px;color:var(--mute)}
+dialog.live{width:min(600px,calc(100vw - 16px))}
+.lv{position:relative;background:#000;aspect-ratio:4/3;overflow:hidden;border-radius:18px 18px 0 0}
+.lv video{width:100%;height:100%;object-fit:cover;display:block}
+.aim{position:absolute;left:8%;right:8%;top:30%;bottom:30%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px #0007}
+.aim.hit{border-color:#4fd68f}
+.lvb{padding:14px 16px;display:grid;gap:8px}
+.lvs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;font:600 15px "Space Grotesk",monospace}
+.lvs div{background:var(--pale);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
+.lvs small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div><h1>Kho Quang Anh</h1><div class="sub" id="status">Đang tải dữ liệu…</div></div>
+   <button class="pri" id="bNewLot">+ Tạo lô nhập</button>
+  </div>
+ </div>
+ <div class="wrap"><div class="kp">
+  <div><b id="kLots">0</b><span>lô hàng</span></div>
+  <div><b id="kScan">0</b><span>máy đã quét</span></div>
+  <div><b id="kStock">0</b><span>đang trong kho</span></div>
+  <div><b id="kSold">0</b><span>đã xuất bán</span></div>
+ </div>
+ <nav role="tablist">
+  <button role="tab" data-tab="lots" aria-selected="true">Lô hàng</button>
+  <button role="tab" data-tab="sell" aria-selected="false">Quét xuất hàng</button>
+  <button role="tab" data-tab="find" aria-selected="false">Tra cứu seri / MAC</button>
+ </nav></div>
+</header>
+
+<main class="wrap">
+ <!-- LOTS -->
+ <section id="vLots">
+  <div class="bar">
+   <input id="lq" type="search" placeholder="Tìm mã lô, model, nhà cung cấp…" autocomplete="off">
+   <select id="lt"><option value="">Tất cả sản phẩm</option></select>
+  </div>
+  <div class="grid" id="lots"></div>
+  <div class="bar" id="bk" hidden><button class="gh" id="bBk">Tải file sao lưu</button><button class="gh" id="bRs">Khôi phục từ file</button><button class="gh" id="bDemo">Nạp dữ liệu mẫu</button><span class="note">Dữ liệu đang lưu trên máy này. Nên tải file sao lưu thường xuyên.</span></div>
+ </section>
+
+ <!-- LOT DETAIL -->
+ <section id="vLot" hidden>
+  <button class="back" id="bBack">← Tất cả lô</button>
+  <div class="dh">
+   <div><div id="dType"></div><h2 id="dCode"></h2><div class="meta" id="dMeta"></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="gh" id="bCsv">Sao chép CSV</button><button class="gh" id="bEditLot">Sửa lô</button></div>
+  </div>
+  <div class="scan" id="scanBox">
+   <div class="prog"><span class="big" id="pN">0</span><span class="meta" id="pOf">/ 0 máy</span></div>
+   <div class="track"><i id="pBar"></i></div>
+   <div class="fields">
+    <div class="fld" id="fS"><span>Số seri</span><div class="in2"><input id="sSer" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Quét hoặc gõ seri"><button class="cam" data-cam="sSer" aria-label="Chụp ảnh tem seri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></div>
+    <div class="fld" id="fM"><span>Địa chỉ MAC</span><div class="in2"><input id="sMac" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Quét hoặc gõ MAC"><button class="cam" data-cam="sMac" aria-label="Chụp ảnh tem MAC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></div>
+   </div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="pri" id="bSave">Lưu máy (Enter)</button><span class="msg" id="sMsg"></span></div>
+   <div class="note">Súng quét: quét tem seri, con trỏ tự nhảy sang ô MAC, quét tiếp là tự lưu. Không có súng: bấm biểu tượng máy ảnh rồi đưa camera qua tem seri, sau đó tem MAC.</div>
+  </div>
+  <div class="bar"><input id="uq" type="search" placeholder="Lọc seri / MAC trong lô…" autocomplete="off"><select id="us"><option value="">Tất cả</option><option value="in">Trong kho</option><option value="sold">Đã xuất</option></select></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Số seri</th><th>MAC</th><th>Trạng thái</th><th>Quét lúc</th><th></th></tr></thead><tbody id="units"></tbody></table></div>
+  <p class="note" id="uNote"></p>
+ </section>
+
+ <!-- SELL -->
+ <section id="vSell" hidden>
+  <div class="scan" id="sellBox" style="margin-top:18px">
+   <h2 style="margin:0">Quét máy để xuất bán</h2>
+   <div class="fields">
+    <label>Khách hàng / đơn hàng<input id="xCus" maxlength="80" placeholder="VD: Anh Tuấn – Q.7"></label>
+    <label>Ngày xuất<input id="xDate" type="date"></label>
+   </div>
+   <div class="fld"><span>Seri hoặc MAC</span><div class="in2"><input id="xCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Quét mã máy cần xuất"><button class="cam" data-cam="xCode" aria-label="Chụp ảnh tem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div></div>
+   <span class="msg" id="xMsg"></span>
+  </div>
+  <div class="sold-list" id="xList"></div>
+ </section>
+
+ <!-- FIND -->
+ <section id="vFind" hidden>
+  <div class="bar">
+   <div class="in2" style="flex:1 1 260px"><input id="fCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Nhập hoặc quét seri / MAC"><button class="cam" data-cam="fCode" aria-label="Chụp ảnh tem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+   <button class="pri" id="bFind">Tra cứu</button>
+  </div>
+  <div id="fRes" class="grid"></div>
+ </section>
+</main>
+
+<dialog id="dLive" class="live">
+ <div class="lv"><video id="lvVideo" playsinline muted autoplay></video><div class="aim" id="lvAim"></div></div>
+ <div class="lvb">
+  <div class="lvs" id="lvS"></div>
+  <div class="msg" id="lvMsg">Đưa tem mã vạch vào khung trắng</div>
+  <div class="foot"><button type="button" class="gh" id="lvTorch" hidden>Bật đèn</button><button type="button" class="pri" id="lvDone">Xong</button></div>
+ </div>
+</dialog>
+<input type="file" id="rsFile" accept=".json,application/json" hidden>
+<input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+
+<dialog id="dLot"><form id="fLot">
+ <h3 id="dlT">Tạo lô nhập</h3>
+ <div class="two"><label>Mã lô<input id="oCode" required maxlength="40"></label><label>Ngày nhập<input id="oDate" type="date" required></label></div>
+ <div class="two"><label>Sản phẩm<select id="oType"><option>Đầu karaoke</option><option>Màn hình Tomko</option><option>Tivi WOOLPAD</option><option>Khác</option></select></label><label>Model<input id="oModel" maxlength="60" placeholder="VD: 21.5 inch"></label></div>
+ <div class="two"><label>Số lượng nhập<input id="oQty" type="number" min="0" step="1" inputmode="numeric" required></label><label>Cần quét<select id="oMode"><option value="both">Seri + MAC</option><option value="serial">Chỉ số seri</option><option value="mac">Chỉ MAC</option></select></label></div>
+ <label>Nhà cung cấp / hãng<input id="oSup" maxlength="80"></label>
+ <label>Ghi chú<input id="oNote" maxlength="160"></label>
+ <div class="foot"><button type="button" class="del" id="oDel" hidden>Xoá lô</button><button type="button" class="gh" data-close>Huỷ</button><button class="pri">Lưu lô</button></div>
+</form></dialog>
+
+<dialog id="dText"><form method="dialog">
+ <h3 id="dtT"></h3><pre id="dtB"></pre>
+ <div class="foot"><button type="button" class="gh" data-close>Đóng</button><button type="button" class="pri" id="dtC">Sao chép</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo" hidden>Hoàn tác</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fDate=s=>{if(!s)return'';const[y,m,d]=String(s).split('-');return d&&m?`${+d}/${+m}/${y}`:esc(s)};
+const fTime=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+' '+d.getDate()+'/'+(d.getMonth()+1)};
+const nSer=v=>String(v||'').trim().toUpperCase().replace(/\s+/g,'');
+const hex=v=>String(v||'').toUpperCase().replace(/[^0-9A-F]/g,'');
+const looksMac=v=>/^([0-9A-F]{2}[:\-]){5}[0-9A-F]{2}$/i.test(v.trim())||/^[0-9A-F]{4}\.[0-9A-F]{4}\.[0-9A-F]{4}$/i.test(v.trim());
+const nMac=v=>{const h=hex(v);return h.length===12?h.match(/../g).join(':'):''};
+const seg=v=>v.replace(/[^A-Za-z0-9_\-.~:@+]/g,'-').slice(0,180);
+const tyCls=t=>t==='Đầu karaoke'?'k':t==='Tivi WOOLPAD'?'t':'';
+
+/* ---------- beep ---------- */
+let ac=null;
+function beep(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?1320:220;o.type=ok?'sine':'square';g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.09:.35))}catch(e){}}
+
+/* ---------- store ---------- */
+let db=null,local=false,lots=[],cur=null,units=[],unsubU=null;
+const LS='khoQA.v1';let L={lots:[],units:[]};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}};
+const keyOf=u=>u.serial?'S_'+seg(u.serial):'M_'+hex(u.mac);
+const S={
+ async putLot(o){if(local){const i=L.lots.findIndex(x=>x.id===o.id);i<0?L.lots.push(o):L.lots[i]=o;lsSave();lots=L.lots.slice();renderLots();if(cur&&cur.id===o.id){cur=o;renderLot()}}else{const{id,...b}=o;await db.collection('lots').doc(id).set(b)}},
+ async delLot(id){if(local){L.lots=L.lots.filter(x=>x.id!==id);L.units=L.units.filter(u=>u.lotId!==id);lsSave();lots=L.lots.slice();renderLots()}else{const s=await db.collection('units').where('lotId','==',id).limit(1000).get();for(const d of s.docs)await db.collection('units').doc(d.id).delete();await db.collection('lots').doc(id).delete()}},
+ async putUnit(u){if(local){const i=L.units.findIndex(x=>x.id===u.id);i<0?L.units.push(u):L.units[i]=u;lsSave();localUnits()}else{const{id,...b}=u;await db.collection('units').doc(id).set(b)}},
+ async delUnit(id){if(local){L.units=L.units.filter(x=>x.id!==id);lsSave();localUnits()}else await db.collection('units').doc(id).delete()},
+ async find(raw){
+  const s=nSer(raw),m=nMac(raw),out=new Map();
+  if(local){for(const u of L.units)if((s&&u.serial===s)||(m&&u.mac===m))out.set(u.id,u);return[...out.values()]}
+  const add=snap=>{for(const d of snap.docs)out.set(d.id,unitOf(d))};
+  if(s){const d=await db.collection('units').doc('S_'+seg(s)).get();if(d.exists)out.set(d.id,unitOf(d));add(await db.collection('units').where('serial','==',s).limit(5).get())}
+  if(m)add(await db.collection('units').where('mac','==',m).limit(5).get());
+  return[...out.values()];
+ },
+ async lotUnits(id){if(local)return L.units.filter(u=>u.lotId===id);return (await db.collection('units').where('lotId','==',id).limit(1000).get()).docs.map(unitOf)}
+};
+const unitOf=d=>{const v=d.data()||{};return{id:d.id,lotId:String(v.lotId||''),lotCode:String(v.lotCode||''),type:String(v.type||''),model:String(v.model||''),serial:String(v.serial||''),mac:String(v.mac||''),status:v.status==='sold'?'sold':'in',customer:String(v.customer||''),soldDate:String(v.soldDate||''),ts:+v.ts||0}};
+const lotOf=d=>{const v=d.data()||{};return{id:d.id,code:String(v.code||''),type:String(v.type||''),model:String(v.model||''),date:String(v.date||''),qty:+v.qty||0,mode:['both','serial','mac'].includes(v.mode)?v.mode:'both',sup:String(v.sup||''),note:String(v.note||''),scanned:+v.scanned||0,sold:+v.sold||0,ts:+v.ts||0}};
+const fail=e=>toast(e&&e.code==='quota_exceeded'?'Dữ liệu đã đầy, hãy xoá bớt lô cũ.':e&&e.code==='invalid_argument'?'Bạn chỉ có quyền xem, không sửa được.':'Chưa lưu được, thử lại nhé.');
+
+/* counts kept on the lot doc, recomputed from the units themselves */
+const rcT={};
+function recount(lotId){clearTimeout(rcT[lotId]);rcT[lotId]=setTimeout(async()=>{
+ try{const us=await S.lotUnits(lotId);const o=lots.find(x=>x.id===lotId);if(!o)return;
+  const sc=us.length,so=us.filter(u=>u.status==='sold').length;
+  if(o.scanned!==sc||o.sold!==so){if(local)await S.putLot({...o,scanned:sc,sold:so});else await db.collection('lots').doc(lotId).update({scanned:sc,sold:so})}}catch(e){}},local?0:1200)}
+
+/* ---------- render: lots ---------- */
+function kpis(){
+ const sc=lots.reduce((s,o)=>s+o.scanned,0),so=lots.reduce((s,o)=>s+o.sold,0);
+ $('kLots').textContent=lots.length;$('kScan').textContent=sc;$('kStock').textContent=sc-so;$('kSold').textContent=so;
+}
+function renderLots(){
+ kpis();
+ const ts=[...new Set(['Đầu karaoke','Màn hình Tomko','Tivi WOOLPAD',...lots.map(o=>o.type)])].filter(Boolean),sel=$('lt'),v=sel.value;
+ sel.innerHTML='<option value="">Tất cả sản phẩm</option>'+ts.map(t=>`<option>${esc(t)}</option>`).join('');sel.value=v;
+ const q=$('lq').value.trim().toLowerCase();
+ const rows=lots.filter(o=>(!sel.value||o.type===sel.value)&&(!q||[o.code,o.model,o.sup,o.note,o.type].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ts-a.ts);
+ const G=$('lots');
+ if(!lots.length){G.innerHTML='<div class="empty" style="grid-column:1/-1"><h2>Chưa có lô hàng nào</h2><p>Tạo lô nhập đầu tiên (ngày nhập, số lượng), rồi quét seri và MAC từng máy vào lô.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="pri" data-new>+ Tạo lô nhập</button><button class="gh" data-demo>Chạy thử với dữ liệu mẫu</button></div></div>';return}
+ if(!rows.length){G.innerHTML='<p class="note">Không có lô nào khớp.</p>';return}
+ G.innerHTML=rows.map(o=>{const top=Math.max(o.qty,o.scanned,1);return `<button class="lot" data-lot="${esc(o.id)}">
+  <div class="lh"><div><div class="lc">${esc(o.code)}</div><div class="meta">${esc(o.model||'—')} · nhập ${fDate(o.date)}</div></div><span class="ty ${tyCls(o.type)}">${esc(o.type)}</span></div>
+  <div class="track"><i class="s" style="width:${o.sold/top*100}%"></i><i style="width:${(o.scanned-o.sold)/top*100}%"></i></div>
+  <div class="nums"><span><b>${o.scanned}</b>/${o.qty} đã quét</span><span class="meta">${o.sold} đã xuất · ${o.scanned-o.sold} tồn</span></div>
+  ${o.sup?`<div class="meta">${esc(o.sup)}</div>`:''}</button>`}).join('');
+}
+
+/* ---------- render: lot detail ---------- */
+function openLot(id){
+ cur=lots.find(o=>o.id===id);if(!cur)return;
+ tab('lot');units=[];renderLot();
+ if(unsubU)unsubU();unsubU=null;
+ if(local)localUnits();
+ else unsubU=db.collection('units').where('lotId','==',id).limit(1000).onSnapshot(s=>{units=s.docs.map(unitOf);$('uNote').textContent=s.size>=1000?'Chỉ hiện 1000 máy đầu tiên của lô này.':'';renderUnits()},()=>{$('uNote').textContent='Mất kết nối, danh sách có thể chưa mới nhất.'});
+ setTimeout(()=>firstField().focus(),50);
+}
+function localUnits(){if(cur){units=L.units.filter(u=>u.lotId===cur.id);renderUnits()}}
+const firstField=()=>cur&&cur.mode==='mac'?$('sMac'):$('sSer');
+function renderLot(){
+ if(!cur)return;
+ $('dType').innerHTML=`<span class="ty ${tyCls(cur.type)}">${esc(cur.type)}</span>`;
+ $('dCode').textContent=cur.code;
+ $('dMeta').textContent=[cur.model,'Nhập '+fDate(cur.date),cur.qty+' máy',cur.sup,cur.note].filter(Boolean).join(' · ');
+ $('fS').hidden=cur.mode==='mac';$('fM').hidden=cur.mode==='serial';
+ renderUnits();
+}
+function renderUnits(){
+ if(!cur)return;
+ const n=units.length;$('pN').textContent=n;$('pOf').textContent=`/ ${cur.qty} máy${n>cur.qty?' (vượt số lượng nhập)':n===cur.qty&&n?' · đủ lô':''}`;
+ $('pBar').style.width=Math.min(100,n/Math.max(cur.qty,1)*100)+'%';
+ const q=$('uq').value.trim().toUpperCase(),st=$('us').value;
+ const list=units.slice().sort((a,b)=>a.ts-b.ts).map((u,i)=>({...u,no:i+1})).filter(u=>(!st||u.status===st)&&(!q||u.serial.includes(q)||u.mac.includes(q)||hex(u.mac).includes(hex(q)||'§'))).reverse();
+ $('units').innerHTML=list.length?list.map(u=>`<tr data-u="${esc(u.id)}"><td>${u.no}</td><td class="c">${esc(u.serial)}</td><td class="c">${esc(u.mac)}</td>
+  <td><span class="st ${u.status}">${u.status==='sold'?'Đã xuất':'Trong kho'}</span>${u.status==='sold'?`<div class="meta">${esc(u.customer)} ${fDate(u.soldDate)}</div>`:''}</td>
+  <td class="meta">${fTime(u.ts)}</td><td><button class="mini" data-a="${u.status==='sold'?'unsell':'sell'}">${u.status==='sold'?'Nhập lại':'Xuất'}</button> <button class="mini x" data-a="del">Xoá</button></td></tr>`).join('')
+  :`<tr><td colspan="6" class="note">${n?'Không có máy nào khớp.':'Chưa quét máy nào trong lô này.'}</td></tr>`;
+}
+
+/* ---------- scanning into a lot ---------- */
+let flashT;
+function flash(box,msgEl,cls,txt){const b=$(box);b.classList.remove('okf','badf');b.classList.add(cls==='ok'?'okf':'badf');const m=$(msgEl);m.className='msg '+cls;m.textContent=txt;beep(cls==='ok');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('okf','badf'),900)}
+function route(raw,from){
+ // a formatted MAC scanned into the serial box goes to the MAC box
+ if(cur.mode==='both'&&from==='sSer'&&looksMac(raw)){$('sMac').value=raw;$('sSer').value='';}
+}
+let busy=false;
+async function saveScan(){
+ if(busy||!cur)return;
+ const mode=cur.mode,ser=nSer($('sSer').value),macRaw=$('sMac').value.trim(),mac=macRaw?nMac(macRaw):'';
+ if(mode!=='mac'&&!ser){$('sSer').focus();return}
+ if(mode!=='serial'&&!macRaw){$('sMac').focus();return}
+ if(macRaw&&!mac){flash('scanBox','sMsg','bad','MAC không hợp lệ (cần 12 ký tự 0-9, A-F).');$('sMac').select();return}
+ busy=true;
+ try{
+  const dup=new Map();
+  if(ser)for(const u of await S.find(ser))if(u.serial===ser)dup.set(u.id,u);
+  if(mac)for(const u of await S.find(mac))if(u.mac===mac)dup.set(u.id,u);
+  if(dup.size){const u=[...dup.values()][0];flash('scanBox','sMsg','bad',`Trùng! ${u.serial===ser&&ser?'Seri '+ser:'MAC '+mac} đã có trong lô ${u.lotCode}.`);$(mode==='mac'?'sMac':'sSer').select();return}
+  const u={lotId:cur.id,lotCode:cur.code,type:cur.type,model:cur.model,serial:ser,mac,status:'in',customer:'',soldDate:'',ts:Date.now()};u.id=keyOf(u);
+  await S.putUnit(u);recount(cur.id);
+  const n=units.some(x=>x.id===u.id)?units.length:units.length+1;
+  flash('scanBox','sMsg',n>cur.qty?'warn':'ok',`Đã lưu máy #${n}${n>cur.qty?' – vượt số lượng lô ('+cur.qty+')':''}: ${[ser,mac].filter(Boolean).join(' · ')}`);
+  $('sSer').value='';$('sMac').value='';firstField().focus();
+ }catch(e){fail(e)}finally{busy=false}
+}
+const isEnd=e=>e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey&&e.target.value.trim());
+$('sSer').addEventListener('keydown',e=>{if(!isEnd(e))return;e.preventDefault();route($('sSer').value,'sSer');if(cur.mode==='both'&&!$('sMac').value.trim()&&$('sSer').value.trim())$('sMac').focus();else saveScan()});
+$('sMac').addEventListener('keydown',e=>{if(!isEnd(e))return;e.preventDefault();if(cur.mode==='both'&&!$('sSer').value.trim())$('sSer').focus();else saveScan()});
+$('bSave').onclick=saveScan;
+$('uq').oninput=renderUnits;$('us').onchange=renderUnits;
+
+$('units').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const u=units.find(x=>x.id===b.closest('tr').dataset.u);if(!u)return;const a=b.dataset.a;
+ try{
+  if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Chắc chắn?';return}await S.delUnit(u.id);recount(u.lotId);toast('Đã xoá máy '+(u.serial||u.mac),async()=>{await S.putUnit(u);recount(u.lotId)})}
+  else if(a==='sell'){const c=$('xCus').value.trim();await S.putUnit({...u,status:'sold',customer:c,soldDate:$('xDate').value||today()});recount(u.lotId);toast('Đã xuất '+(u.serial||u.mac)+(c?'':' (chưa ghi khách, nhập ở tab Quét xuất hàng)'),async()=>{await S.putUnit(u);recount(u.lotId)})}
+  else if(a==='unsell'){await S.putUnit({...u,status:'in',customer:'',soldDate:''});recount(u.lotId);toast('Đã nhập lại kho',async()=>{await S.putUnit(u);recount(u.lotId)})}
+ }catch(err){fail(err)}
+});
+
+/* ---------- sell ---------- */
+const sold=[];
+async function sellScan(){
+ const raw=$('xCode').value.trim();if(!raw||busy)return;busy=true;
+ try{
+  const f=await S.find(raw);
+  if(!f.length){flash('sellBox','xMsg','bad','Không tìm thấy máy có mã '+raw+' trong kho.');$('xCode').select();return}
+  const u=f[0];
+  if(u.status==='sold'){flash('sellBox','xMsg','bad',`Máy này đã xuất ngày ${fDate(u.soldDate)}${u.customer?' cho '+u.customer:''}.`);$('xCode').select();return}
+  const nu={...u,status:'sold',customer:$('xCus').value.trim(),soldDate:$('xDate').value||today()};
+  await S.putUnit(nu);recount(u.lotId);sold.unshift({before:u,after:nu});
+  flash('sellBox','xMsg','ok',`Đã xuất: ${u.type} ${u.model} – lô ${u.lotCode}`);$('xCode').value='';$('xCode').focus();renderSold();
+ }catch(e){fail(e)}finally{busy=false}
+}
+function renderSold(){
+ $('xList').innerHTML=sold.length?`<div class="meta">Đã xuất trong phiên này: ${sold.length} máy</div>`+sold.map((s,i)=>`<div class="sr"><div><b class="c" style="font-family:'Space Grotesk',monospace">${esc(s.after.serial||s.after.mac)}</b> <span class="meta">${esc(s.after.type)} · lô ${esc(s.after.lotCode)}${s.after.customer?' · '+esc(s.after.customer):''}</span></div><button class="mini" data-undo="${i}">Hoàn tác</button></div>`).join(''):'';
+}
+$('xList').addEventListener('click',async e=>{const b=e.target.closest('[data-undo]');if(!b)return;const s=sold[+b.dataset.undo];try{await S.putUnit(s.before);recount(s.before.lotId);sold.splice(+b.dataset.undo,1);renderSold();toast('Đã hoàn tác')}catch(err){fail(err)}});
+$('xCode').addEventListener('keydown',e=>{if(isEnd(e)){e.preventDefault();sellScan()}});
+
+/* ---------- find ---------- */
+async function doFind(){
+ const raw=$('fCode').value.trim(),R=$('fRes');if(!raw)return;
+ R.innerHTML='<p class="note">Đang tìm…</p>';
+ try{const f=await S.find(raw);
+  R.innerHTML=f.length?f.map(u=>{const o=lots.find(x=>x.id===u.lotId);return `<div class="res"><span class="ty ${tyCls(u.type)}" style="justify-self:start">${esc(u.type)}</span>
+   <div class="c">${esc(u.serial||'—')}</div><div class="meta">MAC: <b>${esc(u.mac||'—')}</b> · Model: ${esc(u.model||'—')}</div>
+   <div>Lô <b>${esc(u.lotCode)}</b>, nhập ngày ${fDate(o?.date)}${o?.sup?' · '+esc(o.sup):''}</div>
+   <div>${u.status==='sold'?`<span class="st sold">Đã xuất</span> ngày ${fDate(u.soldDate)}${u.customer?' cho <b>'+esc(u.customer)+'</b>':''}`:'<span class="st in">Đang trong kho</span>'}</div>
+   ${o?`<button class="gh" data-lot="${esc(o.id)}" style="justify-self:start">Mở lô</button>`:''}</div>`}).join(''):`<div class="empty" style="grid-column:1/-1"><h2>Không tìm thấy</h2><p>Chưa có máy nào có seri hoặc MAC “${esc(raw)}”.</p></div>`;
+ }catch(e){R.innerHTML='<p class="note">Không tra cứu được, thử lại nhé.</p>'}
+}
+$('bFind').onclick=doFind;$('fCode').addEventListener('keydown',e=>{if(isEnd(e)){e.preventDefault();doFind()}});
+$('fRes').addEventListener('click',e=>{const b=e.target.closest('[data-lot]');if(b)openLot(b.dataset.lot)});
+
+/* ---------- camera / photo decode ---------- */
+let camTarget=null;
+let liveFailed=false;
+const canLive=()=>!liveFailed&&window.self===window.top&&!!navigator.mediaDevices?.getUserMedia;
+const photo=()=>{$('camFile').value='';$('camFile').click()};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cam]');if(!b)return;camTarget=b.dataset.cam;
+ if(!canLive())return photo();
+ try{await openLive(camTarget)}catch(err){liveFailed=true;toast('Không mở được camera (chưa cho phép?). Bấm lại để chụp ảnh tem.')}});
+
+/* ---------- live camera scanning ---------- */
+let live=null,liveBusy=false;
+function lvState(){
+ const t=live&&live.target;let h='';
+ if(t==='sSer'||t==='sMac'){const m=cur.mode;
+  h=(m!=='mac'?`<div><small>Seri</small>${esc($('sSer').value)||'…'}</div>`:'')+(m!=='serial'?`<div><small>MAC</small>${esc($('sMac').value)||'…'}</div>`:'')+`<div><small>Đã quét</small>${units.length} / ${cur.qty}</div>`;
+ }else if(t==='xCode')h=`<div><small>Khách</small>${esc($('xCus').value)||'—'}</div><div><small>Đã xuất phiên này</small>${sold.length}</div>`;
+ $('lvS').innerHTML=h;
+}
+function lvMsg(src){const m=$('lvMsg'),s=$(src);m.className=s.className;m.textContent=s.textContent;
+ $('lvAim').classList.toggle('hit',s.classList.contains('ok'));setTimeout(()=>$('lvAim').classList.remove('hit'),600)}
+async function handleLive(txt){
+ if(liveBusy||!live)return false;liveBusy=true;
+ try{const t=live.target;
+  if(t==='fCode'){$('fCode').value=txt;stopLive();doFind();return true}
+  if(t==='xCode'){$('xCode').value=txt;await sellScan();lvMsg('xMsg');lvState();return true}
+  const m=cur.mode,S_=$('sSer'),M_=$('sMac');
+  if(m==='serial')S_.value=nSer(txt);
+  else if(m==='mac'){if(!nMac(txt)){$('lvMsg').className='msg bad';$('lvMsg').textContent='Mã này không phải MAC: '+txt;beep(false);return true}M_.value=txt}
+  else{
+   if(looksMac(txt)&&!M_.value)M_.value=txt;
+   else if(!S_.value){if(nSer(txt)===nSer(M_.value))return true;S_.value=nSer(txt)}
+   else if(!M_.value&&nSer(txt)!==S_.value){if(!nMac(txt)){$('lvMsg').className='msg bad';$('lvMsg').textContent='Mã thứ hai không phải MAC: '+txt;beep(false);return true}M_.value=txt}
+   else return true;
+  }
+  const done=(m==='mac'||S_.value)&&(m==='serial'||M_.value);
+  if(done){await saveScan();lvMsg('sMsg');if($('sMsg').classList.contains('bad')){S_.value='';M_.value=''}}
+  else{beep(true);$('lvMsg').className='msg';$('lvMsg').textContent=S_.value&&!M_.value?'Đã đọc seri, giờ quét tem MAC':'Đã đọc MAC, giờ quét tem seri'}
+  lvState();return true;
+ }finally{liveBusy=false}
+}
+async function openLive(target){
+ const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+ const v=$('lvVideo');v.srcObject=stream;
+ live={target,stream,stop:false,last:'',lastT:0};
+ $('lvMsg').className='msg';$('lvMsg').textContent='Đưa tem mã vạch vào khung trắng';lvState();
+ $('dLive').showModal();try{await v.play()}catch(e){}
+ const track=stream.getVideoTracks()[0];let torch=false;
+ try{$('lvTorch').hidden=!(track.getCapabilities&&track.getCapabilities().torch)}catch(e){$('lvTorch').hidden=true}
+ $('lvTorch').onclick=async()=>{torch=!torch;try{await track.applyConstraints({advanced:[{torch}]});$('lvTorch').textContent=torch?'Tắt đèn':'Bật đèn'}catch(e){}};
+ const L_=live;
+ const onCode=async txt=>{txt=String(txt||'').trim();if(!txt||L_.stop)return;const now=Date.now();if(txt===L_.last&&now-L_.lastT<3000)return;
+  if(await handleLive(txt)){L_.last=txt;L_.lastT=now}};
+ let det=null;
+ if('BarcodeDetector' in window){try{det=new BarcodeDetector()}catch(e){}}
+ const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
+ let zr=null;
+ const loop=async()=>{
+  if(L_.stop)return;
+  try{if(v.readyState>=2&&v.videoWidth){
+   if(det){const r=await det.detect(v);for(const x of r)await onCode(x.rawValue)}
+   else if(window.ZXing){
+    if(!zr){zr=new ZXing.MultiFormatReader();const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);zr.setHints(h)}
+    const W=v.videoWidth,H=v.videoHeight,cw=W*.84,ch=H*.5,k=Math.min(1,1000/cw);
+    c.width=Math.round(cw*k);c.height=Math.round(ch*k);g.drawImage(v,W*.08,H*.25,cw,ch,0,0,c.width,c.height);
+    try{const r=zr.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c))));await onCode(r.getText())}catch(e){}
+   }}}catch(e){}
+  setTimeout(loop,det?120:60);
+ };
+ loop();
+}
+function stopLive(){if(!live)return;live.stop=true;try{live.stream.getTracks().forEach(t=>t.stop())}catch(e){}$('lvVideo').srcObject=null;live=null;if($('dLive').open)$('dLive').close()}
+$('lvDone').onclick=stopLive;$('dLive').addEventListener('close',stopLive);
+
+/* ---------- backup / demo (local mode) ---------- */
+$('bBk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(L)],{type:'application/json'}));a.download='kho-quang-anh-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('bRs').onclick=()=>{$('rsFile').value='';$('rsFile').click()};
+$('rsFile').addEventListener('change',async()=>{const f=$('rsFile').files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!Array.isArray(d.lots)||!Array.isArray(d.units))throw 0;
+  const ml=new Map(L.lots.map(x=>[x.id,x])),mu=new Map(L.units.map(x=>[x.id,x]));d.lots.forEach(x=>x&&x.id&&ml.set(String(x.id),x));d.units.forEach(x=>x&&x.id&&mu.set(String(x.id),x));
+  L={lots:[...ml.values()],units:[...mu.values()]};lsSave();lots=L.lots.slice();renderLots();toast(`Đã khôi phục ${d.lots.length} lô, ${d.units.length} máy`)}catch(e){toast('File sao lưu không hợp lệ')}});
+async function loadDemo(){
+ const rnd=n=>Array.from({length:n},()=>'0123456789ABCDEF'[Math.random()*16|0]).join('');
+ const mac=p=>(p+rnd(6)).match(/../g).join(':');
+ const d0=new Date();const ds=k=>{const d=new Date(d0);d.setDate(d.getDate()-k);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+ const spec=[['Đầu karaoke','KTV-X9 4TB',ds(9),20,18,6,'both','A45E60','KX9'],['Màn hình Tomko','Cảm ứng 21.5 inch',ds(6),10,10,3,'both','B827EB','TMK215'],['Tivi WOOLPAD','Smart TV 55 inch',ds(2),12,7,0,'both','DC4F22','WP55']];
+ const cus=['Karaoke Hoàng Gia','Anh Tuấn – Q.7','Quán Nốt Nhạc'];
+ try{let i=0;for(const[type,model,date,qty,scanned,soldN,mode,oui,sp]of spec){i++;
+  const o={id:uid(),code:'MAU-'+date.slice(2).replace(/-/g,'')+'-'+pad(i),type,model,date,qty,mode,sup:'Dữ liệu mẫu',note:'Dữ liệu mẫu để chạy thử, có thể xoá',scanned,sold:soldN,ts:Date.now()};
+  await S.putLot(o);
+  for(let k=0;k<scanned;k++){const u={lotId:o.id,lotCode:o.code,type,model,serial:sp+date.slice(2).replace(/-/g,'')+String(k+1).padStart(4,'0'),mac:mac(oui),status:k<soldN?'sold':'in',customer:k<soldN?cus[k%3]:'',soldDate:k<soldN?ds(1):'',ts:Date.now()-((scanned-k)*60000)};u.id=keyOf(u);await S.putUnit(u)}}
+  toast('Đã nạp 3 lô mẫu. Bấm vào một lô để quét thử.')}catch(e){fail(e)}
+}
+$('bDemo').onclick=loadDemo;
+async function toCanvas(file){const img=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+async function decode(file){
+ const c=await toCanvas(file),found=[];
+ if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(c);for(const x of r)found.push(x.rawValue)}catch(e){}}
+ if(!found.length&&window.ZXing){
+  const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  const rd=new ZXing.BrowserMultiFormatReader(h);
+  try{const r=await rd.decodeFromImageUrl(c.toDataURL('image/jpeg',.9));found.push(r.getText())}catch(e){}
+  if(!found.length){// try rotated 90° for vertical labels
+   const r2=document.createElement('canvas');r2.width=c.height;r2.height=c.width;const g=r2.getContext('2d');g.translate(r2.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0);
+   try{const r=await rd.decodeFromImageUrl(r2.toDataURL('image/jpeg',.9));found.push(r.getText())}catch(e){}}
+ }
+ return [...new Set(found.map(s=>s.trim()).filter(Boolean))];
+}
+$('camFile').addEventListener('change',async()=>{
+ const f=$('camFile').files[0];if(!f||!camTarget)return;
+ const t=camTarget,box=t==='xCode'?['sellBox','xMsg']:t==='fCode'?null:['scanBox','sMsg'];
+ if(box){$(box[1]).className='msg';$(box[1]).textContent='Đang đọc mã trong ảnh…'}
+ let codes=[];try{codes=await decode(f)}catch(e){}
+ if(!codes.length){if(box)flash(box[0],box[1],'bad','Không đọc được mã. Chụp gần, rõ nét, đủ sáng và thẳng tem.');else toast('Không đọc được mã trong ảnh');return}
+ if(t==='sSer'||t==='sMac'){
+  const macs=codes.filter(c=>nMac(c)&&(looksMac(c)||hex(c)===c.toUpperCase().replace(/[^0-9A-Z]/g,'')&&hex(c).length===12)),others=codes.filter(c=>!macs.includes(c));
+  if(cur.mode!=='mac'&&!$('sSer').value)$('sSer').value=nSer(t==='sSer'?(others[0]||codes[0]):(others[0]||''));
+  if(cur.mode!=='serial'&&!$('sMac').value)$('sMac').value=t==='sMac'?(macs[0]||codes[0]):(macs[0]||'');
+  if(t==='sSer'&&cur.mode==='serial')$('sSer').value=nSer(codes[0]);
+  if(t==='sMac'&&cur.mode==='mac')$('sMac').value=macs[0]||codes[0];
+  const ok=(cur.mode==='mac'||$('sSer').value)&&(cur.mode==='serial'||$('sMac').value);
+  if(ok)saveScan();else{$('sMsg').className='msg';$('sMsg').textContent=`Đọc được ${codes.length} mã. Hãy chụp tiếp tem còn lại.`;(cur.mode!=='mac'&&!$('sSer').value?$('sSer'):$('sMac')).focus()}
+ }else{$(t).value=codes[0];t==='xCode'?sellScan():doFind()}
+});
+
+/* ---------- lot dialog ---------- */
+let editLot=null;
+function openLotForm(o){
+ editLot=o||null;$('dlT').textContent=o?'Sửa lô '+o.code:'Tạo lô nhập';
+ const d=today(),n=lots.filter(x=>x.date===d).length+1;
+ $('oCode').value=o?o.code:`L${d.slice(2).replace(/-/g,'')}-${pad(n)}`;$('oDate').value=o?o.date:d;$('oType').value=o?.type||'Đầu karaoke';
+ $('oModel').value=o?.model||'';$('oQty').value=o?o.qty:'';$('oMode').value=o?.mode||'both';$('oSup').value=o?.sup||'';$('oNote').value=o?.note||'';
+ $('oDel').hidden=!o;$('oDel').dataset.sure='';$('oDel').textContent='Xoá lô';$('dLot').showModal();
+}
+$('fLot').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const o={...(editLot||{scanned:0,sold:0,ts:Date.now()}),id:editLot?.id||uid(),code:$('oCode').value.trim(),date:$('oDate').value,type:$('oType').value,model:$('oModel').value.trim(),qty:Math.max(0,parseInt($('oQty').value)||0),mode:$('oMode').value,sup:$('oSup').value.trim(),note:$('oNote').value.trim()};
+ if(!o.code)return;
+ $('dLot').close();
+ try{await S.putLot(o);
+  if(editLot&&(editLot.code!==o.code||editLot.type!==o.type||editLot.model!==o.model)){for(const u of await S.lotUnits(o.id))await S.putUnit({...u,lotCode:o.code,type:o.type,model:o.model})}
+  if(!editLot){lots.some(x=>x.id===o.id)||lots.push(o);openLot(o.id)}else{cur=o;renderLot()}
+  toast(editLot?'Đã lưu lô':'Đã tạo lô '+o.code+', bắt đầu quét máy');
+ }catch(err){fail(err)}
+});
+$('oDel').onclick=async()=>{
+ const b=$('oDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=`Xoá cả lô và ${editLot.scanned} máy? Bấm lần nữa`;return}
+ $('dLot').close();try{await S.delLot(editLot.id);toast('Đã xoá lô '+editLot.code);tab('lots')}catch(e){fail(e)}
+};
+$('bNewLot').onclick=()=>openLotForm();$('bEditLot').onclick=()=>openLotForm(cur);
+$('lots').addEventListener('click',e=>{if(e.target.closest('[data-new]'))return openLotForm();if(e.target.closest('[data-demo]'))return loadDemo();const b=e.target.closest('[data-lot]');if(b)openLot(b.dataset.lot)});
+$('lq').oninput=renderLots;$('lt').onchange=renderLots;
+
+/* ---------- csv / text ---------- */
+$('bCsv').onclick=()=>{
+ const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=[['STT','Mã lô','Ngày nhập','Sản phẩm','Model','Số seri','MAC','Trạng thái','Khách hàng','Ngày xuất']].concat(units.slice().sort((a,b)=>a.ts-b.ts).map((u,i)=>[i+1,cur.code,cur.date,cur.type,cur.model,u.serial,u.mac,u.status==='sold'?'Đã xuất':'Trong kho',u.customer,u.soldDate]));
+ $('dtT').textContent='CSV lô '+cur.code+' (dán vào Excel / Google Sheets)';$('dtB').textContent=rows.map(r=>r.map(c).join(',')).join('\n');$('dText').showModal();
+};
+$('dtC').onclick=async()=>{try{await navigator.clipboard.writeText($('dtB').textContent);$('dtC').textContent='Đã sao chép'}catch(e){$('dtC').textContent='Bôi đen để chép'}setTimeout(()=>$('dtC').textContent='Sao chép',1800)};
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]'))e.target.closest('dialog').close()});
+
+/* ---------- tabs, toast ---------- */
+function tab(t){
+ const top=t==='lot'?'lots':t;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===top));
+ $('vLots').hidden=t!=='lots';$('vLot').hidden=t!=='lot';$('vSell').hidden=t!=='sell';$('vFind').hidden=t!=='find';
+ if(t!=='lot'){cur=null;if(unsubU){unsubU();unsubU=null}}
+ if(t==='sell')setTimeout(()=>$('xCode').focus(),30);if(t==='find')setTimeout(()=>$('fCode').focus(),30);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('bBack').onclick=()=>tab('lots');
+let tT,undoF=null;
+function toast(m,u){$('tMsg').textContent=m;undoF=u||null;$('tUndo').hidden=!u;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('toast').hidden=true;undoF=null},u?7000:3000)}
+$('tUndo').onclick=async()=>{const f=undoF;undoF=null;$('toast').hidden=true;if(f)try{await f();toast('Đã hoàn tác')}catch(e){fail(e)}};
+$('xDate').value=today();
+
+/* ---------- boot ---------- */
+function goLocal(){if(local||db)return;local=true;try{L=JSON.parse(localStorage.getItem(LS))||L}catch(e){}lots=L.lots.slice();$('status').textContent='Dữ liệu lưu trên máy này';$('bk').hidden=false;renderLots()}
+renderLots();
+const wait=setTimeout(()=>{if(!db)goLocal();else $('status').textContent='Chưa kết nối được dữ liệu, đang thử lại…'},10000);
+(async()=>{
+ let d=null;try{d=window.claude?.use?await window.claude.use('db'):null}catch(e){}
+ if(!d){clearTimeout(wait);goLocal();return}
+ if(local)return;db=d;
+ db.collection('lots').onSnapshot(s=>{
+  lots=s.docs.map(lotOf);if(!s.metadata.fromCache){clearTimeout(wait);$('status').textContent='Đồng bộ mọi thiết bị · cập nhật trực tiếp'}
+  renderLots();if(cur){const n=lots.find(o=>o.id===cur.id);if(n){cur=n;renderLot()}}
+ },()=>{clearTimeout(wait);$('status').textContent='Mất kết nối dữ liệu: thay đổi chưa được lưu'});
+})();
+}
+</script>
+</body>
+</html>
