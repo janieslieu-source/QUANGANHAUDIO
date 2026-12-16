@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-16.92";
+window.APP_BUILD = "2026-12-16.93";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5392,6 +5392,7 @@ window.APP_BUILD = "2026-12-16.92";
       ${items.map((it, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${prThumb(it.name, 34)}${i + 1}. ${it.svc ? "💼 " : ""}${esc(it.name)}</b><span>× <b>${it.qty}</b></span></div>
         <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;margin-top:6px"><input class="qhg" data-i="${i}" placeholder="Hãng"><input class="qds" data-i="${i}" placeholder="Thông số kỹ thuật"><input class="qun" data-i="${i}" value="${esc(it.unit)}" placeholder="ĐVT"></div>
         <div style="display:grid;grid-template-columns:1fr 80px;gap:6px;margin-top:6px"><input class="qpu" data-i="${i}" inputmode="numeric" placeholder="Giá" value="${it.price ? it.price.toLocaleString("vi-VN") : ""}"><input class="qdc" data-i="${i}" type="number" min="0" max="100" inputmode="numeric" placeholder="Giảm %"></div>
+        ${d.repair && !it.gift ? `<button type="button" class="btn sm qsug" data-i="${i}" style="margin-top:6px;width:auto;background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Gợi ý giá sửa</button><div class="qsugbox" data-sb="${i}" style="display:none;margin-top:6px"></div>` : ""}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)"><input type="checkbox" class="qvt" data-i="${i}" style="width:20px;height:20px;margin:0"> Có VAT</label><b class="qpt" data-i="${i}"></b></div></div>`).join("")}
       <div class="two"><div><label>Báo giá có hiệu lực (ngày)</label><input name="qDays" type="number" min="1" value="30" inputmode="numeric"></div><div><label>Ghi chú thêm</label><input name="qNote" value="${esc(d.note || "")}" placeholder="Tùy chọn"></div></div>
       <div class="found" id="qSum" style="margin-top:8px"></div>
@@ -5403,6 +5404,20 @@ window.APP_BUILD = "2026-12-16.92";
     F.querySelectorAll(".qpu").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); }));
     F.querySelectorAll(".qdc").forEach(el => el.addEventListener("input", calc)); F.querySelectorAll(".qvt").forEach(c => c.onchange = calc); F.qVat.onchange = calc;
     $("#qVatAll").onclick = () => { const all = [...F.querySelectorAll(".qvt")], on = !all.every(c => c.checked); all.forEach(c => c.checked = on); $("#qVatAll").textContent = on ? "☐ Bỏ VAT tất cả" : "☑️ Tick VAT tất cả"; calc(); }; calc();
+    // 💡 Gợi ý giá sửa theo bảng giá tham khảo (dùng chung bảng REPAIR_PRICES với hóa đơn sửa) – chỉ với báo giá sửa chữa
+    if (d.repair) {
+      const fillQ = (i, v) => { const el = val("qpu", i); el.value = v ? Number(v).toLocaleString("vi-VN") : ""; calc(); };
+      const sugRows = (gr, i) => `<div class="sub" style="margin:2px 0 4px"><b>${esc(gr.g)}</b> · chạm để điền giá:</div>` +
+        gr.items.map(it => `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed var(--line)"><span style="flex:1">${esc(it.n)}</span>
+          <button type="button" class="btn" data-qfill="${it.le}" style="padding:4px 8px">Lẻ ${money(it.le)}</button>
+          <button type="button" class="btn" data-qfill="${it.dl}" style="padding:4px 8px">Đại lý ${money(it.dl)}</button></div>`).join("");
+      const drawSug = (box, gr, i) => { box.innerHTML = gr ? sugRows(gr, i)
+        : `<div class="sub" style="margin-bottom:4px">Không tự nhận ra loại máy – chọn bảng giá:</div>` + REPAIR_PRICES.map((g, gi) => `<button type="button" class="btn" data-qgpick="${gi}" style="margin:2px 4px 2px 0">${esc(g.g)}</button>`).join("");
+        box.querySelectorAll("[data-qfill]").forEach(b => b.onclick = () => fillQ(i, Number(b.dataset.qfill)));
+        box.querySelectorAll("[data-qgpick]").forEach(b => b.onclick = () => drawSug(box, REPAIR_PRICES[+b.dataset.qgpick], i)); };
+      F.querySelectorAll(".qsug").forEach(b => b.onclick = () => { const i = b.dataset.i, box = F.querySelector(`.qsugbox[data-sb="${i}"]`);
+        if (box.style.display === "none") { drawSug(box, matchRepairGroup(d.machine) || matchRepairGroup(items[i].name), i); box.style.display = ""; } else box.style.display = "none"; });
+    }
     actCtx = {run: async () => { const cus = F.qCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.qCus.focus(); throw new Error("x"); }
       const t = calc(), today = new Date(), until = new Date(today.getTime() + Math.max(1, parseInt(F.qDays.value) || 30) * 864e5);
       const code = String(today.getDate()).padStart(2, "0") + String(today.getMonth() + 1).padStart(2, "0") + String(today.getFullYear()).slice(2) + uid().slice(-2).toUpperCase();
@@ -5667,6 +5682,7 @@ window.APP_BUILD = "2026-12-16.92";
     const a = t.lkAppr || {}, note = [a.diag && "Bệnh: " + a.diag, a.plan && "Giải pháp: " + a.plan].filter(Boolean).join(" · ");
     openQuote({customer: t.customer || "", phone: t.phone || "", address: t.address || "",
       title: "Báo giá sửa chữa", filePrefix: "Bao-gia-sua-chua", note,
+      repair: true, machine: t.product || "",
       lines: parts.map(p => ({product: p.name, qty: p.qty || 1, price: costOf(p.name) || 0})),
       gifts: [],
       services: [{name: "💼 Công sửa chữa", amount: 0}]});
