@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-15.90";
+window.APP_BUILD = "2026-12-16.91";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1137,7 +1137,7 @@ window.APP_BUILD = "2026-12-15.90";
     L.classList.toggle("hide", !show); $("#gdListArr").textContent = show ? "▲ Ẩn" : "▼ Xem"; });   // khung cảnh báo hàng tồn lâu (GĐ): mặc định thu gọn
   let gdMonth = null;   // tháng đang xem ở báo cáo (YYYY-MM)
   let bhMode = "sua";   // hàng còn bảo hành: "sua" = gửi kỹ thuật, "doimoi" = đổi máy mới tại quầy
-  let recvType = null, ktFilter = "cho", pendingTab = null, actCtx = null, detailId = null, ccView = false;
+  let recvType = null, recvTypeAuto = false, ktFilter = "cho", pendingTab = null, actCtx = null, detailId = null, ccView = false;
 
   /* ---------- tiện ích ---------- */
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1745,6 +1745,8 @@ window.APP_BUILD = "2026-12-15.90";
   // 📷 ảnh phiếu (lúc tiếp nhận): lưu thẳng trên phiếu tk.photos (data-url nén nhỏ)
   const tkPhotos = t => (t && t.photos || []).filter(Boolean);
   const tkPicLine = t => tkPhotos(t).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${tkPhotos(t).map((u, i) => `<img src="${u}" data-tkpv="${esc(t.id)}" data-i="${i}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : "";
+  // 📝 Ghi chú riêng cho từng phiếu (chú tự gõ lời nhắc, hiện trên thẻ phiếu + chi tiết; mọi bộ phận đều thấy)
+  const tkNoteLine = t => t && t.note ? `<div style="margin-top:6px;font-size:14px;background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:7px 10px;color:#713f12;white-space:pre-wrap">📝 <b>Ghi chú:</b> ${esc(t.note)}</div>` : "";
   document.addEventListener("click", e => { const im = e.target.closest("[data-tkpv]"); if (!im) return; e.preventDefault(); e.stopPropagation(); const t = tickets.find(x => x.id === im.dataset.tkpv); if (t) viewPic(tkPhotos(t), +im.dataset.i || 0); }, true);
   document.addEventListener("click", e => { const b = e.target.closest("[data-tkeditp]"); if (!b) return; e.preventDefault(); e.stopPropagation(); if (!canEditInfo()) return; openEditProduct(b.dataset.tkeditp); }, true);
   function tkCard(t, btns){
@@ -1753,7 +1755,7 @@ window.APP_BUILD = "2026-12-15.90";
       <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}${qtyTag(t)}${canEditInfo() && !CLOSED.includes(t.stage) ? ` <button type="button" class="pedit" data-tkeditp="${esc(t.id)}" title="Sửa tên sản phẩm" style="border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px;vertical-align:middle">✏️</button>` : ""}</div>
         <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
-      ${accLine(t)}${tkPicLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
+      ${accLine(t)}${tkPicLine(t)}${tkNoteLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
       ${t.lkAppr && (t.stage === "cho_gdlk" || t.lkAppr.status === "tu_choi" || (t.lkAppr.status === "khong_sua" && !CLOSED.includes(t.stage))) ? `<div style="margin-top:6px;font-size:13px;padding:6px 8px;border-radius:10px;background:${t.lkAppr.status === "tu_choi" || t.lkAppr.status === "khong_sua" ? "rgba(220,38,38,.08);color:var(--bad)" : "rgba(29,78,216,.08);color:#1d4ed8"}">${t.lkAppr.status === "khong_sua" ? `↩️ GĐ báo KHÔNG SỬA – trả khách: <b>${esc(t.lkAppr.note || "")}</b> · linh kiện đã hoàn kho` : t.lkAppr.status === "tu_choi" ? `✖ GĐ không duyệt: <b>${esc(t.lkAppr.note || "")}</b> – Kỹ thuật sửa lại giải pháp` : `👔 Chờ GĐ duyệt · 🩺 Bệnh: <b>${esc(t.lkAppr.diag || "")}</b> · 🔧 Giải pháp: <b>${esc(t.lkAppr.plan || "")}</b>${t.lkAppr.rows?.length ? ` · 📦 Đã xuất LK: <b>${esc(t.lkAppr.rows.map(x => `${x.name} ×${x.qty}`).join(", "))}</b>` : ""}`}</div>` : ""}${rcvLine(t)}${tmLine(t)}${lkLine(t)}${vdLine(t)}${(() => { if (CLOSED.includes(t.stage)) return ""; const d = dupTickets(t.serial).filter(x => x.id !== t.id && !["huy"].includes(x.stage) && (!CLOSED.includes(x.stage) || iso(new Date(x.createdAt)) === iso(new Date(t.createdAt))));
@@ -1794,6 +1796,7 @@ window.APP_BUILD = "2026-12-15.90";
         ${t.pay && !hidePrice() ? `<dt>Thanh toán</dt><dd><b>${PAY[t.pay.status]}</b> – ${money(t.pay.amount)}${t.pay.paidDate ? ` (ngày ${fmt(t.pay.paidDate)})` : ""}${t.pay.method ? " · " + esc(t.pay.method) : ""}</dd>${t.pay.note ? `<dt>Ghi chú KT</dt><dd>${esc(t.pay.note)}</dd>` : ""}` : ""}
         ${t.ship ? `<dt>Vận chuyển</dt><dd>${shipText(t)}</dd><dt>Ngày trả khách</dt><dd>${fmt(t.ship.date)}</dd>${t.ship.note ? `<dt>Ghi chú VC</dt><dd>${esc(t.ship.note)}</dd>` : ""}` : ""}
       </dl>
+      ${t.note ? `<div style="margin-top:10px;background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:9px 12px;color:#713f12;white-space:pre-wrap">📝 <b>Ghi chú riêng:</b> ${esc(t.note)}</div>` : ""}
       ${tkPhotos(t).length ? `<div style="margin-top:10px"><div class="sub" style="margin-bottom:4px">📷 Ảnh lúc nhận (${tkPhotos(t).length})</div><div style="display:flex;gap:8px;flex-wrap:wrap">${tkPhotos(t).map((u, i) => `<img src="${u}" data-tkpv="${esc(t.id)}" data-i="${i}" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div></div>` : ""}
       <h3 style="font-size:15px;margin:10px 0 4px">Quá trình xử lý</h3>
       <div class="tl">${(t.history||[]).map(h => `<div><b>${esc(STAGES[h.stage]?.label||h.stage)}</b><br><span class="sub">${esc(h.by)} · ${fmtTime(h.at)}</span>${h.note ? `<br>${esc(noteView(h.note))}` : ""}</div>`).join("")}</div>
@@ -1822,6 +1825,8 @@ window.APP_BUILD = "2026-12-15.90";
       $("#dLkSwap").onclick = () => { close("detailBg"); detailId = null; openGdSwap(t); };
       const fireLk = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdLkApprList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
       $("#dLkOkA").onclick = () => fireLk("lkaok"); $("#dLkNo").onclick = () => fireLk("lkano"); $("#dLkRet").onclick = () => fireLk("lkaret"); }
+    $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dNote" style="background:#fef9c3;border-color:#eab308;color:#854d0e">📝 ${t.note ? "Sửa" : "Thêm"} ghi chú riêng</button></div>`);
+    $("#dNote").onclick = () => { close("detailBg"); detailId = null; openEditNote(t.id); };
     if (canEditInfo()) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dInfo">✏️ Sửa thông tin khách (tên, SĐT)</button></div>`);
       $("#dInfo").onclick = () => { close("detailBg"); detailId = null; openEditInfo("tk", t.id); }; }
     if (boss) $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dPurge" style="color:var(--bad);border-color:var(--bad)">🗑 Xóa vĩnh viễn phiếu (phiếu test / nhập nhầm)</button></div>`);
@@ -1878,6 +1883,22 @@ window.APP_BUILD = "2026-12-15.90";
         await put("reg", Object.assign({}, r, {product: p, updatedAt: now}));
     }, after: () => toast(`Đã sửa tên sản phẩm phiếu ${x.code}`)};
     open("actBg"); setTimeout(() => { try { F.eprod.focus(); F.eprod.select(); } catch(e){} }, 120);
+  }
+  // 📝 Ghi chú riêng cho phiếu – lời nhắc tự do (vd "đổi đầu thu khác, cập nhật hệ thống"); hiện trên thẻ phiếu + chi tiết, mọi bộ phận đều thấy
+  function openEditNote(id){
+    const x = tickets.find(y => y.id === id); if (!x) return; const F = $("#actForm");
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">📝 Ghi chú riêng – ${esc(x.code)}</h2>
+      <div class="sub">${esc(x.product || "")} · SN ${esc(x.serial)} · ${esc(x.customer || "")}</div>
+      <label>Nội dung ghi chú <span class="sub">(để trống rồi Lưu là xóa ghi chú)</span></label>
+      <textarea name="enote" rows="4" placeholder="VD: đổi đầu thu khác, cập nhật hệ thống…">${esc(x.note || "")}</textarea>
+      <div class="sub" style="margin-top:8px">Ghi chú này chỉ hiện trên phiếu này, mọi bộ phận mở phiếu đều thấy.</div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu</button></div>`;
+    actCtx = {run: async () => {
+      const n = F.enote.value.trim(), old = (x.note || "").trim();
+      if (n === old) { toast("Chưa thay đổi gì"); throw new Error("x"); }
+      await advance(x, x.stage, n ? `📝 Ghi chú riêng: ${n}` : "📝 Xóa ghi chú riêng", {note: n});
+    }, after: () => toast(`Đã lưu ghi chú phiếu ${x.code}`)};
+    open("actBg"); setTimeout(() => { try { F.enote.focus(); } catch(e){} }, 120);
   }
 
   /* ================= XÓA VĨNH VIỄN PHIẾU / ĐƠN (Giám đốc) =================
@@ -2062,6 +2083,10 @@ window.APP_BUILD = "2026-12-15.90";
     const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
     const hasSn = sn.length >= 4;
+    // Hàng còn bảo hành: mặc định tự chọn "🛡️ Bảo hành" (khỏi tick), trừ khi người dùng tự bấm chọn loại khác
+    if (sn) { const _wa = r ? wStatus(findReg(sn) ? sn : r.serial) : {}; const conBH = !!(_wa.w && _wa.w.ok);
+      if (conBH && (recvType === null || recvTypeAuto)) { recvType = "bh"; recvTypeAuto = true; }
+      else if (!conBH && recvTypeAuto) { recvType = null; recvTypeAuto = false; } }
     const head = isHead(F.product.value || r?.product || "");
     $("#actWrap").classList.toggle("hide", !head);
     $("#recvForm .scanbtn").classList.toggle("hide", head);   // đầu karaoke: gõ tay, không quét
@@ -2103,7 +2128,7 @@ window.APP_BUILD = "2026-12-15.90";
         $("#wBox").innerHTML = `<div class="wbox ${w.ok ? "b-ok" : "b-bad"}"><b>${w.ok ? "🛡️ CÒN BẢO HÀNH" : "⛔ HẾT HẠN BẢO HÀNH"}</b>
           ${w.text} · hết hạn ${fmt(iso(w.exp))}<br><span style="font-size:12px;opacity:.8">Tính theo giờ hệ thống: ${now.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})} ${fmt(iso(now))}</span>
           ${w.ok ? "" : `<div style="margin-top:8px"><button type="button" class="btn sm danger" id="toSc">Chuyển sang Sửa chữa</button></div>`}</div>`;
-        if (!w.ok) { canSend = false; $("#toSc").onclick = () => { recvType = "sc"; refreshRecv(); }; }
+        if (!w.ok) { canSend = false; $("#toSc").onclick = () => { recvType = "sc"; recvTypeAuto = false; refreshRecv(); }; }
         $("#bhModeWrap").classList.toggle("hide", !w.ok);
         const ex = w.ok && bhMode === "doimoi";
         $("#exFields").classList.toggle("hide", !ex);
@@ -2142,7 +2167,7 @@ window.APP_BUILD = "2026-12-15.90";
     $("#batchBox").innerHTML = b && b.items.length ? `<div class="found" style="margin-bottom:6px">🧾 ${b.grp ? `Phiếu <b>${esc(b.grp)}</b> · ` : ""}Đã nhận cho <b>${esc(b.customer)}</b> (${b.items.length} hàng – lưu chung 1 phiếu):<br>${b.items.map((x, i) => `${i + 1}. ${esc(x.product)} · SN ${esc(x.serial)} – ${x.text}`).join("<br>")}
       <div style="margin-top:6px"><button type="button" class="btn sm" id="batchEnd">✔ Xong khách này</button></div></div>` : "";
     $("#itemHead").textContent = b && b.items.length ? `Hàng thứ ${b.items.length + 1} – Tên sản phẩm *` : "Tên sản phẩm *";
-    if ($("#batchEnd")) $("#batchEnd").onclick = () => { recvBatch = null; $("#xrBox").innerHTML = ""; xrNum(); F.reset(); setTKind(""); recvType = null; bhMode = "sua"; refreshRecv(); };
+    if ($("#batchEnd")) $("#batchEnd").onclick = () => { recvBatch = null; $("#xrBox").innerHTML = ""; xrNum(); F.reset(); setTKind(""); recvType = null; recvTypeAuto = false; bhMode = "sua"; refreshRecv(); };
   }
 
   // 📦 Nhận hàng: tại công ty / tại chành xe – chành xe phải gõ tên chành trước rồi mới cho quét / gõ seri
@@ -2181,7 +2206,7 @@ window.APP_BUILD = "2026-12-15.90";
   });
   [F.customer, F.product, F.phone].forEach(el => el.addEventListener("input", () => { el.dataset.auto = ""; if (el === F.product) refreshRecv(); }));
   F.purchaseDate.addEventListener("input", refreshRecv); F.months.addEventListener("change", refreshRecv);
-  document.querySelectorAll("#recvForm .opt[data-type]").forEach(o => o.onclick = () => { recvType = o.dataset.type; refreshRecv(); });
+  document.querySelectorAll("#recvForm .opt[data-type]").forEach(o => o.onclick = () => { recvType = o.dataset.type; recvTypeAuto = false; refreshRecv(); });
   document.querySelectorAll("#recvForm .opt[data-bm]").forEach(o => o.onclick = () => { bhMode = o.dataset.bm; refreshRecv(); if (bhMode === "doimoi") setTimeout(() => F.exNew.focus(), 50); });
   F.exProduct.addEventListener("input", () => { F.exProduct.dataset.touched = "1"; });
   ["exNew","exMode","exMonths","exProduct"].forEach(n => { F[n].addEventListener("input", refreshRecv); F[n].addEventListener("change", refreshRecv); });
@@ -2284,13 +2309,13 @@ window.APP_BUILD = "2026-12-15.90";
     recvBatch.items.push({product: t.product, serial: t.serial, text: label}, ...xrDone);
     if (more) {   // giữ tên khách & SĐT, xóa phần hàng để nhập hàng tiếp theo
       const c = F.customer.value, ph = F.phone.value;
-      const tk = F.ttest.value, keepR = rcvKeep(); F.reset(); keepR(); setTKind(tk); F.exProduct.dataset.touched = ""; F.customer.value = c; F.phone.value = ph; F.customer.dataset.auto = ""; F.phone.dataset.auto = ""; F.product.dataset.auto = ""; recvType = null; bhMode = "sua"; refreshRecv();
+      const tk = F.ttest.value, keepR = rcvKeep(); F.reset(); keepR(); setTKind(tk); F.exProduct.dataset.touched = ""; F.customer.value = c; F.phone.value = ph; F.customer.dataset.auto = ""; F.phone.dataset.auto = ""; F.product.dataset.auto = ""; recvType = null; recvTypeAuto = false; bhMode = "sua"; refreshRecv();
       toast(`Đã lưu hàng ${recvBatch.items.length} (${label.replace(/^\S+\s/, "")}) – nhập hàng tiếp theo`);
       setTimeout(() => F.product.focus(), 50);
       return;
     }
     const many = recvBatch.items.length > 1, nAll = recvBatch.items.length, gC = recvBatch.grp; recvBatch = null;
-    F.reset(); rcvHow = "cty"; rcvSync(); setTKind(""); F.exProduct.dataset.touched = ""; recvType = null; bhMode = "sua"; refreshRecv();
+    F.reset(); rcvHow = "cty"; rcvSync(); setTKind(""); F.exProduct.dataset.touched = ""; recvType = null; recvTypeAuto = false; bhMode = "sua"; refreshRecv();
     if (many) { toast(`Đã lưu phiếu ${gC || ""} – ${nAll} mặt hàng, các bộ phận đã được báo`); return; }
     if (isEx) { toast("Đã gửi Giám đốc duyệt đổi hàng"); goTo("gd", `Hàng đổi chờ duyệt: ${t.product} – SN ${t.exchange.oldSerial} → ${t.exchange.newSerial}. Giám đốc duyệt → Kho xuất → Vận chuyển.`); }
     else if (stage === "cho_gd") { toast("Đã gửi giám đốc duyệt"); goTo("gd", `Có hàng sửa chữa mới: ${t.product} (SN ${t.serial}) cần giám đốc duyệt.`); }
@@ -2397,7 +2422,7 @@ window.APP_BUILD = "2026-12-15.90";
     if (role !== "bh" && !boss) { toast("Thêm hàng vào phiếu ở tab Bảo hành – Sửa chữa"); return; }
     const gc = grpCode(L), fix = L.filter(x => x.grp !== gc).map(x => Object.assign({}, x, {grp: gc}));   // phiếu cũ chưa có mã phiếu chung → ghi vào để hàng mới gom đúng phiếu
     if (fix.length) { try { await putMany("tk", fix); } catch(e){ return; } }
-    F.reset(); setTKind(""); recvType = null; bhMode = "sua"; F.customer.value = t0.customer || ""; F.phone.value = t0.phone || "";
+    F.reset(); setTKind(""); recvType = null; recvTypeAuto = false; bhMode = "sua"; F.customer.value = t0.customer || ""; F.phone.value = t0.phone || "";
     recvBatch = {customer: t0.customer, grp: grpCode(L), items: L.map(x => ({product: x.product, serial: x.serial, text: (STAGES[x.stage] || {label: x.stage}).label}))};
     refreshRecv(); F.scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => F.product.focus(), 400);
     toast(`Nhập hàng mới cho phiếu ${grpCode(L)} – bấm “➕ Lưu & thêm hàng mới” hoặc Lưu`); }
