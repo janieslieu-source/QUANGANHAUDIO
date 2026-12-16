@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-16.91";
+window.APP_BUILD = "2026-12-16.92";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6550,7 +6550,8 @@ window.APP_BUILD = "2026-12-16.91";
         <div class="xksn" data-i="${i}"><label class="xklbl" style="margin-top:4px"></label>
           ${(() => { const av = inStock(l.product), ha = hasAct(l.product); return av.length ? `<div class="row" style="align-items:center;margin:6px 0 4px"><span class="sub">Kho còn <b>${av.length}</b> seri – bấm để chọn${ha ? " (xanh = đã chọn)" : ""}:</span>
             <button type="button" class="btn sm pri auto" data-i="${i}">⚡ Chọn tự động ${l.qty}</button></div>
-            <div class="chips snpick" data-i="${i}" style="flex-wrap:wrap;max-height:${ha ? 280 : 150}px;overflow:auto">${av.slice(0, 200).map(x => {
+            ${av.length > 6 ? `<input type="search" class="snsearch" data-i="${i}" data-nodirty placeholder="🔍 Tìm seri / mã / MAC…" autocomplete="off" style="width:100%;margin:0 0 4px"><div class="sub snsf" data-i="${i}" style="margin:0 0 4px;color:#b45309"></div>` : ""}
+            <div class="chips snpick" data-i="${i}" style="flex-wrap:wrap;max-height:${ha ? 280 : 150}px;overflow:auto">${av.slice(0, 500).map(x => {
               if (!ha) return `<button type="button" class="chip" data-sn="${esc(x.serial)}">${esc(x.serial)}${lotOf(x) ? ` <span style="opacity:.7;font-size:11px">· 📦 ${esc(lotOf(x))}</span>` : ""}</button>`;
               const ao = actOfSn(x.serial) || {}, reg = findReg(x.serial) || {};
               const code = String(x.actCodeNew || x.actCode || ao.a2 || ao.a1 || "").trim(), mc = String(x.mac || reg.mac || "").trim();
@@ -6624,6 +6625,12 @@ window.APP_BUILD = "2026-12-16.91";
       if (k >= 0) L.splice(k, 1); else L.push(c.dataset.sn);
       setList(i, L);
     });
+    // 🔍 Tìm seri trong danh sách chọn seri: gõ → chỉ hiện dòng khớp (theo seri / mã kích hoạt / MAC / lô)
+    F5.querySelectorAll(".snsearch").forEach(inp => inp.addEventListener("input", () => {
+      const i = inp.dataset.i, q = inp.value.trim().toLowerCase().replace(/\s+/g, ""), box = F5.querySelector(`.snpick[data-i="${i}"]`); if (!box) return;
+      let shown = 0; box.querySelectorAll(".chip").forEach(c => { const hay = (c.dataset.sn + " " + c.textContent).toLowerCase().replace(/\s+/g, ""); const ok = !q || hay.includes(q); c.style.display = ok ? "" : "none"; if (ok) shown++; });
+      const nf = F5.querySelector(`.snsf[data-i="${i}"]`); if (nf) nf.textContent = q && !shown ? "Không tìm thấy seri khớp – có thể gõ thẳng seri vào ô bên dưới." : "";
+    }));
     F5.querySelectorAll(".auto").forEach(b => b.onclick = () => {
       const i = Number(b.dataset.i), l = o.lines[i], used = new Set((o.lines||[]).flatMap((_, j) => j === i ? [] : snList(j)).map(keySN));
       setList(i, inStock(l.product).map(x => x.serial).filter(sn => !used.has(keySN(sn))).slice(0, eq(i)));
