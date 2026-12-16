@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-16.93";
+window.APP_BUILD = "2026-12-16.94";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4740,11 +4740,11 @@ window.APP_BUILD = "2026-12-16.93";
     const box = $("#ctReqList"); if (box) { const W = L.filter(x => x.status === "cho"), O = L.filter(x => x.status === "out");
       box.classList.toggle("hide", !W.length && !O.length);
       box.innerHTML = (W.length ? `<h4 style="margin:0 0 6px;font-size:15px;color:#b45309">🏗️ Đề nghị tạm xuất công trình (Kỹ thuật / Bán hàng) – chờ Kho duyệt (${W.length})</h4>` + W.map(x => ctCard(x, kho ? `<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn okb sm" data-ctok="${esc(x.id)}">✅ Duyệt xuất kho</button><button type="button" class="btn sm" data-ctno="${esc(x.id)}">✖ Từ chối</button></div>` : "")).join("") : "")
-        + (O.length ? `<h4 style="margin:10px 0 6px;font-size:15px;color:var(--brand)">🏗️ Hàng đang ở công trình (${O.length})</h4>` + O.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>`)).join("") : "");
+        + (O.length ? `<h4 style="margin:10px 0 6px;font-size:15px;color:var(--brand)">🏗️ Hàng đang ở công trình (${O.length})</h4>` + O.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>`)).join("") : "");
       if (kho && W.length > (drawCt._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "ctreq", title: `🏗️ ${W.length} đề nghị tạm xuất công trình – chờ Kho duyệt`, text: W.map(x => `${x.name} (${x.customer})`).join("; "), to: "wh"}); nextBanner(); }
       if (!$("#app").classList.contains("hide")) drawCt._n = W.length; }
     const mine = $("#ctMine"); if (mine) { const LM = L, D = LM.filter(x => x.status === "nhap"), M = LM.filter(x => x.status !== "nhap" && (x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date()))).slice(0, 10);
-      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button></div>` : "")).join("") : "";
+      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>` : "")).join("") : "";
       setTimeout(() => { const bar = $("#saCtBar"); if (bar) bar.classList.toggle("hide", mine.parentNode?.id !== "saCtMineHost" || !mine.innerHTML.trim()); }, 0);
       if (D.length) mine.insertAdjacentHTML("afterbegin", `<div class="sub" style="font-weight:600;margin-bottom:4px">📝 Nháp đã lưu (${D.length}) – bấm Làm tiếp để xuất đợt sau</div>` + D.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-ctdel="${esc(x.id)}">🗑️ Xóa nháp</button></div>`)).join("") + `<div style="height:8px"></div>`); }
   }
@@ -4802,6 +4802,20 @@ window.APP_BUILD = "2026-12-16.93";
         if (ctSrcOd) { try { await delDoc("ex", ctSrcOd.id); drawOdDrafts(); } catch(err){} }
         ctReset(); drawCt(); if (ctIsSa()) $("#ktCtBox").classList.add("kthid"); } catch(e){} finally { b.disabled = false; } };
   }
+  // 📄 Excel kê hàng công trình (danh sách hàng đang ở công trình, để in / gửi khách)
+  document.addEventListener("click", async e => {
+    const el = e.target.closest("[data-ctxls]"); if (!el) return; e.stopPropagation();
+    const x = ctReqs().find(r => r.id === el.dataset.ctxls); if (!x) return;
+    const L = ctLeft(x), safe = s => String(s || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+    const rows = L.map((r, i) => [i + 1, r.name, r.qty, x.status === "out" ? r.left : (r.qty - (r.back || 0) - (r.used || 0)), (r.sns || []).join(", ")]);
+    const totQ = L.reduce((t, r) => t + (r.qty || 0), 0), totL = L.reduce((t, r) => t + (x.status === "out" ? r.left : (r.qty - (r.back || 0) - (r.used || 0))), 0);
+    const sheet = {name: "Kê hàng", title: "PHIẾU KÊ HÀNG CÔNG TRÌNH",
+      sub: `🏗️ ${x.name} · ${x.code}   —   👤 ${x.customer}${x.phone ? " · " + x.phone : ""}   —   📍 ${x.address}   —   Ngày in: ${iso(new Date())}`,
+      head: ["TT", "Tên sản phẩm", "SL lấy", "Còn ở công trình", "Số seri"],
+      rows, foot: ["", "TỔNG CỘNG", totQ, totL, ""], widths: [6, 40, 10, 14, 34], num: [0, 2, 3], autoH: true};
+    const file = `Ke-hang-cong-trinh_${safe(x.code)}${x.name ? "_" + safe(x.name) : ""}.xlsx`;
+    try { await prettyXlsx(file, [sheet], "Đã xuất file Excel kê hàng công trình"); } catch (err) { toast("Lỗi xuất Excel – thử lại khi có mạng"); }
+  });
   document.addEventListener("click", async e => {
     const el = e.target.closest("[data-ctok],[data-ctno],[data-ctback],[data-ctdone]"); if (!el) return; e.stopPropagation();
     const k = el.dataset.ctok ? "ok" : el.dataset.ctno ? "no" : el.dataset.ctback ? "back" : "done", x = ctReqs().find(r => r.id === (el.dataset.ctok || el.dataset.ctno || el.dataset.ctback || el.dataset.ctdone)); if (!x) return;
