@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-18.97";
+window.APP_BUILD = "2026-12-18.98";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4577,7 +4577,7 @@ window.APP_BUILD = "2026-12-18.97";
         nSet = rs.length; sns = rs.map(r => r.sn).filter(Boolean); }
       else { nSet = L().length; sns = allSns(); }
       const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x));
-      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > q && ex ? ` <b style="color:var(--bad)">– nhiều hơn số ${unit} chưa có seri</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (has.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${has.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : ""); };
+      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (has.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${has.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : ""); };
     const fitTA = () => { try { T.style.height = "auto"; T.style.height = Math.min(Math.max(T.scrollHeight + 4, 90), 300) + "px"; } catch(e){} };   // ô seri tự cao theo số dòng (tối đa ~10 dòng)
     attachPicker(P, P.nextElementSibling, upd, false, true); P.addEventListener("input", upd); P.addEventListener("input", () => { $("#saDupBox").innerHTML = ""; saMerge.clear(); }); T.addEventListener("input", () => { upd(); fitTA(); });
     // thêm các dòng (mỗi dòng = 1 bộ); bỏ bộ nào có seri đã nằm trong ô hoặc đã có trong kho
@@ -4661,17 +4661,17 @@ window.APP_BUILD = "2026-12-18.97";
         const snList = rowsAll.filter(r => r.sn).map(r => r.sn), bad = snList.find(x => !snOk(x)); if (bad) { toast(`Seri ${bad} sai định dạng (${SN_HINT})`); return; }
         const k = snList.map(keySN), d = k.find((x, i) => k.indexOf(x) !== i); if (d) { toast("Seri bị trùng: " + d); return; }
         const mergeRows = rowsAll.filter(r => r.merge), newRows = rowsAll.filter(r => !r.merge);
-        if (newRows.length > q) { toast(`Chỉ còn ${Math.max(0, q)} máy chưa có seri – bớt lại hoặc kiểm tra tồn`); return; }
         const dupSns = newRows.filter(r => r.sn && findStock(r.sn)).map(r => r.sn);
         if (dupSns.length) { const dm = new Map(); dupSns.forEach(s => { const x = findStock(s); if (x && !dm.has(x.id)) dm.set(x.id, x); }); drawSaDups([...dm.values()], ex); toast(`${dupSns.length} seri đã có trong kho – xem khung bên dưới để chọn gộp hay không`); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"}); return; }
         for (const r of mergeRows) { const x = findStock(r.sn); if (!x) { toast(`Seri ${r.sn} không còn trong kho để gộp`); return; } if (norm(x.product) !== norm(ex)) { toast(`Seri ${r.sn} thuộc sản phẩm khác (${x.product}) – không gộp được`); return; } }
-        const msg = [newRows.length ? `ghi ${newRows.length} máy mới` : "", mergeRows.length ? `gộp (cập nhật) ${mergeRows.length} máy đã có` : ""].filter(Boolean).join(" + ");
-        if (!confirm(`Bạn có muốn ${msg} cho ${ex} không? (tổng tồn không đổi)`)) return;
+        const conv = Math.min(Math.max(0, q), newRows.length), addNew = newRows.length - conv;   // conv = gán seri cho tồn chưa có seri · addNew = nhập thêm máy mới (tăng tồn)
+        const msg = [newRows.length ? `ghi ${newRows.length} máy${addNew ? ` (nhập thêm ${addNew} máy mới)` : ""}` : "", mergeRows.length ? `gộp (cập nhật) ${mergeRows.length} máy đã có` : ""].filter(Boolean).join(" + ");
+        if (!confirm(`${msg} cho "${ex}"?\n${addNew ? `⚠️ Tồn kho sẽ TĂNG THÊM ${addNew} (vì chỉ còn ${Math.max(0, q)} máy chưa gán seri để chuyển).` : "Tổng tồn không đổi."}`)) return;
         const now = new Date().toISOString(), b = $("#saGo"); b.disabled = true;
         try { const recNew = newRows.map(r => Object.assign({id: r.sn ? stId(r.sn) : "st_" + uid(), serial: r.sn || "", product: ex, months: p?.months ?? 12, code: p?.code || "", status: "in", importedAt: now, ref, by: actor()}, lot ? {lot} : {}, r.a ? {actCode: r.a} : {}, r.m ? {mac: r.m} : {}));
           const recMerge = mergeRows.map(r => { const x = findStock(r.sn), patch = {updatedAt: now}; if (lot) patch.lot = lot; if (r.a) { patch.actCode = r.a; patch.actCodeNew = ""; } if (r.m) patch.mac = r.m; return Object.assign({}, x, patch); });
           const recs = recNew.concat(recMerge); if (recs.length) await putMany("st", recs);
-          if (newRows.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: -newRows.length, at: now, kind: "gan_seri", ref, note: `Chuyển ${newRows.length} máy sang hàng có seri: ${newRows.map(r => r.sn || r.a || r.m).join(", ")}`, by: actor()});
+          if (newRows.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: -conv, at: now, kind: "gan_seri", ref, note: `${addNew ? `Nhập thêm ${addNew} máy mới + gán seri ${conv} máy tồn` : `Chuyển ${newRows.length} máy`} sang hàng có seri: ${newRows.map(r => r.sn || r.a || r.m).join(", ")}`, by: actor()});
           if (mergeRows.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: 0, at: now, kind: "gan_seri", ref, note: `Gộp (cập nhật mã/Mac/lô) ${mergeRows.length} máy: ${mergeRows.map(r => r.sn).join(", ")}`, by: actor()});
           if (p && p.noSerial && newRows.length) await put("pr", Object.assign({}, p, {noSerial: false, updatedAt: now}));
           toast(`Đã ${msg} cho ${ex}`); $("#saRows").innerHTML = ""; $("#saRowsInfo").innerHTML = ""; $("#saDupBox").innerHTML = ""; saDraftDel(); drawSaDraft(); upd(); } catch(e){} finally { b.disabled = false; }
@@ -4685,14 +4685,14 @@ window.APP_BUILD = "2026-12-18.97";
       const dupSns = sns.filter(x => findStock(x) && !saMerge.has(keySN(x)));
       if (dupSns.length) { const dm = new Map(); dupSns.forEach(s => { const x = findStock(s); if (x && !dm.has(x.id)) dm.set(x.id, x); }); drawSaDups([...dm.values()], ex); toast(`${dupSns.length} seri đã có trong kho – xem khung bên dưới để chọn gộp hay không`); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"}); return; }
       const mergeSets = sets.filter(line => saMerge.has(keySN(snParts(line)[0]))), newSets = sets.filter(line => !saMerge.has(keySN(snParts(line)[0])));
-      if (newSets.length > q) { toast(`Chỉ còn ${Math.max(0, q)} bộ chưa có seri – bớt bớt hoặc kiểm tra lại tồn`); return; }
-      const newSn = newSets.flatMap(l => snParts(l)), msg = [newSets.length ? `ghi ${newSets.length} bộ mới (${newSn.length} seri)` : "", mergeSets.length ? `gộp (cập nhật) ${mergeSets.length} bộ đã có` : ""].filter(Boolean).join(" + ");
-      if (!confirm(`Bạn có muốn ${msg} cho ${ex} không? (tổng tồn không đổi)`)) return;
+      const conv = Math.min(Math.max(0, q), newSets.length), addNew = newSets.length - conv;   // conv = gán seri cho tồn chưa có seri · addNew = nhập thêm bộ mới (tăng tồn)
+      const newSn = newSets.flatMap(l => snParts(l)), msg = [newSets.length ? `ghi ${newSets.length} bộ (${newSn.length} seri)${addNew ? ` – nhập thêm ${addNew} bộ mới` : ""}` : "", mergeSets.length ? `gộp (cập nhật) ${mergeSets.length} bộ đã có` : ""].filter(Boolean).join(" + ");
+      if (!confirm(`${msg} cho "${ex}"?\n${addNew ? `⚠️ Tồn kho sẽ TĂNG THÊM ${addNew} (vì chỉ còn ${Math.max(0, q)} bộ chưa gán seri để chuyển).` : "Tổng tồn không đổi."}`)) return;
       const now = new Date().toISOString(), b = $("#saGo"); b.disabled = true;
       try { const recNew = newSets.map(line => { const parts = snParts(line), first = parts[0], rest = parts.slice(1); return Object.assign({id: stId(first), serial: first, product: ex, months: p?.months ?? 12, code: p?.code || "", status: "in", importedAt: now, ref, by: actor()}, lot ? {lot} : {}, rest.length ? {subSerials: rest} : {}); });
         const recMerge = mergeSets.map(line => { const x = findStock(snParts(line)[0]), patch = {updatedAt: now}; if (lot) patch.lot = lot; return Object.assign({}, x, patch); });
         const recs = recNew.concat(recMerge); if (recs.length) await putMany("st", recs);
-        if (newSets.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: -newSets.length, at: now, kind: "gan_seri", ref, note: `Chuyển ${newSets.length} bộ (${newSn.length} seri) sang hàng có seri: ${newSn.join(", ")}`, by: actor()});
+        if (newSets.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: -conv, at: now, kind: "gan_seri", ref, note: `${addNew ? `Nhập thêm ${addNew} bộ mới + gán seri ${conv} bộ tồn` : `Chuyển ${newSets.length} bộ`} (${newSn.length} seri) sang hàng có seri: ${newSn.join(", ")}`, by: actor()});
         if (mergeSets.length) await put("mv", {id: "mv_" + uid(), product: ex, qty: 0, at: now, kind: "gan_seri", ref, note: `Gộp (cập nhật lô) ${mergeSets.length} bộ: ${mergeSets.map(l => snParts(l)[0]).join(", ")}`, by: actor()});
         if (p && p.noSerial && newSets.length) await put("pr", Object.assign({}, p, {noSerial: false, updatedAt: now}));
         toast(`Đã ${msg} cho ${ex}`); T.value = ""; $("#saPh")._clear?.(); $("#saDupBox").innerHTML = ""; saMerge.clear(); saDraftDel(); drawSaDraft(); upd(); fitTA(); } catch(e){} finally { b.disabled = false; } };
