@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-18.102";
+window.APP_BUILD = "2026-12-18.103";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6601,7 +6601,14 @@ window.APP_BUILD = "2026-12-18.102";
       <div id="xkApproveW" class="hide" style="margin-top:10px;padding:10px;border:2px solid var(--bad);border-radius:10px">
         <label style="display:flex;gap:8px;align-items:flex-start;color:var(--bad);font-size:14px;margin:0"><input type="checkbox" id="xkApprove" style="width:auto;margin:3px 0 0"> <span><b>Kho duyệt xuất các seri bị cảnh báo</b> (đã kiểm tra, không phải máy đổi cho khách khác)</span></label>
         <input id="xkApproveNote" placeholder="Ghi chú kiểm tra (bắt buộc khi duyệt)" style="margin-top:8px"></div>
-      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">✅ Xác nhận xuất kho</button></div>`;
+      ${canCancel(o) ? `<div style="margin-top:12px;padding:10px;border:2px dashed var(--bad);border-radius:12px">
+        <button type="button" class="btn danger" id="xkCancelOrder" style="width:100%">❌ Hủy đơn này (không xuất kho)</button>
+        <div id="xkCxBox" class="hide" style="margin-top:8px">
+          <label style="margin-top:0;color:var(--bad)">Lý do hủy đơn <span class="sub">(bắt buộc)</span></label>
+          <input id="xkCxWhy" placeholder="VD: khách báo hủy, đặt nhầm…" autocomplete="off">
+          <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" id="xkCxNo" style="flex:1">↩️ Không hủy</button><button type="button" class="btn danger" id="xkCxOk" style="flex:1">❌ Xác nhận hủy đơn</button></div>
+        </div></div>` : ""}
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">✅ Xác nhận xuất kho</button></div>`;
     const snList = i => F5.querySelector(`.sn[data-i="${i}"]`).value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
     // cách xác nhận seri từng dòng: nhap = gõ/chọn seri · anh = chụp ảnh tem seri (không cần gõ) · khong = hàng nhỏ, không seri
     const modes = (o.lines||[]).map((l,i) => l.direct ? "khong" : snOf(o,i).length || inStock(l.product).length ? "nhap" : (noSerial(l.product) || !l.months) ? "khong" : "anh");
@@ -6829,6 +6836,17 @@ window.APP_BUILD = "2026-12-18.102";
       if (mvOut.length) await putMany("mv", mvOut);
       toast("Đã xuất kho – chuyển Vận chuyển");
     }, after: () => goTo("vc", `Kho đã xuất đơn ${o.code} (${o.customer}). Vận chuyển nhập mật mã để gửi hàng.`)};
+    // ❌ Hủy cả đơn ngay trên màn hình Xuất kho (chưa xuất → không đụng tồn kho)
+    const cxBtn = F5.querySelector("#xkCancelOrder");
+    if (cxBtn) { const cxBox = F5.querySelector("#xkCxBox");
+      cxBtn.onclick = () => { cxBox.classList.remove("hide"); cxBtn.classList.add("hide"); F5.querySelector("#xkCxWhy").focus(); };
+      F5.querySelector("#xkCxNo").onclick = () => { cxBox.classList.add("hide"); cxBtn.classList.remove("hide"); };
+      F5.querySelector("#xkCxOk").onclick = async () => {
+        const why = F5.querySelector("#xkCxWhy").value.trim();
+        if (!why) { toast("Ghi lý do hủy đơn"); F5.querySelector("#xkCxWhy").focus(); return; }
+        try { await cancelOrder(o, why); close("actBg"); actCtx = null; }
+        catch (err) { console.error(err); toast("⚠️ Chưa hủy được – thử lại"); } };
+    }
     open("actBg");
   }
 
