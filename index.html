@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-16.94";
+window.APP_BUILD = "2026-12-18.95";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1513,8 +1513,14 @@ window.APP_BUILD = "2026-12-16.94";
 
   // sổ bảo hành: bản ghi của app trước, sau đó dữ liệu nhập từ file thống kê
   // số seri của bộ hàng (VD HDMI 1-2 = 3 seri): hiện đủ seri hiện tại + seri cũ đã đổi (đầu thu / đầu phát)
+  // danh sách ĐẦY ĐỦ các seri của 1 bộ (VD HDMI không dây 1-1 = 2 seri): gộp seri gõ trên phiếu + seri kèm (subSerials) trong sổ bảo hành
+  function snListOf(t){ const seen = new Set(), out = [];
+    const r = regOfSn(t.serial) || (t.partSwap ? findReg(t.partSwap.newSerial) : null);
+    [...snParts(t.serial), ...(r ? [r.serial, ...(r.subSerials || [])] : [])].filter(Boolean).forEach(x => { const k = keySN(x); if (k && !seen.has(k)) { seen.add(k); out.push(String(x).trim()); } });
+    return out.length ? out : [String(t.serial || "")].filter(Boolean); }
+  const snShort = t => snListOf(t).map(esc).join(", ");
   function snSetHtml(t){
-    const r = findReg(t.serial) || (t.partSwap ? findReg(t.partSwap.newSerial) : null), cur = r ? [r.serial, ...(r.subSerials || [])].filter(Boolean) : [t.serial];
+    const r = regOfSn(t.serial) || (t.partSwap ? findReg(t.partSwap.newSerial) : null), cur = snListOf(t);
     const sw = [...(r?.swaps || [])]; if (t.partSwap && !sw.some(x => keySN(x.new) === keySN(t.partSwap.newSerial))) sw.push({part: t.partSwap.label, old: t.partSwap.oldSerial, new: t.partSwap.newSerial, ticket: t.code});
     const isNew = sn => sw.some(x => keySN(x.new) === keySN(sn));
     let h = cur.length > 1 ? `<div>Bộ ${cur.length} seri:</div>` + cur.map((sn, i) => `<div>${i + 1}. <b style="${isNew(sn) ? "color:var(--ok)" : ""}">${esc(sn)}</b>${isNew(sn) ? ' <span class="tag" style="background:rgba(22,163,74,.12);color:var(--ok)">mới</span>' : ""}${keySN(sn) === keySN(t.serial) ? ' <span class="sub">(seri nhận)</span>' : ""}</div>`).join("") : `<b>${esc(cur[0] || t.serial)}</b>`;
@@ -1753,7 +1759,7 @@ window.APP_BUILD = "2026-12-16.94";
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     return `<div class="item ${isLate(t) ? "lateitem" : ""}" data-id="${esc(t.id)}">
       <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}${qtyTag(t)}${canEditInfo() && !CLOSED.includes(t.stage) ? ` <button type="button" class="pedit" data-tkeditp="${esc(t.id)}" title="Sửa tên sản phẩm" style="border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px;vertical-align:middle">✏️</button>` : ""}</div>
-        <div class="sub">SN ${esc(t.serial)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
+        <div class="sub">SN ${snShort(t)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
         <span class="badge ${st.cls}">${esc(st.label)}</span></div>
       ${accLine(t)}${tkPicLine(t)}${tkNoteLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
@@ -2378,7 +2384,8 @@ window.APP_BUILD = "2026-12-16.94";
       h = S.noDate ? `<div class="wbox b-warn"><b>⚠️ CHƯA RÕ NGÀY BÁN</b>Sổ không ghi ngày bán – hỏi khách hóa đơn / ngày mua.</div>`
         : S.w.ok ? `<div class="wbox b-ok"><b>🛡️ CÒN BẢO HÀNH</b>${m >= 1200 ? "Bảo hành vĩnh viễn" : `Còn <b style="display:inline;font-size:20px">${S.days}</b> ngày (${esc(S.w.text)}) · hết hạn ${fmt(iso(S.exp))}`}</div>`
         : `<div class="wbox b-bad"><b>⛔ ${m === 0 ? "KHÔNG CÓ BẢO HÀNH" : "HẾT HẠN BẢO HÀNH"}</b>${m === 0 ? "Sản phẩm bán không kèm bảo hành" : `Đã hết hạn ${-S.days} ngày · hết hạn ${fmt(iso(S.exp))}`}</div>`;
-      h += `<dl class="kv" style="margin-top:10px"><dt>Sản phẩm</dt><dd><b>${esc(r.product || "")}</b></dd><dt>Khách mua</dt><dd>${esc(r.customer || "")}${r.custCode ? " (" + esc(r.custCode) + ")" : ""}${r.phone ? " · " + esc(r.phone) : ""}</dd>
+      const allSn = [r.serial, ...(r.subSerials || [])].filter(Boolean);
+      h += `<dl class="kv" style="margin-top:10px"><dt>Sản phẩm</dt><dd><b>${esc(r.product || "")}</b></dd>${allSn.length ? `<dt>Số seri</dt><dd><b>${allSn.map(esc).join(", ")}</b>${allSn.length > 1 ? ` <span class="sub">(bộ ${allSn.length} seri)</span>` : ""}</dd>` : ""}<dt>Khách mua</dt><dd>${esc(r.customer || "")}${r.custCode ? " (" + esc(r.custCode) + ")" : ""}${r.phone ? " · " + esc(r.phone) : ""}</dd>
         <dt>Ngày bán</dt><dd><b>${r.purchaseDate ? fmt(r.purchaseDate) : "—"}</b></dd><dt>Thời hạn BH</dt><dd>${m >= 1200 ? "Vĩnh viễn" : m + " tháng"}</dd>
         ${r.fileNote ? `<dt>Ghi chú</dt><dd>${esc(r.fileNote)}</dd>` : ""}${r.orderCode ? `<dt>Đơn bán</dt><dd>${esc(r.orderCode)}</dd>` : ""}${r.actCode || r.actCodeNew ? `<dt>Mã kích hoạt</dt><dd><b>${esc(r.actCodeNew || r.actCode)}</b></dd>` : ""}<dt>Nguồn</dt><dd>${r.fromFile ? "📄 File " + esc(r.fromFile) : "Phần mềm"}</dd>
         ${r.fileHist ? `<dt>Lịch sử file</dt><dd style="font-size:13px">${esc(r.fileHist)}</dd>` : ""}</dl>`;
@@ -2412,7 +2419,7 @@ window.APP_BUILD = "2026-12-16.94";
     $("#detail").innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">🧾 Phiếu ${esc(grpCode(L))}</h2>
       <div class="sub">${esc(t0.customer)}${t0.phone ? " · " + esc(t0.phone) : ""} · nhận ${fmtTime(L[0].createdAt)} · <b>${L.length} mặt hàng</b> · xong ${L.filter(x => CLOSED.includes(x.stage)).length}/${L.length}</div>
       <table class="ptable" style="margin-top:8px"><tr><th style="width:28px">#</th><th style="text-align:left;width:auto">Mặt hàng · seri · lỗi</th><th>Tình trạng</th></tr>
-      ${L.map((t, i) => `<tr data-grpit="${esc(t.id)}" style="cursor:pointer"><td>${i + 1}</td><td style="text-align:left"><span class="tag ${t.type}">${TYPE[t.type] || ""}</span><b>${esc(t.product)}</b>${qtyTag(t)}<div class="sub">SN ${esc(t.serial)} · ${esc(t.code)}</div>${t.issue ? `<div style="font-size:13px">⚠️ ${esc(t.issue)}</div>` : ""}${t.accessories ? `<div class="sub">🎒 ${esc(t.accessories)}</div>` : ""}</td><td><span class="badge ${(STAGES[t.stage] || {}).cls || ""}">${esc((STAGES[t.stage] || {label: t.stage}).label)}</span></td></tr>`).join("")}</table>
+      ${L.map((t, i) => `<tr data-grpit="${esc(t.id)}" style="cursor:pointer"><td>${i + 1}</td><td style="text-align:left"><span class="tag ${t.type}">${TYPE[t.type] || ""}</span><b>${esc(t.product)}</b>${qtyTag(t)}<div class="sub">SN ${snShort(t)} · ${esc(t.code)}</div>${t.issue ? `<div style="font-size:13px">⚠️ ${esc(t.issue)}</div>` : ""}${t.accessories ? `<div class="sub">🎒 ${esc(t.accessories)}</div>` : ""}</td><td><span class="badge ${(STAGES[t.stage] || {}).cls || ""}">${esc((STAGES[t.stage] || {label: t.stage}).label)}</span></td></tr>`).join("")}</table>
       <div class="sub" style="margin-top:6px">Chạm vào từng mặt hàng để xem chi tiết / xử lý.</div>
       <div class="btns" style="flex-wrap:wrap"><button type="button" class="btn" data-rbill="${esc(t0.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">🧾 Hóa đơn sửa (ảnh)</button><button type="button" class="btn pri" data-grpadd="${esc(t0.id)}">➕ Thêm hàng vào phiếu</button><button type="button" class="btn" data-close="detailBg">Đóng</button></div>`;
     open("detailBg");
