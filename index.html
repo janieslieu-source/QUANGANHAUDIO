@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-18.100";
+window.APP_BUILD = "2026-12-18.101";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4303,22 +4303,7 @@ window.APP_BUILD = "2026-12-18.100";
   document.addEventListener("click", async e => {
     const ed = e.target.closest("[data-kkedit]"), ok = e.target.closest("[data-kkok]"), no = e.target.closest("[data-kkno]");
     if (!ed && !ok && !no) return; e.stopPropagation(); e.preventDefault();
-    if (ed) { const name = ed.dataset.kkedit, cur = stockOf(name) || 0;
-      const v = prompt(`Sửa số lượng tồn: ${name}\nTồn hiện tại: ${cur}\n\nNhập số lượng ĐÚNG đang có trong kho:`, String(cur)); if (v === null) return;
-      const to = parseInt(String(v).replace(/[^\d-]/g, ""), 10); if (isNaN(to) || to < 0) { toast("Số lượng không hợp lệ"); return; }
-      if (to === cur) { toast("Số lượng không đổi"); return; }
-      const reason = prompt(`Lý do sửa ${cur} → ${to}? (VD: đếm lại thực tế, nhập sai, hàng hỏng…)`, "Kiểm đếm lại thực tế"); if (reason === null) return;
-      if (!reason.trim()) { toast("Cần ghi lý do"); return; }
-      const now = new Date().toISOString(), rec = {id: "kk_" + uid(), kind: "kkreq", product: name, from: cur, to, reason: reason.trim(), status: "cho", by: actor(), at: now, date: iso(new Date()), amount: 0};
-      try {
-        // sửa tồn áp dụng ngay (không cần Giám đốc duyệt) – vẫn ghi lại lịch sử + báo Giám đốc biết
-        { const old = kkPending(name); if (old) await put("ex", Object.assign({}, old, {status: "huy", doneAt: now, doneBy: actor(), rejectNote: "Đã sửa tồn trực tiếp"}));
-          await put("mv", {id: "mv_" + uid(), product: name, qty: to - cur, at: now, kind: "kiemke", ref: `${boss ? "Giám đốc" : "Kho"} sửa tồn: ${reason.trim()}`, by: actor()});
-          await put("ex", Object.assign(rec, {status: "duyet", doneAt: now, doneBy: actor()})); toast(`Đã sửa tồn ${name}: ${cur} → ${to}`);
-          if (!boss) pushTo("gd", "📦 Kho đã sửa số lượng tồn", `${name}: ${cur} → ${to} (${reason.trim()})`, rec.id); }
-        if ($("#detail") && $("#detailBg")?.classList.contains("show")) showStockOf(name);
-      } catch(err){}
-      return; }
+    if (ed) { openStockFix(ed.dataset.kkedit); return; }
     const x = expenses.find(y => y.id === (ok || no).dataset[ok ? "kkok" : "kkno"]); if (!x || x.status !== "cho") return;
     const now = new Date().toISOString();
     if (ok) { const cur = stockOf(x.product) || 0, d = x.to - cur; (ok).disabled = true;
@@ -6958,6 +6943,40 @@ window.APP_BUILD = "2026-12-18.100";
       if (ps.length) await putMany("pr", ps.map(p => Object.assign({}, p, {imgs: L, updatedAt: now}))); else await put("pr", {id: prId(name), name, imgs: L, updatedAt: now});
       toast(L.length ? `Đã lưu ${L.length} ảnh cho ${name}` : `Đã xóa ảnh của ${name}`); try { drawStock(); } catch(e){} }};
     open("actBg"); }
+  // 📦 Sửa số lượng tồn thực tế – form trong app (thay cho prompt bị chặn trên WebbView Android)
+  function openStockFix(name){ const F = $("#actForm"), cur = stockOf(name) || 0, ha = hasAct(name), snIn = inStock(name).length;
+    F.innerHTML = `<div class="grab"></div><h2>📦 Sửa số lượng tồn thực tế</h2><div class="sub"><b>${esc(name)}</b></div>
+      <div class="reason" style="background:rgba(14,116,144,.08);color:#0e7490;margin:8px 0">Tồn đang hiện trong app: <b>${cur}</b>${snIn ? ` · đang có <b>${snIn}</b> ${ha ? "seri/MAC" : "seri"} trong kho` : ""}</div>
+      <label>Số tồn ĐÚNG đang có trong kho (đếm thực tế) *</label>
+      <input name="stokto" type="number" inputmode="numeric" min="0" value="${cur}" style="font-weight:700;font-size:19px;text-align:center">
+      <div class="sub" id="stokHint" style="margin-top:6px"></div>
+      <label style="margin-top:8px">Lý do sửa *</label>
+      <input name="stokwhy" list="stokwhyL" autocomplete="off" placeholder="VD: đếm lại thực tế" value="Đếm lại thực tế">
+      <datalist id="stokwhyL">${["Đếm lại thực tế","Nhập dư trước đây","Hàng hỏng / vỡ","Mất hàng","Trả / bán ngoài app"].map(v => `<option value="${esc(v)}">`).join("")}</datalist>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${["Đếm lại thực tế","Nhập dư trước đây","Hàng hỏng / vỡ","Mất hàng","Trả / bán ngoài app"].map(v => `<button type="button" class="chip" data-swhy="${esc(v)}">${esc(v)}</button>`).join("")}</div>
+      <div class="sub" style="margin-top:8px">Sửa xong áp dụng ngay (không cần Giám đốc duyệt), app ghi lại là <b>kiểm kê</b> và báo Giám đốc biết.</div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu số tồn</button></div>`;
+    const hint = () => { const to = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10), h = F.querySelector("#stokHint");
+      if (isNaN(to)) { h.textContent = ""; return; }
+      const d = to - cur;
+      h.innerHTML = d === 0 ? `<span style="color:var(--mut)">Không đổi so với hiện tại.</span>`
+        : `${cur} → <b>${to}</b> · <b style="color:${d < 0 ? "var(--bad)" : "var(--ok)"}">${d < 0 ? "giảm " + (-d) : "tăng " + d}</b>`
+        + (to < snIn ? `<br><span style="color:var(--bad)">⚠️ Số này nhỏ hơn số seri đang có trong kho (${snIn}). Nếu đúng, nên vào “Chi tiết” để bỏ bớt seri đã bán.</span>` : ""); };
+    F.stokto.addEventListener("input", hint); hint();
+    F.querySelectorAll("[data-swhy]").forEach(b => b.onclick = () => { F.stokwhy.value = b.dataset.swhy; });
+    actCtx = {run: async () => { const to = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10);
+      if (isNaN(to) || to < 0) { toast("Nhập số tồn đúng (số ≥ 0)"); F.stokto.focus(); throw new Error("x"); }
+      const why = F.stokwhy.value.trim(); if (!why) { toast("Cần ghi lý do sửa"); F.stokwhy.focus(); throw new Error("x"); }
+      if (to === cur) { toast("Số lượng không đổi"); return; }
+      const now = new Date().toISOString(), old = kkPending(name);
+      if (old) await put("ex", Object.assign({}, old, {status: "huy", doneAt: now, doneBy: actor(), rejectNote: "Đã sửa tồn trực tiếp"}));
+      await put("mv", {id: "mv_" + uid(), product: name, qty: to - cur, at: now, kind: "kiemke", ref: `${boss ? "Giám đốc" : "Kho"} sửa tồn: ${why}`, by: actor()});
+      await put("ex", {id: "kk_" + uid(), kind: "kkreq", product: name, from: cur, to, reason: why, status: "duyet", by: actor(), at: now, date: iso(new Date()), amount: 0, doneAt: now, doneBy: actor()});
+      toast(`Đã sửa tồn ${name}: ${cur} → ${to}`);
+      if (!boss) pushTo("gd", "📦 Kho đã sửa số lượng tồn", `${name}: ${cur} → ${to} (${why})`);
+      try { drawStock(); } catch(e){}
+      if ($("#detailBg")?.classList.contains("show")) showStockOf(name); }};
+    open("actBg"); setTimeout(() => { F.stokto.focus(); F.stokto.select(); }, 120); }
   document.addEventListener("click", e => { const im = e.target.closest("[data-imgv]"); if (!im) return; e.preventDefault(); e.stopPropagation();
     const L = prImgs(im.dataset.imgv); let i = +im.dataset.i || 0; const box = document.createElement("div");
     box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px";
