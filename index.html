@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-18.101";
+window.APP_BUILD = "2026-12-18.102";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6945,35 +6945,50 @@ window.APP_BUILD = "2026-12-18.101";
     open("actBg"); }
   // 📦 Sửa số lượng tồn thực tế – form trong app (thay cho prompt bị chặn trên WebbView Android)
   function openStockFix(name){ const F = $("#actForm"), cur = stockOf(name) || 0, ha = hasAct(name), snIn = inStock(name).length;
-    F.innerHTML = `<div class="grab"></div><h2>📦 Sửa số lượng tồn thực tế</h2><div class="sub"><b>${esc(name)}</b></div>
-      <div class="reason" style="background:rgba(14,116,144,.08);color:#0e7490;margin:8px 0">Tồn đang hiện trong app: <b>${cur}</b>${snIn ? ` · đang có <b>${snIn}</b> ${ha ? "seri/MAC" : "seri"} trong kho` : ""}</div>
-      <label>Số tồn ĐÚNG đang có trong kho (đếm thực tế) *</label>
+    const exportedN = outEvents(name).reduce((a, e) => a + e.q, 0);   // tổng đã xuất (bán / đổi / linh kiện…)
+    let mode = "cur";   // cur = tồn đang có · dau = tồn đầu kỳ (trước khi bán, app tự trừ đã xuất)
+    F.innerHTML = `<div class="grab"></div><h2>📦 Sửa số lượng tồn</h2><div class="sub"><b>${esc(name)}</b></div>
+      <div class="reason" style="background:rgba(14,116,144,.08);color:#0e7490;margin:8px 0">Tồn đang hiện: <b>${cur}</b> · đã xuất (bán) tổng cộng: <b>${exportedN}</b>${snIn ? ` · có <b>${snIn}</b> ${ha ? "seri/MAC" : "seri"} trong kho` : ""}</div>
+      <label style="margin-top:0">Chú muốn nhập số nào?</label>
+      <div class="seg" id="stokMode"><button type="button" data-m="cur" class="on">📦 Tồn ĐANG CÓ bây giờ</button><button type="button" data-m="dau">🏁 Tồn ĐẦU KỲ (trước khi bán)</button></div>
+      <label style="margin-top:8px" id="stokLbl">Số tồn đang thực có trong kho *</label>
       <input name="stokto" type="number" inputmode="numeric" min="0" value="${cur}" style="font-weight:700;font-size:19px;text-align:center">
       <div class="sub" id="stokHint" style="margin-top:6px"></div>
       <label style="margin-top:8px">Lý do sửa *</label>
       <input name="stokwhy" list="stokwhyL" autocomplete="off" placeholder="VD: đếm lại thực tế" value="Đếm lại thực tế">
-      <datalist id="stokwhyL">${["Đếm lại thực tế","Nhập dư trước đây","Hàng hỏng / vỡ","Mất hàng","Trả / bán ngoài app"].map(v => `<option value="${esc(v)}">`).join("")}</datalist>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${["Đếm lại thực tế","Nhập dư trước đây","Hàng hỏng / vỡ","Mất hàng","Trả / bán ngoài app"].map(v => `<button type="button" class="chip" data-swhy="${esc(v)}">${esc(v)}</button>`).join("")}</div>
+      <datalist id="stokwhyL">${["Đếm lại thực tế","Đặt tồn đầu kỳ","Nhập dư trước đây","Hàng hỏng / vỡ","Mất hàng"].map(v => `<option value="${esc(v)}">`).join("")}</datalist>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${["Đếm lại thực tế","Đặt tồn đầu kỳ","Nhập dư trước đây","Hàng hỏng / vỡ","Mất hàng"].map(v => `<button type="button" class="chip" data-swhy="${esc(v)}">${esc(v)}</button>`).join("")}</div>
       <div class="sub" style="margin-top:8px">Sửa xong áp dụng ngay (không cần Giám đốc duyệt), app ghi lại là <b>kiểm kê</b> và báo Giám đốc biết.</div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu số tồn</button></div>`;
-    const hint = () => { const to = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10), h = F.querySelector("#stokHint");
-      if (isNaN(to)) { h.textContent = ""; return; }
-      const d = to - cur;
-      h.innerHTML = d === 0 ? `<span style="color:var(--mut)">Không đổi so với hiện tại.</span>`
-        : `${cur} → <b>${to}</b> · <b style="color:${d < 0 ? "var(--bad)" : "var(--ok)"}">${d < 0 ? "giảm " + (-d) : "tăng " + d}</b>`
-        + (to < snIn ? `<br><span style="color:var(--bad)">⚠️ Số này nhỏ hơn số seri đang có trong kho (${snIn}). Nếu đúng, nên vào “Chi tiết” để bỏ bớt seri đã bán.</span>` : ""); };
+    const targetCur = () => { const v = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10); if (isNaN(v)) return null; return mode === "dau" ? v - exportedN : v; };
+    const hint = () => { const h = F.querySelector("#stokHint"), v = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10);
+      if (isNaN(v)) { h.textContent = ""; return; }
+      const tc = targetCur(), d = tc - cur; let s = "";
+      if (mode === "dau") s = `Tồn đầu kỳ <b>${v}</b> − đã xuất <b>${exportedN}</b> = <b style="color:${tc < 0 ? "var(--bad)" : "var(--ok)"}">còn ${tc} cái</b><br>`;
+      s += d === 0 ? `<span style="color:var(--mut)">Không đổi so với tồn hiện tại (${cur}).</span>`
+        : `Tồn hiện tại: ${cur} → <b>${tc}</b> · <b style="color:${d < 0 ? "var(--bad)" : "var(--ok)"}">${d < 0 ? "giảm " + (-d) : "tăng " + d}</b>`;
+      if (tc < 0) s += `<br><span style="color:var(--bad)">⚠️ Tồn đầu kỳ (${v}) nhỏ hơn số đã xuất (${exportedN}) – kiểm lại.</span>`;
+      else if (tc < snIn) s += `<br><span style="color:var(--bad)">⚠️ Nhỏ hơn số seri đang có trong kho (${snIn}) – vào Chi tiết bỏ bớt seri đã bán.</span>`;
+      h.innerHTML = s; };
+    const relabel = () => { F.querySelector("#stokLbl").textContent = mode === "dau" ? "Tồn đầu kỳ – lúc bắt đầu, TRƯỚC khi bán *" : "Số tồn đang thực có trong kho *";
+      if (mode === "dau" && F.stokwhy.value === "Đếm lại thực tế") F.stokwhy.value = "Đặt tồn đầu kỳ";
+      if (mode === "cur" && F.stokwhy.value === "Đặt tồn đầu kỳ") F.stokwhy.value = "Đếm lại thực tế"; hint(); };
+    F.querySelectorAll("#stokMode button").forEach(b => b.onclick = () => { mode = b.dataset.m; F.querySelectorAll("#stokMode button").forEach(x => x.classList.toggle("on", x === b)); relabel(); });
     F.stokto.addEventListener("input", hint); hint();
     F.querySelectorAll("[data-swhy]").forEach(b => b.onclick = () => { F.stokwhy.value = b.dataset.swhy; });
-    actCtx = {run: async () => { const to = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10);
-      if (isNaN(to) || to < 0) { toast("Nhập số tồn đúng (số ≥ 0)"); F.stokto.focus(); throw new Error("x"); }
+    actCtx = {run: async () => { const raw = parseInt(String(F.stokto.value).replace(/[^\d]/g, ""), 10);
+      if (isNaN(raw) || raw < 0) { toast("Nhập số (≥ 0)"); F.stokto.focus(); throw new Error("x"); }
+      const to = targetCur();
+      if (to < 0) { toast(`Tồn đầu kỳ (${raw}) nhỏ hơn số đã xuất (${exportedN}) – kiểm lại`); F.stokto.focus(); throw new Error("x"); }
       const why = F.stokwhy.value.trim(); if (!why) { toast("Cần ghi lý do sửa"); F.stokwhy.focus(); throw new Error("x"); }
       if (to === cur) { toast("Số lượng không đổi"); return; }
       const now = new Date().toISOString(), old = kkPending(name);
       if (old) await put("ex", Object.assign({}, old, {status: "huy", doneAt: now, doneBy: actor(), rejectNote: "Đã sửa tồn trực tiếp"}));
-      await put("mv", {id: "mv_" + uid(), product: name, qty: to - cur, at: now, kind: "kiemke", ref: `${boss ? "Giám đốc" : "Kho"} sửa tồn: ${why}`, by: actor()});
-      await put("ex", {id: "kk_" + uid(), kind: "kkreq", product: name, from: cur, to, reason: why, status: "duyet", by: actor(), at: now, date: iso(new Date()), amount: 0, doneAt: now, doneBy: actor()});
+      const lbl = mode === "dau" ? `${why} (tồn đầu kỳ ${raw} − đã xuất ${exportedN} = ${to})` : why;
+      await put("mv", {id: "mv_" + uid(), product: name, qty: to - cur, at: now, kind: "kiemke", ref: `${boss ? "Giám đốc" : "Kho"} sửa tồn: ${lbl}`, by: actor()});
+      await put("ex", {id: "kk_" + uid(), kind: "kkreq", product: name, from: cur, to, reason: lbl, status: "duyet", by: actor(), at: now, date: iso(new Date()), amount: 0, doneAt: now, doneBy: actor()});
       toast(`Đã sửa tồn ${name}: ${cur} → ${to}`);
-      if (!boss) pushTo("gd", "📦 Kho đã sửa số lượng tồn", `${name}: ${cur} → ${to} (${why})`);
+      if (!boss) pushTo("gd", "📦 Kho đã sửa số lượng tồn", `${name}: ${cur} → ${to} (${lbl})`);
       try { drawStock(); } catch(e){}
       if ($("#detailBg")?.classList.contains("show")) showStockOf(name); }};
     open("actBg"); setTimeout(() => { F.stokto.focus(); F.stokto.select(); }, 120); }
