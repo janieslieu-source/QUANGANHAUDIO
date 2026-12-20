@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.104";
+window.APP_BUILD = "2026-12-20.105";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1705,7 +1705,7 @@ window.APP_BUILD = "2026-12-20.104";
                vc: tickets.filter(t => WAIT_VC.includes(t.stage)).length + orders.filter(o => o.stage === "cho_vc").length,
                ac: [...tickets, ...orders].filter(x => x.stage === "cho_tt" || x.pay?.gd === "tra" || hasPayReq(x)).length,
                sa: 0, pm: (() => { try { return pmLicenses().filter(x => x.term === "1y" && pmDays(x.until) <= PM_WARN).length; } catch(e){ return 0; } })(),
-               wh: orders.filter(o => o.stage === "cho_xk" || o.stage === "cho_huy").length + tickets.filter(t => t.stage === "cho_kho" || t.stage === "cho_lktra").length};
+               wh: orders.filter(o => o.stage === "cho_xk" || o.stage === "cho_huy").length + tickets.filter(t => t.stage === "cho_kho" || t.stage === "cho_lktra").length + ksReqs().length};
     document.querySelectorAll(".tab").forEach(b => { const c = b.querySelector(".cnt"), v = n[b.dataset.tab]; c.textContent = v; c.classList.toggle("hide", !v); });
     if (!role) return;
     if (ccView === "nc") drawCC(); else if (ccView === "pm") drawPM(); else if (ccView) drawCCView(); else if (role === "bh") renderBH(); else if (role === "gd") renderGD(); else if (role === "vc") renderVC(); else if (role === "ac") renderAC(); else if (role === "sa") renderSA(); else if (role === "wh") renderWH(); else renderKT();
@@ -1928,7 +1928,7 @@ window.APP_BUILD = "2026-12-20.104";
     }
     const phIds = new Set([...(x.photos || []), ...(x.lines || []).flatMap(l => l.photos || []), ...(x.pay?.photos || []), ...(x.ship?.photos || [])].filter(Boolean));
     P.ph = [...phIds];
-    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask"].includes(e.kind));
+    P.ex = expenses.filter(e => (e.ref === code || e.orderCode === code || e.ticketCode === code) && !["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "nhap", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask", "ksreq"].includes(e.kind));
     return P;
   }
   function openPurge(kind, id){
@@ -6410,6 +6410,59 @@ window.APP_BUILD = "2026-12-20.104";
   const dayOf = s => s ? iso(new Date(s)) : "";
   let whTab = "xuat";
   $("#whSeg").querySelectorAll("button").forEach(b => b.onclick = () => { whTab = b.dataset.w; renderWH(); });
+  /* ---------- 🔗 YÊU CẦU TỪ APP KHO SERI (janieslieu-source.github.io/kho-seri-quang-anh) ----------
+     App Kho seri quét nhập / xuất → gửi ex kind "ksreq" {type nhap|xuat|tra|xoa, serial, mac, lot, product, customer, purchaseDate, months, status "cho"}.
+     Kho (hoặc GĐ) bấm Duyệt mới ghi: nhap → st (seri + MAC + lô), xuat → sổ BH reg id kq_<SERI> + st out, tra → gỡ sổ BH + st về kho, xoa → xoá st do app Kho seri tạo.
+     Không ghi đè sổ BH có sẵn (chỉ bổ sung MAC). Từ chối → status "tu_choi" + lý do (app Kho seri thấy trạng thái). */
+  const KS_BY = "App Kho seri", KS_LB = {nhap: "📥 Nhập kho", xuat: "📤 Xuất bán", tra: "↩️ Khách trả – nhập lại", xoa: "🗑️ Xoá máy"};
+  const ksReqs = () => expenses.filter(x => x.kind === "ksreq" && x.status === "cho").sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  const ksRegId = sn => "kq_" + keySN(sn).replace(/[^A-Z0-9_-]/g, "_");
+  function ksReqHtml(){ const L = ksReqs(); if (!L.length || !(role === "wh" || boss)) return "";
+    return `<div class="card" id="ksBox" style="border:2px solid #7c3aed;background:rgba(124,58,237,.05);margin-bottom:10px;padding:12px;border-radius:16px">
+      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#7c3aed;flex:1">🔗 App Kho seri gửi ${L.length} yêu cầu – chờ Kho duyệt</b><button type="button" class="btn sm pri" data-ksall>✓ Duyệt tất cả</button></div>
+      <div class="sub" style="margin:2px 0 4px">Duyệt thì mới ghi vào kho / sổ bảo hành của app này. Từ chối thì không ghi gì.</div>
+      ${L.map(x => { const needP = x.type === "nhap" && !findStock(x.serial) && !findProduct(x.product);
+        return `<div style="border-top:1px solid rgba(124,58,237,.25);padding:8px 0"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
+        <div class="sub">${esc(x.product || "(chưa có tên sản phẩm)")}${x.lot ? " · lô " + esc(x.lot) : ""}${x.type === "xuat" ? ` · khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng` : ""} · gửi ${fmtTime(x.at)}</div>
+        ${needP ? `<div class="sub" style="color:#b45309;margin-top:4px">⚠️ Tên sản phẩm chưa có trong kho – chọn tên đúng: <input class="ksp" data-id="${esc(x.id)}" list="prodList" placeholder="Tên sản phẩm trong kho" style="max-width:260px"></div>` : ""}
+        <div class="btns" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`; }).join("")}</div>`; }
+  async function ksApply(x, pName){
+    const sn = x.serial, now = new Date().toISOString(), st = findStock(sn), prod = pName || x.product, p = findProduct(prod);
+    if (x.type === "nhap") {
+      if (st) { const c = Object.assign({}, st, {updatedAt: now}); if (x.mac && (!st.mac || st.by === KS_BY)) c.mac = x.mac; if (x.lot && !st.lot) c.lot = x.lot; await put("st", c); }
+      else { if (!p) { toast(`Seri ${sn}: chọn đúng tên sản phẩm trong kho rồi bấm Duyệt`); throw new Error("x"); }
+        const sold = expenses.some(y => y.kind === "ksreq" && y.type === "xuat" && y.status === "ok" && keySN(y.serial) === keySN(sn));
+        await put("st", Object.assign({id: stId(sn), serial: sn, product: p.name, months: p.months ?? 12, code: p.code || "", status: sold ? "out" : "in", importedAt: now, ref: "App Kho seri – lô " + (x.lot || ""), by: KS_BY, src: "khoseri", okBy: actor()},
+          x.lot ? {lot: x.lot} : {}, x.mac ? {mac: x.mac} : {}, sold ? {outAt: now, outKind: "ban", orderCode: "Kho seri"} : {})); }
+    } else if (x.type === "xuat") {
+      const r = findReg(sn), mine = r && r.id === ksRegId(sn);
+      if (r && r.id && !r.fromFile && !mine) { if (x.mac && !r.mac) await put("reg", Object.assign({}, r, {mac: x.mac, updatedAt: now})); }
+      else await put("reg", Object.assign({}, mine ? r : {createdAt: now}, {id: ksRegId(sn), serial: sn, product: (st && st.product) || prod || "", customer: x.customer || "Khách lẻ", phone: "", purchaseDate: x.purchaseDate || iso(new Date()), months: Number(x.months) || 0,
+        mac: x.mac || "", lot: x.lot || "", fileNote: `Lô ${x.lot || ""}${x.mac ? " · MAC " + x.mac : ""} · xuất từ app Kho seri`, orderCode: "", addedBy: KS_BY, addedNote: "App Kho seri – Kho duyệt: " + actor(), src: "khoseri", updatedAt: now}));
+      if (st && st.status === "in") await put("st", Object.assign({}, st, {status: "out", outAt: now, customer: x.customer || "Khách lẻ", outKind: "ban", orderCode: "Kho seri", updatedAt: now}));
+    } else if (x.type === "tra") {
+      const r = reg.find(y => y.id === ksRegId(sn)); if (r) await delDoc("reg", r.id);
+      if (st && st.status !== "in" && st.orderCode === "Kho seri") { const c = Object.assign({}, st, {status: "in", updatedAt: now}); delete c.outAt; delete c.customer; delete c.outKind; delete c.orderCode; await put("st", c); }
+      const xo = expenses.find(y => y.id === "ks_xuat_" + ksRegId(sn).slice(3)); if (xo && xo.status === "ok") await put("ex", Object.assign({}, xo, {status: "da_tra", updatedAt: now}));
+    } else if (x.type === "xoa") {
+      if (st && st.by === KS_BY && st.status === "in") await delDoc("st", st.id);
+      const r = reg.find(y => y.id === ksRegId(sn)); if (r) await delDoc("reg", r.id);
+    }
+    await put("ex", Object.assign({}, x, {status: "ok", doneBy: actor(), doneAt: now}, pName ? {product: pName} : {}));
+  }
+  document.addEventListener("click", async e => {
+    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"); if (!ok && !no && !all) return;
+    e.preventDefault(); e.stopPropagation();
+    const pn = id => (Array.from(document.querySelectorAll(".ksp")).find(i => i.dataset.id === id)?.value || "").trim();
+    try {
+      if (ok) { const x = expenses.find(y => y.id === ok.dataset.ksok); if (!x) return; ok.disabled = true; await ksApply(x, pn(x.id)); toast(`Đã duyệt ${KS_LB[x.type] || ""} SN ${x.serial}`); }
+      else if (no) { const x = expenses.find(y => y.id === no.dataset.ksno); if (!x) return; const why = prompt(`Lý do từ chối SN ${x.serial}?`, ""); if (why === null) return;
+        await put("ex", Object.assign({}, x, {status: "tu_choi", note: why.trim(), doneBy: actor(), doneAt: new Date().toISOString()})); toast(`Đã từ chối SN ${x.serial}`); }
+      else { const L = ksReqs(); if (!L.length || !confirm(`Duyệt ${L.length} yêu cầu từ app Kho seri?`)) return; let n = 0;
+        for (const x of L) { try { await ksApply(x, pn(x.id)); n++; } catch(err){} }
+        toast(n === L.length ? `Đã duyệt ${n} yêu cầu` : `Đã duyệt ${n}/${L.length} – còn lại cần chọn tên sản phẩm`); }
+    } catch(err){ if (ok) ok.disabled = false; }
+    renderAll(); }, true);
   function renderWH(){ try { drawTang(); } catch(e){}
     whDay = whDay || iso(new Date());
     $("#whSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.w === whTab));
@@ -6421,8 +6474,9 @@ window.APP_BUILD = "2026-12-20.104";
     const tk = tickets.filter(t => t.stage === "cho_kho").sort((a,b) => (a.updatedAt||"").localeCompare(b.updatedAt||""));
     const wait = orders.filter(o => o.stage === "cho_xk").sort((a,b) => (isUrgent(b) - isUrgent(a)) || (a.createdAt||"").localeCompare(b.createdAt||""));
     const nLkr = tickets.filter(t => t.stage === "cho_lktra").length;
-    $("#whCnt").textContent = wait.length + cx.length + tk.length + nLkr ? `(${wait.length + cx.length + tk.length + nLkr})` : "";
-    $("#whList").innerHTML = lkReturnCards() + tk.map(t => tkCard(t, `<div class="sub" style="margin:6px 0">🧰 ${t.exchange ? `Đổi mới: nhận máy cũ SN ${esc(t.serial)}, giao máy mới ${esc(t.exchange.newProduct || t.product)} SN <b>${esc(t.exchange.newSerial)}</b>` : `${TYPE[t.type]}: nhận máy vào kho, chuẩn bị linh kiện rồi chuyển Kỹ thuật`}</div>
+    const nKs = ksReqs().length;
+    $("#whCnt").textContent = wait.length + cx.length + tk.length + nLkr + nKs ? `(${wait.length + cx.length + tk.length + nLkr + nKs})` : "";
+    $("#whList").innerHTML = ksReqHtml() + lkReturnCards() + tk.map(t => tkCard(t, `<div class="sub" style="margin:6px 0">🧰 ${t.exchange ? `Đổi mới: nhận máy cũ SN ${esc(t.serial)}, giao máy mới ${esc(t.exchange.newProduct || t.product)} SN <b>${esc(t.exchange.newSerial)}</b>` : `${TYPE[t.type]}: nhận máy vào kho, chuẩn bị linh kiện rồi chuyển Kỹ thuật`}</div>
         ${t.snWarn?.length && !t.snOk ? `<div class="found" style="background:var(--badbg);color:var(--bad)">⚠️ <b>CẢNH BÁO SERI TRÙNG – cần Kho duyệt</b><br>${t.snWarn.map(w => "• " + esc(w)).join("<br>")}</div>
         <div class="cardbtns"><button class="btn danger" data-snno="${esc(t.id)}">✖ Không duyệt – trả lại khách</button><button class="btn okb" data-snok="${esc(t.id)}">✔ Đã kiểm tra – duyệt</button></div>`
         : `${t.snWarn?.length ? `<div class="sub" style="color:var(--ok)">✔ Kho đã duyệt cảnh báo seri</div>` : ""}<div class="cardbtns"><button class="btn pri" data-khok="${esc(t.id)}">${t.exchange && !t.stockOut ? "📦 Xuất máy mới – báo Vận chuyển" : t.exchange ? "✔ Kho giao máy mới – chuyển Vận chuyển" : t.action ? "✔ Kho bàn giao – chuyển Vận chuyển" : "✔ Kho đã nhận hàng – chuyển Kỹ thuật"}</button></div>`}`)).join("") + cx.map(o => odCard(o, `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Hàng trả lại kho – ${esc(o.cancelReq?.by || "")} yêu cầu: ${esc(o.cancelReq?.reason || "")}</div>
@@ -8065,7 +8119,7 @@ window.APP_BUILD = "2026-12-20.104";
     if (mode === "week") { const s = new Date(d); s.setDate(d.getDate() - (d.getDay() + 6) % 7); const e = new Date(s); e.setDate(s.getDate() + 7); const l = new Date(e); l.setDate(e.getDate() - 1); return {s, e, label: `Tuần ${fmt(iso(s))} – ${fmt(iso(l))}`}; }
     const s = new Date(d.getFullYear(), d.getMonth(), 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 1); return {s, e, label: `Tháng ${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`};
   }
-  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
+  const exIn = (s, e) => expenses.filter(x => { if (["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask", "ksreq"].includes(x.kind)) return false; const t = new Date((x.date || "") + "T12:00:00"); return t >= s && t < e; });
   function exSum(L){
     const cat = {}; let cty = 0, nCty = 0, kh = 0, nKh = 0, goods = 0, goodsDebt = 0, shipCharge = 0;
     L.forEach(x => { const c = exCash(x), k = exKind(x);
@@ -9320,7 +9374,7 @@ window.APP_BUILD = "2026-12-20.104";
   const miniTable = (head, rows, numFrom = 1) => rows.length ? `<table class="ptable"><tr>${head.map((h, j) => `<th style="${j ? "" : "text-align:left;width:auto"}">${esc(h)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((v, j) => `<td>${j === 0 ? v : `<b>${typeof v === "number" ? v.toLocaleString("vi-VN") : esc(v)}</b>`}</td>`).join("")}</tr>`).join("")}</table>` : `<div class="empty">Không có dữ liệu trong kỳ.</div>`;
 
   /* ================= 📑 BÁO CÁO CUỐI NGÀY (Giám đốc): tồn kho + doanh thu, tải Excel ================= */
-  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask"];
+  const NOCOST = ["nhanvien", "bangluong", "chamcong", "cclog", "cc_cfg", "muon", "fw", "fw_cfg", "swsale", "kkreq", "lkmuon", "lmreq", "upreq", "ctreq", "oddraft", "hdin", "hdout", "gdtask", "ksreq"];
   const gdDayVal = () => $("#gdDay")?.value || iso(new Date());
   const gdDayTo = () => { const a = gdDayVal(), b = $("#gdDay2")?.value || a; return b < a ? a : b; };
   const gdLbl = () => { const a = gdDayVal(), b = gdDayTo(); return a === b ? `Ngày ${fmt(a)}` : `Từ ${fmt(a)} đến ${fmt(b)}`; };
