@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.106";
+window.APP_BUILD = "2026-12-20.107";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5962,7 +5962,7 @@ window.APP_BUILD = "2026-12-20.106";
         ${o.note ? `<dt>Ghi chú</dt><dd>${esc(o.note)}</dd>` : ""}
       </dl>
       <table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>SL</th><th>BH</th></tr>
-        ${(o.lines||[]).map((l,i) => `<tr><td>${l.gift ? "🎁 <i>Tặng:</i> " : ""}${esc(l.product)}${snOf(o,i).length || (l.photos || []).length ? `<div class="sub">${snOf(o,i).length ? "SN: " + snOf(o,i).map(esc).join(", ") : ""} ${photoBtn(l.photos, "Seri – " + l.product)}</div>` : ""}</td><td><b>${l.qty}</b></td><td>${l.months ? l.months + "th" : "—"}</td></tr>`).join("")}</table>
+        ${(o.lines||[]).map((l,i) => { const sn = snOf(o,i), ac = (l.actCodes||[]).filter(Boolean), mc = (l.macs||[]).filter(Boolean); return `<tr><td>${l.gift ? "🎁 <i>Tặng:</i> " : ""}${esc(l.product)}${sn.length || ac.length || mc.length || (l.photos || []).length ? `<div class="sub">${sn.length ? "SN: " + sn.map(esc).join(", ") : ""}${ac.length ? `<br>🔑 ${ac.map(esc).join(", ")}` : ""}${mc.length ? `<br>🖥️ ${mc.map(esc).join(", ")}` : ""} ${photoBtn(l.photos, "Seri – " + l.product)}</div>` : ""}</td><td><b>${l.qty}</b></td><td>${l.months ? l.months + "th" : "—"}</td></tr>`; }).join("")}</table>
       <h3 style="font-size:15px;margin:14px 0 4px">Quá trình</h3>
       <div class="tl">${(o.history||[]).map(h => `<div><b>${esc(OSTAGES[h.stage]?.label||h.stage)}</b><br><span class="sub">${esc(h.by)} · ${fmtTime(h.at)}</span>${h.note ? `<br>${esc(noteView(h.note))}` : ""}</div>`).join("")}</div>
       ${canCancel(o) ? `<div id="cxBox" class="hide" style="margin-top:12px;padding:10px;border:1px solid var(--bad);border-radius:10px">
@@ -5992,9 +5992,68 @@ window.APP_BUILD = "2026-12-20.106";
     }
     if (canEditInfo()) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="oInfo">✏️ Sửa thông tin khách (tên, SĐT, địa chỉ)</button></div>`);
       $("#oInfo").onclick = () => { close("detailBg"); openEditInfo("od", o.id); }; }
+    if (isWh() && o.stage !== "huy" && (o.lines || []).some(l => !l.direct)) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="oEditSn">✏️ Sửa số seri / mã / MAC (chỉ đơn này)</button></div>`);
+      $("#oEditSn").onclick = () => { close("detailBg"); openEditOrderSn(o.id); }; }
     if (boss) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="oPurge" style="color:var(--bad);border-color:var(--bad)">🗑 Xóa vĩnh viễn đơn (đơn test / nhập nhầm)</button></div>`);
       $("#oPurge").onclick = () => { close("detailBg"); openPurge("od", o.id); }; }
     open("detailBg");
+  }
+  // ✏️ Sửa số seri / mã kích hoạt / MAC CHỈ cho 1 đơn (gõ nhầm seri lúc xuất) – tự cập nhật tồn kho + sổ bảo hành
+  function openEditOrderSn(id){
+    const o = orders.find(x => x.id === id); if (!o) return;
+    const F = $("#actForm");
+    const rows = (o.lines || []).map((l, i) => ({l, i})).filter(x => !x.l.direct);
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">✏️ Sửa seri / mã / MAC – đơn ${esc(o.code)}</h2>
+      <div class="sub">Chỉ sửa cho <b>riêng đơn này</b>. Sửa đúng seri thì <b>sổ bảo hành</b> và <b>tồn kho</b> tự cập nhật theo (seri gỡ ra quay lại kho, seri mới trừ kho).</div>
+      ${rows.map(({l, i}) => { const ha = hasAct(l.product), sn = snOf(o, i), ac = l.actCodes || [], mc = l.macs || []; return `<div style="margin-top:10px;padding:9px 10px;border:1.5px solid #7c3aed;border-radius:12px;background:rgba(124,58,237,.04)">
+        <div style="font-weight:700">${l.gift ? "🎁 Tặng: " : ""}${esc(l.product)} <span class="sub">× ${l.qty}${l.months ? ` · BH ${l.months} tháng` : " · không BH"}</span></div>
+        <label style="margin-top:6px">🔢 Số seri <span class="sub">(mỗi dòng 1 seri)</span></label>
+        <textarea class="eos" data-i="${i}" rows="${Math.min(12, Math.max(2, sn.length || 1))}" placeholder="525xxxxx">${esc(sn.join("\n"))}</textarea>
+        ${ha ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+          <div><div class="sub" style="color:#7c3aed;font-weight:700">🔑 Mã kích hoạt</div><textarea class="eoa" data-i="${i}" rows="${Math.min(12, Math.max(1, ac.length || 1))}" placeholder="(mỗi dòng 1 mã – đúng thứ tự seri)">${esc(ac.join("\n"))}</textarea></div>
+          <div><div class="sub" style="color:#7c3aed;font-weight:700">🖥️ Máy MAC</div><textarea class="eom" data-i="${i}" rows="${Math.min(12, Math.max(1, mc.length || 1))}" placeholder="(mỗi dòng 1 MAC – đúng thứ tự seri)">${esc(mc.join("\n"))}</textarea></div>
+        </div>` : ""}
+      </div>`; }).join("")}
+      <label style="margin-top:10px">Lý do sửa <span class="sub">(không bắt buộc)</span></label><input name="eoswhy" placeholder="VD: gõ nhầm số seri lúc xuất" autocomplete="off">
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu đơn này</button></div>`;
+    actCtx = {run: async () => {
+      const now = new Date().toISOString();
+      const lines = JSON.parse(JSON.stringify(o.lines || []));
+      const oldAll = new Set((o.lines || []).flatMap((l, i) => snOf(o, i)).map(keySN));
+      const read = (cls, i) => (F.querySelector(`.${cls}[data-i="${i}"]`)?.value || "").split(/\r?\n/);
+      const trim = a => { const b = a.slice(); while (b.length && !b[b.length - 1]) b.pop(); return b; };
+      // chặn seri mới đang thuộc đơn KHÁC (không phải seri sẵn có của đơn này)
+      for (const {i} of rows) for (const sn of read("eos", i).map(s => s.trim()).filter(Boolean)) {
+        const x = findStock(sn); if (x && x.status !== "in" && x.orderCode && x.orderCode !== o.code && !oldAll.has(keySN(sn))) { toast(`Seri ${sn} đang thuộc đơn khác (${x.orderCode}) – không dùng được`); throw new Error("x"); } }
+      const stPut = [], regPut = [], regDel = [], chLog = [];
+      for (const {l, i} of rows) {
+        const ha = hasAct(l.product), oldSn = snOf(o, i);
+        const newSn = read("eos", i).map(s => s.trim()).filter(Boolean);
+        const acts = ha ? read("eoa", i).map(s => s.trim()) : [], macs = ha ? read("eom", i).map(s => s.trim()) : [];
+        if (newSn.join("|") !== oldSn.join("|")) chLog.push(`${l.product}: ${oldSn.join(", ") || "—"} → ${newSn.join(", ") || "—"}`);
+        lines[i].serials = newSn;
+        if (ha) { if (trim(acts).length) lines[i].actCodes = acts.slice(0, Math.max(newSn.length, trim(acts).length)); else delete lines[i].actCodes;
+          if (trim(macs).length) lines[i].macs = macs.slice(0, Math.max(newSn.length, trim(macs).length)); else delete lines[i].macs; }
+        const newKeys = new Set(newSn.map(keySN));
+        // seri gỡ ra → quay về kho (nếu đang out cho đơn này) + xóa sổ BH do đơn này tạo
+        for (const sn of oldSn) { if (newKeys.has(keySN(sn))) continue;
+          const x = findStock(sn); if (x && x.status !== "in" && x.orderCode === o.code) { const c = Object.assign({}, x, {status: "in", returnedAt: now, returnNote: `Sửa seri đơn ${o.code}`}); delete c.orderCode; delete c.outAt; delete c.customer; stPut.push(c); }
+          const r = findReg(sn); if (r && r.orderCode === o.code && !r.fromFile) regDel.push(r.id); }
+        // seri mới → trừ kho + ghi sổ BH
+        const mo = Number(l.months) || 0;
+        newSn.forEach((sn, k) => { const x = findStock(sn);
+          if (x && x.status === "in") { const c = Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: x.outAt || now}); stPut.push(c); }
+          const ac = acts[k] || "", mc = macs[k] || "";
+          if (mo > 0) { const r = findReg(sn); regPut.push(Object.assign({}, r || {id: uid(), createdAt: now}, {serial: sn, customer: o.customer, phone: o.phone || "", product: l.product, purchaseDate: o.saleDate, months: mo, orderCode: o.code, updatedAt: now}, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}));
+          } else if (ac || mc) { const r = findReg(sn); if (r) regPut.push(Object.assign({}, r, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}, {updatedAt: now})); } });
+      }
+      const why = F.eoswhy.value.trim();
+      await advanceOrder(o, o.stage, `✏️ Sửa seri/MAC đơn này${chLog.length ? ": " + chLog.join(" · ") : " (sửa mã/MAC)"}${why ? " – " + why : ""}`, {lines});
+      if (stPut.length) await putMany("st", stPut);
+      for (const rid of regDel) await delDoc("reg", rid);
+      if (regPut.length) await putMany("reg", regPut);
+    }, after: () => { toast(`Đã sửa seri/MAC đơn ${o.code}`); showOrder(o.id); }};
+    open("actBg");
   }
   // ---- Bảng tra tồn kho (đầu tab Bán hàng): Tên sản phẩm · Tồn kho · Link ----
   function drawLook(){
