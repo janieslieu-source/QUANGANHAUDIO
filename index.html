@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.105";
+window.APP_BUILD = "2026-12-20.106";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6723,18 +6723,22 @@ window.APP_BUILD = "2026-12-20.105";
     });
     // 🔍 Tìm seri trong danh sách chọn seri: gõ → chỉ hiện dòng khớp (theo seri / mã kích hoạt / MAC / lô)
     // Seri gõ ra mà danh sách không có → tra khắp kho, báo RÕ LÝ DO (đã xuất / khác sản phẩm / seri phụ của bộ)
+    // mã đơn / phiếu bấm được → mở xem đơn của khách (seri đã xuất cho ai)
+    const ocLink = code => { const has = orders.some(x => x.code === code) || tickets.some(x => x.code === code); return has ? `<a href="#" class="xkordlink" data-oc="${esc(code)}" style="color:#2563eb;font-weight:800;text-decoration:underline">${esc(code)}</a>` : esc(code); };
+    const openByCode = code => { const o2 = orders.find(x => x.code === code), t2 = tickets.find(x => x.code === code); if (!o2 && !t2) return; close("actBg"); actCtx = null; if (o2) showOrder(o2.id); else showDetail(t2.id); };
+    const bindOrdLinks = root => root && root.querySelectorAll(".xkordlink").forEach(a => a.onclick = e => { e.preventDefault(); openByCode(a.dataset.oc); });
     const diagSn = (raw, prod) => { const parts = snParts(raw), cand = parts.length ? parts : [raw];
       for (const sn of cand) { const x = findStock(sn); if (!x) continue;
         const sub = keySN(x.serial) !== keySN(sn);
-        if (x.status !== "in") return `⚠️ Seri ${sn} ĐÃ XUẤT KHO rồi${x.orderCode ? ` (đơn ${x.orderCode})` : x.outAt ? ` ngày ${fmt(x.outAt)}` : ""} – không còn trong kho để xuất.`;
-        if (norm(x.product) !== norm(prod)) return `⚠️ Seri ${sn} đang thuộc sản phẩm khác: "${x.product}". Đơn này xuất "${prod}" – chọn đúng sản phẩm hoặc sửa tên hàng cho khớp.`;
-        if (sub) return `📦 Seri ${sn} là seri phụ của bộ – seri chính là ${x.serial}. Hãy chọn theo seri chính ${x.serial} (chọn 1 bộ là đủ cả ${1 + (x.subSerials || []).length} seri).`;
-        return `✔ Seri ${sn} có trong kho đúng sản phẩm – thử xoá bớt ký tự để tìm, hoặc gõ thẳng vào ô bên dưới.`; }
+        if (x.status !== "in") return `⚠️ Seri ${esc(sn)} ĐÃ XUẤT KHO rồi${x.orderCode ? ` (đơn ${ocLink(x.orderCode)})` : x.outAt ? ` ngày ${fmt(x.outAt)}` : ""} – không còn trong kho để xuất.${orders.some(y => y.code === x.orderCode) || tickets.some(y => y.code === x.orderCode) ? ` <span class="sub">👆 bấm mã đơn để xem đơn của khách</span>` : ""}`;
+        if (norm(x.product) !== norm(prod)) return `⚠️ Seri ${esc(sn)} đang thuộc sản phẩm khác: "${esc(x.product)}". Đơn này xuất "${esc(prod)}" – chọn đúng sản phẩm hoặc sửa tên hàng cho khớp.`;
+        if (sub) return `📦 Seri ${esc(sn)} là seri phụ của bộ – seri chính là ${esc(x.serial)}. Hãy chọn theo seri chính ${esc(x.serial)} (chọn 1 bộ là đủ cả ${1 + (x.subSerials || []).length} seri).`;
+        return `✔ Seri ${esc(sn)} có trong kho đúng sản phẩm – thử xoá bớt ký tự để tìm, hoặc gõ thẳng vào ô bên dưới.`; }
       return null; };
     F5.querySelectorAll(".snsearch").forEach(inp => inp.addEventListener("input", () => {
       const i = inp.dataset.i, q = inp.value.trim().toLowerCase().replace(/\s+/g, ""), box = F5.querySelector(`.snpick[data-i="${i}"]`); if (!box) return;
       let shown = 0; box.querySelectorAll(".chip").forEach(c => { const hay = (c.dataset.sn + " " + c.textContent).toLowerCase().replace(/\s+/g, ""); const ok = !q || hay.includes(q); c.style.display = ok ? "" : "none"; if (ok) shown++; });
-      const nf = F5.querySelector(`.snsf[data-i="${i}"]`); if (nf) nf.textContent = q && !shown ? (diagSn(inp.value.trim(), o.lines[i].product) || "Không tìm thấy seri khớp – có thể gõ thẳng seri vào ô bên dưới.") : "";
+      const nf = F5.querySelector(`.snsf[data-i="${i}"]`); if (nf) { nf.innerHTML = q && !shown ? (diagSn(inp.value.trim(), o.lines[i].product) || "Không tìm thấy seri khớp – có thể gõ thẳng seri vào ô bên dưới.") : ""; bindOrdLinks(nf); }
     }));
     F5.querySelectorAll(".auto").forEach(b => b.onclick = () => {
       const i = Number(b.dataset.i), l = o.lines[i], used = new Set((o.lines||[]).flatMap((_, j) => j === i ? [] : snList(j)).map(keySN));
