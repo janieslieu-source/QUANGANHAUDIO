@@ -782,7 +782,7 @@
         <div class="two"><div><label>Từ ngày</label><input type="date" id="lsFrom"></div><div><label>Đến ngày</label><input type="date" id="lsTo"></div></div>
         <div class="row" style="margin-top:8px;gap:8px"><input id="lsQ" type="search" placeholder="Tìm khách hàng, seri, mã đơn, NCC…" autocomplete="off" style="flex:1"><button type="button" class="btn sm" id="lsAll">Toàn bộ thời gian</button></div>
         <div id="lsBody"></div>
-        <div class="btns"><button class="btn" id="lsFile" type="button">📊 Excel lịch sử kho</button></div></div>
+        <div class="btns" style="flex-wrap:wrap;gap:8px"><button class="btn" id="lsFile" type="button">📊 Excel (theo bộ lọc)</button><button class="btn pri" id="lsFileAll" type="button">📦 Excel TẤT CẢ sản phẩm trong kho</button></div></div>
       <div class="panel" data-w="muon"><h3>🤝 Mượn hàng</h3>
         <div class="seg" id="muType" style="margin:6px 0"><button type="button" data-t="khach" class="on">👤 Khách mượn</button><button type="button" data-t="cty">🏢 Công ty mượn</button></div>
         <div class="sub" id="muHint"></div>
@@ -978,7 +978,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.111";
+window.APP_BUILD = "2026-12-20.112";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6218,8 +6218,8 @@ window.APP_BUILD = "2026-12-20.111";
   }
   const lotName = L => L ? `Lô ${fmtTime(L.at) || "chưa rõ ngày"}${L.ref ? " · " + String(L.ref).replace(/^Nhập hàng – /, "") : ""}` : "";
   const allocText = e => e.alloc?.length ? e.alloc.map(a => `${a.qty} từ lô ${fmt(a.lot.at) || "?"}${a.lot.ref ? " (" + String(a.lot.ref).replace(/^Nhập hàng – /, "").slice(0, 30) + ")" : ""}`).join(" + ") + (e.short > 0 ? ` + ${e.short} không rõ lô` : "") : (e.short > 0 ? "không rõ lô (kho ghi thiếu)" : "");
-  function ledgerView(){
-    const p = $("#lsP").value.trim(), t = $("#lsT").value, q = norm($("#lsQ").value);
+  function ledgerView(allProd){
+    const p = allProd ? "" : $("#lsP").value.trim(), t = $("#lsT").value, q = norm($("#lsQ").value);
     const from = $("#lsFrom").value ? new Date($("#lsFrom").value + "T00:00:00") : null, to = $("#lsTo").value ? new Date($("#lsTo").value + "T23:59:59") : null;
     let led = buildLedgers(); if (p) led = led.filter(x => norm(x.name) === norm(p));
     const ev = led.flatMap(x => x.ev).filter(e => (!t || e.dir === t) && (!from || new Date(e.at) >= from) && (!to || new Date(e.at) <= to)
@@ -6253,8 +6253,8 @@ window.APP_BUILD = "2026-12-20.111";
   ["lsT", "lsFrom", "lsTo"].forEach(id => $("#" + id).addEventListener("change", drawLedger));   // ô sản phẩm / tìm kiếm đã vẽ lại khi gõ
   $("#lsFrom").addEventListener("change", () => { if ($("#lsFrom").value) delete $("#lsFrom").dataset.all; });
   $("#lsAll").onclick = () => { $("#lsFrom").value = ""; $("#lsFrom").dataset.all = "1"; $("#lsTo").value = ""; drawLedger(); };
-  $("#lsFile").onclick = () => {
-    const {led, ev, p} = ledgerView(), E = ev.slice().reverse();
+  const lsExport = ({led, ev, p}) => {
+    const E = ev.slice().reverse();
     const lots = led.flatMap(x => x.lots.map(L => [x.name, fmtTime(L.at), String(L.ref || "").replace(/^Nhập hàng – /, ""), L.sn ? "Có seri" : "Không seri", L.qty, L.qty - L.left, L.left, L.cost ? L.cost.unit : "",
       L.out.map(e => `${fmt(e.at)} ${e.customer || e.kind}${e.code ? " (" + e.code + ")" : ""} x${e.qty}`).join("; ")]));
     exportSheets(`Lich-su-kho_${p ? prId(p).slice(2, 30) + "_" : ""}${iso(new Date())}`, "Lịch sử kho", `${p || "Tất cả sản phẩm"} · ${$("#lsFrom").value ? fmt($("#lsFrom").value) : "từ đầu"} – ${$("#lsTo").value ? fmt($("#lsTo").value) : "nay"}`, [
@@ -6262,6 +6262,8 @@ window.APP_BUILD = "2026-12-20.111";
         rows: E.map(e => [fmtTime(e.at), e.dir === "in" ? "Nhập" : "Xuất", e.kind, e.name, e.qty, e.customer || "", e.code || "", (e.serials || []).join(", "), e.dir === "out" ? allocText(e) : lotName(e.lot), e.dir === "in" ? String(e.ref || "").replace(/^Nhập hàng – /, "") : (e.note || ""), e.cost && !hidePrice() ? e.cost.unit : "", e.by || ""].concat(p ? [e.bal] : []))},
       {name: "Các lô nhập", head: ["Sản phẩm", "Lô nhập ngày", "Nguồn / ghi chú", "Loại", "SL nhập", "Đã xuất", "Còn lại", "Giá vốn 1 SP (đ)", "Đã xuất cho"], rows: lots}]);
   };
+  $("#lsFile").onclick = () => lsExport(ledgerView());                 // theo bộ lọc đang chọn
+  if ($("#lsFileAll")) $("#lsFileAll").onclick = () => lsExport(ledgerView(true));   // TẤT CẢ sản phẩm trong kho (bỏ qua ô chọn sản phẩm)
 
   /* ================= HÀNG ĐỔI CHO KHÁCH & CẢNH BÁO SERI TRÙNG ================= */
   const exDate = t => t.exchange?.at || t.createdAt;
