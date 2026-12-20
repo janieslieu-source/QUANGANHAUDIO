@@ -978,7 +978,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.112";
+window.APP_BUILD = "2026-12-20.113";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4885,10 +4885,10 @@ window.APP_BUILD = "2026-12-20.112";
     const F = $("#actForm"), L = ctLeft(x), num = v => Math.max(0, parseInt(String(v).replace(/[^\d]/g, "")) || 0);
     F.innerHTML = `<div class="grab"></div><h2>➕ Xuất thêm / Sửa số lượng</h2>
       <div class="sub" style="margin-bottom:8px">🏗️ ${esc(x.name)} · 👤 ${esc(x.customer)} · 📍 ${esc(x.address)}</div>
-      ${L.length ? `<div class="sub" style="font-weight:700;color:var(--brand);margin:4px 0 2px">📦 Hàng đang ở công trình</div>` : ""}
+      ${L.length ? `<div class="sub" style="font-weight:700;color:var(--brand);margin:4px 0 2px">📦 Hàng đang ở công trình</div><div class="sub" style="margin-bottom:2px">Sửa số lượng ở ô, hoặc bấm <b style="color:var(--bad)">✕</b> với mặt hàng <b>khách không lấy</b> (trả hết về kho).</div>` : ""}
       ${L.map((r, i) => (r.sns && r.sns.length)
-        ? `<div style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div><b>${esc(r.name)}</b> <span class="sub">· còn ${r.left} · có seri</span></div><div class="sub">Hàng có seri: bớt bằng <b>↩️ Trả về kho</b>, thêm máy ở ô <b>➕</b> bên dưới</div></div>`
-        : `<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:78px;flex:0 0 auto;text-align:center"></div>`).join("")}
+        ? `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`
+        : `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:70px;flex:0 0 auto;text-align:center"><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`).join("")}
       <div class="sub" style="font-weight:700;color:var(--brand);margin:12px 0 2px">➕ Xuất thêm hàng mới (trừ kho ngay)</div>
       <div id="ctmRows"></div>
       <button type="button" class="btn sm" id="ctmAdd" style="width:auto;margin-top:6px">➕ Thêm mặt hàng khác</button>
@@ -4896,10 +4896,18 @@ window.APP_BUILD = "2026-12-20.112";
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">💾 Lưu & cập nhật kho</button></div>`;
     lmAddRow("ctm");
     $("#ctmAdd").onclick = () => { lmAddRow("ctm"); $("#ctmRows").lastElementChild.querySelector(".lmn").focus(); };
+    const removeIdx = new Set();   // các mặt hàng khách KHÔNG lấy → trả hết về kho
     const sumF = () => { const box = $("#ctmSum"); if (!box) return; let add = 0, ret = 0;
-      F.querySelectorAll(".ctmq").forEach(el => { const d = num(el.value) - L[+el.dataset.i].left; if (d > 0) add += d; else ret += -d; });
+      F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d > 0) add += d; else ret += -d; });
+      removeIdx.forEach(i => { const r = L[i]; ret += (r.sns && r.sns.length) ? r.remSns.length : r.left; });
       [...document.querySelectorAll("#ctmRows .lmrow")].forEach(el => { if (el.querySelector(".lmn").value.trim()) add += Math.max(1, parseInt(el.querySelector(".lmq").value) || 1); });
       box.innerHTML = (add ? `➕ Xuất thêm khỏi kho: <b>${add}</b> cái` : "") + (add && ret ? " · " : "") + (ret ? `↩️ Trả lại kho: <b>${ret}</b> cái` : "") + (!add && !ret ? "Chưa có thay đổi" : ""); };
+    F.querySelectorAll(".ctmx").forEach(btn => btn.addEventListener("click", () => { const i = +btn.dataset.i, row = btn.closest(".ctmrow"), on = !removeIdx.has(i);
+      if (on) removeIdx.add(i); else removeIdx.delete(i);
+      row.style.opacity = on ? ".55" : ""; row.style.background = on ? "var(--badbg)" : "";
+      const nm = row.querySelector(".ctmname"); if (nm) nm.style.textDecoration = on ? "line-through" : "";
+      const q = row.querySelector(".ctmq"); if (q) q.disabled = on;
+      btn.textContent = on ? "↩️ Hoàn lại" : "✕"; btn.title = on ? "Khách vẫn lấy – bỏ đánh dấu" : "Khách không lấy – trả hết về kho"; sumF(); }));
     F.querySelectorAll(".ctmq").forEach(el => el.addEventListener("input", sumF));
     $("#ctmRows").addEventListener("input", sumF); sumF();
     actCtx = {run: async () => {
@@ -4909,10 +4917,11 @@ window.APP_BUILD = "2026-12-20.112";
       { const k = nall.map(keySN), d = k.find((s, i) => k.indexOf(s) !== i); if (d) { toast("Seri bị trùng: " + d); throw new Error("x"); }
         const o = nall.find(s => { const st = findStock(s); return st && st.status !== "in"; }); if (o) { toast(`Seri ${o} đã xuất ở ${findStock(o).orderCode || "đơn khác"}`); throw new Error("x"); } }
       if (newRows.length && !lmStockOk(newRows)) throw new Error("x");   // chuẩn hóa tên + kiểm tồn
-      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i, d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
+      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
       for (const e of edits) if (e.d > 0) { const k = stockOf(e.name) || 0; if (k < e.d) { toast(`${e.name}: kho chỉ còn ${k}, không xuất thêm ${e.d} được`); throw new Error("x"); } }
-      if (!newRows.length && !edits.length) { toast("Chưa có thay đổi nào"); throw new Error("x"); }
+      if (!newRows.length && !edits.length && !removeIdx.size) { toast("Chưa có thay đổi nào"); throw new Error("x"); }
       if (!confirm(`Cập nhật hàng công trình "${x.name}" – trừ / cộng kho ngay?`)) throw new Error("x");
+      const stIn = [];   // ✕ khách không lấy → trả hết về kho
       const inSt = r => (r.sns || []).filter(sn => findStock(sn)?.status === "in");
       newRows.forEach(r => { inSt(r).forEach(sn => outs.push(Object.assign({}, findStock(sn), {status: "out", orderCode: x.code, customer: x.customer, outAt: now, outKind: "congtrinh"})));
         const nonSn = r.qty - inSt(r).length; if (nonSn > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: -nonSn, at: now, kind: "congtrinh", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Xuất thêm công trình ${x.name} – ${x.address}`, by: actor()});
@@ -4922,9 +4931,15 @@ window.APP_BUILD = "2026-12-20.112";
       edits.forEach(e => { const z = nr.find(t => norm(t.name) === norm(e.name)); if (!z) return;
         if (e.d > 0) z.qty = (z.qty || 0) + e.d; else z.back = (z.back || 0) + (-e.d);
         mvs.push({id: "mv_" + uid(), product: e.name, qty: -e.d, at: now, kind: e.d > 0 ? "congtrinh" : "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `${e.d > 0 ? "Chỉnh tăng – xuất thêm" : "Chỉnh giảm – trả về kho"} công trình ${x.name}`, by: actor()}); });
-      if (outs.length) await putMany("st", outs);
+      removeIdx.forEach(i => { const r = L[i], z = nr.find(t => norm(t.name) === norm(r.name)); if (!z) return;   // ✕ khách không lấy → trả hết về kho
+        if (r.sns && r.sns.length) { z.back = (z.back || 0) + r.remSns.length; z.snBack = (z.snBack || []).concat(r.remSns);
+          const back = r.remSns.map(findStock).filter(s => s && s.status === "out" && s.orderCode === x.code).map(s => { const c = Object.assign({}, s, {status: "in", returnedAt: now, returnNote: `Công trình ${x.name} – khách không lấy`}); delete c.orderCode; delete c.outAt; delete c.outKind; delete c.customer; return c; });
+          stIn.push(...back);
+          const q2 = r.remSns.length - back.length; if (q2 > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: q2, at: now, kind: "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Khách không lấy – trả về kho ${x.name}`, by: actor()}); }
+        else { z.back = (z.back || 0) + r.left; if (r.left > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: r.left, at: now, kind: "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Khách không lấy – trả về kho ${x.name}`, by: actor()}); } });
+      if (outs.length || stIn.length) await putMany("st", outs.concat(stIn));
       if (mvs.length) await putMany("mv", mvs);
-      const parts = []; if (newRows.length) parts.push("➕ thêm " + newRows.map(r => r.name + " ×" + r.qty).join(", ")); edits.forEach(e => parts.push((e.d > 0 ? "tăng " : "giảm ") + e.name + " " + (e.d > 0 ? "+" + e.d : e.d)));
+      const parts = []; if (newRows.length) parts.push("➕ thêm " + newRows.map(r => r.name + " ×" + r.qty).join(", ")); edits.forEach(e => parts.push((e.d > 0 ? "tăng " : "giảm ") + e.name + " " + (e.d > 0 ? "+" + e.d : e.d))); removeIdx.forEach(i => parts.push("✕ khách không lấy " + L[i].name));
       const totLeft = nr.reduce((t, r) => t + (r.qty || 0) - (r.back || 0) - (r.used || 0), 0);
       await put("ex", Object.assign({}, x, {rows: nr}, totLeft ? {} : {status: "done", doneAt: now}, {updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: "🏗️ " + parts.join(" · ") + " – " + x.name + (totLeft ? "" : " · công trình đã chốt xong")}])}));
       pushTo(role === "wh" ? (x.fromRole || "kt") : "wh", "🏗️ Cập nhật hàng công trình", `${x.name}: ${parts.join("; ")}`); toast("Đã cập nhật hàng công trình và kho"); }, after: () => drawCt()};
