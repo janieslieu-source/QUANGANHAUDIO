@@ -978,7 +978,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.110";
+window.APP_BUILD = "2026-12-20.111";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4560,8 +4560,9 @@ window.APP_BUILD = "2026-12-20.110";
       if (act) { const rs = rowEls().map(r => ({sn: r.querySelector(".sasn").value.trim(), a: r.querySelector(".saact").value.trim(), m: r.querySelector(".samac").value.trim()})).filter(r => r.sn || r.a || r.m);
         nSet = rs.length; sns = rs.map(r => r.sn).filter(Boolean); }
       else { nSet = L().length; sns = allSns(); }
-      const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x)), hasOut = has.filter(x => findStock(x).status !== "in"), hasIn = has.filter(x => findStock(x).status === "in");
-      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (hasOut.length ? ` · <b style="color:var(--bad)">🚫 ĐÃ XUẤT KHO rồi: ${hasOut.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:var(--bad)">👆 chạm để xem đơn đã bán</span>` : "") + (hasIn.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${hasIn.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : ""); };
+      const mergedKeys = new Set([...saMerge.keys()]); if (act) rowEls().forEach(r => { if (r.dataset.merge === "1") { const s = r.querySelector(".sasn").value.trim(); if (s) mergedKeys.add(keySN(s)); } });
+      const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x)), merged = has.filter(x => mergedKeys.has(keySN(x))), hasOut = has.filter(x => findStock(x).status !== "in" && !mergedKeys.has(keySN(x))), hasIn = has.filter(x => findStock(x).status === "in" && !mergedKeys.has(keySN(x)));
+      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (hasOut.length ? ` · <b style="color:var(--bad)">🚫 ĐÃ XUẤT KHO rồi: ${hasOut.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:var(--bad)">👆 chạm để xem đơn đã bán</span>` : "") + (hasIn.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${hasIn.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : "") + (merged.length ? ` · <b style="color:var(--ok)">✅ đã chọn gộp: ${merged.map(esc).join(", ")}</b>` : ""); };
     const fitTA = () => { try { T.style.height = "auto"; T.style.height = Math.min(Math.max(T.scrollHeight + 4, 90), 300) + "px"; } catch(e){} };   // ô seri tự cao theo số dòng (tối đa ~10 dòng)
     attachPicker(P, P.nextElementSibling, upd, false, true); P.addEventListener("input", upd); P.addEventListener("input", () => { $("#saDupBox").innerHTML = ""; saMerge.clear(); }); T.addEventListener("input", () => { upd(); fitTA(); });
     // thêm các dòng (mỗi dòng = 1 bộ); bỏ bộ nào có seri đã nằm trong ô hoặc đã có trong kho
@@ -4613,8 +4614,8 @@ window.APP_BUILD = "2026-12-20.110";
         else { const have = new Set(allSns().map(keySN)), add = [];
           mg.forEach(x => { if (have.has(keySN(x.serial))) { saMerge.set(keySN(x.serial), x); n++; return; } add.push([x.serial].concat(x.subSerials || []).join("-")); saMerge.set(keySN(x.serial), x); n++; });
           if (add.length) { const cur = T.value.trim(); T.value = (cur ? cur + "\n" : "") + add.join("\n"); } upd(); fitTA(); }
-        mb.disabled = true; mb.textContent = `✅ Đã chọn gộp ${n} máy – kiểm tra rồi bấm Lưu`;
-        toast(`Đã chọn gộp ${n} máy – bấm Lưu để cập nhật`); }; };
+        upd(); drawSaDups(outs, ex);   // đã chọn gộp xong → bỏ khung cảnh báo (chỉ giữ lại seri đã xuất kho nếu có)
+        toast(`✅ Đã chọn gộp ${n} máy – bấm Lưu để cập nhật`); }; };
     // 👆 chạm vào seri "đã có trong kho" ở dòng tóm tắt → hiện thông tin máy cũ + tự đánh dấu gộp để bổ sung mã / Mac
     const saClickDup = sn => { const x = findStock(sn), ex = prodOf(); if (!x || !ex) return;
       drawSaDups([x], ex); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"});
