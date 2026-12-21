@@ -978,7 +978,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.115";
+window.APP_BUILD = "2026-12-21.116";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6614,7 +6614,7 @@ window.APP_BUILD = "2026-12-20.115";
         <div class="cardbtns"><button class="btn danger" data-snno="${esc(t.id)}">✖ Không duyệt – trả lại khách</button><button class="btn okb" data-snok="${esc(t.id)}">✔ Đã kiểm tra – duyệt</button></div>`
         : `${t.snWarn?.length ? `<div class="sub" style="color:var(--ok)">✔ Kho đã duyệt cảnh báo seri</div>` : ""}<div class="cardbtns"><button class="btn pri" data-khok="${esc(t.id)}">${t.exchange && !t.stockOut ? "📦 Xuất máy mới – báo Vận chuyển" : t.exchange ? "✔ Kho giao máy mới – chuyển Vận chuyển" : t.action ? "✔ Kho bàn giao – chuyển Vận chuyển" : "✔ Kho đã nhận hàng – chuyển Kỹ thuật"}</button></div>`}`)).join("") + cx.map(o => odCard(o, `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Hàng trả lại kho – ${esc(o.cancelReq?.by || "")} yêu cầu: ${esc(o.cancelReq?.reason || "")}</div>
         <div class="cardbtns"><button class="btn pri" data-cxok="${esc(o.id)}">✔ Đồng ý – hàng đã về kho</button><button class="btn danger" data-cxno="${esc(o.id)}">✖ Không duyệt</button></div>`)).join("")
-      + (wait.length ? wait.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-xk="${esc(o.id)}">📦 Xuất kho</button></div>`)).join("")
+      + (wait.length ? wait.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-xk="${esc(o.id)}">📦 Xuất kho</button></div>${xkDraftHas(o.id) ? `<div class="sub" style="margin-top:4px;color:#b45309;font-weight:700">💾 Đang có bản lưu tạm – bấm 📦 Xuất kho để gõ tiếp</div>` : ""}`)).join("")
       : cx.length ? "" : `<div class="empty">Không có đơn chờ xuất.</div>`);
     bindCards($("#whList"));
     $("#whList").querySelectorAll("[data-khok]").forEach(b => b.onclick = async e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.khok); if (!t) return; b.disabled = true;
@@ -6799,6 +6799,7 @@ window.APP_BUILD = "2026-12-20.115";
           <input id="xkCxWhy" placeholder="VD: khách báo hủy, đặt nhầm…" autocomplete="off">
           <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" id="xkCxNo" style="flex:1">↩️ Không hủy</button><button type="button" class="btn danger" id="xkCxOk" style="flex:1">❌ Xác nhận hủy đơn</button></div>
         </div></div>` : ""}
+      <button type="button" class="btn" id="xkDraftSave" style="width:100%;margin-top:12px;background:#f59e0b;color:#fff;border-color:#f59e0b;font-weight:700">💾 Lưu tạm (gõ tiếp sau – chưa xuất kho)</button>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">✅ Xác nhận xuất kho</button></div>`;
     const snList = i => F5.querySelector(`.sn[data-i="${i}"]`).value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
     // cách xác nhận seri từng dòng: nhap = gõ/chọn seri · anh = chụp ảnh tem seri (không cần gõ) · khong = hàng nhỏ, không seri
@@ -6955,8 +6956,37 @@ window.APP_BUILD = "2026-12-20.115";
         for (let j = 0; j < n; j++) { const v = (base + BigInt(j)).toString().padStart(width, "0"); last = v; if (have.has(keySN(v))) continue; have.add(keySN(v)); addRow(v); add++; }
         toast(add ? `Đã tạo ${add} máy (seri ${start} … ${last})` : "Các seri này đã có trong danh sách"); F5.querySelector(`.xkqn[data-i="${i}"]`).value = ""; };
     });
+    // 💾 Gom dữ liệu đang gõ của form để lưu tạm (theo từng dòng hàng)
+    const xkCollect = () => ({ at: Date.now(), code: o.code, lines: (o.lines || []).map((l, i) => ({
+      sn: F5.querySelector(`.sn[data-i="${i}"]`)?.value || "", act: F5.querySelector(`.xkact[data-i="${i}"]`)?.value || "",
+      mac: F5.querySelector(`.xkmac[data-i="${i}"]`)?.value || "", qty: F5.querySelector(`.xkqty[data-i="${i}"]`)?.value || "",
+      gift: F5.querySelector(`.xkgift[data-i="${i}"]`)?.value || "", giftself: !!F5.querySelector(`.xkgiftself[data-i="${i}"]`)?.checked, mode: modes[i] })) });
+    const xkHasC = d => !!(d && d.lines && d.lines.some(x => (x.sn || "").trim() || (x.act || "").trim() || (x.mac || "").trim() || x.giftself || Number(x.gift) > 0));
+    // 📝 Mở lại bản lưu tạm (nếu có) → điền lại đúng chỗ đã gõ
+    const draft = xkDraftGet(id);
+    if (xkHasC(draft)) {
+      draft.lines.forEach((d, i) => {
+        if (!o.lines[i]) return;
+        const set = (sel, v) => { const el = F5.querySelector(sel); if (el && v) el.value = v; };
+        set(`.sn[data-i="${i}"]`, d.sn); set(`.xkact[data-i="${i}"]`, d.act); set(`.xkmac[data-i="${i}"]`, d.mac);
+        set(`.xkqty[data-i="${i}"]`, d.qty); set(`.xkgift[data-i="${i}"]`, d.gift);
+        const gs = F5.querySelector(`.xkgiftself[data-i="${i}"]`); if (gs) gs.checked = !!d.giftself;
+        if (d.mode) modes[i] = d.mode;
+        // giữ đúng mã kích hoạt / MAC đã gõ tay cho từng seri (không bị tự điền đè khi mở lại)
+        const sns = (d.sn || "").split(/\r?\n/).map(x => x.trim()), al = (d.act || "").split(/\r?\n/), ml = (d.mac || "").split(/\r?\n/);
+        sns.forEach((sn, k) => { if (!sn) return; if ((al[k] || "").trim()) manAct[i + "|" + keySN(sn)] = al[k].trim(); if ((ml[k] || "").trim()) manMac[i + "|" + keySN(sn)] = ml[k].trim(); });
+        if ((d.act || d.mac) && !hasAct(o.lines[i].product)) { const on = F5.querySelector(`.xkactOn[data-i="${i}"]`); if (on) on.checked = true; const w = F5.querySelector(`.xkactW[data-i="${i}"]`); if (w) w.classList.remove("hide"); }
+      });
+      drawModes();
+      setTimeout(() => toast("📝 Đã mở lại bản lưu tạm – gõ tiếp rồi bấm Xác nhận xuất kho"), 60);
+    }
+    // 💾 Nút Lưu tạm: lưu lại rồi đóng (mở lại đơn này để gõ tiếp)
+    F5.querySelector("#xkDraftSave").onclick = () => { xkDraftSet(id, xkCollect()); toast("💾 Đã lưu tạm – mở lại đơn này để gõ tiếp"); close("actBg"); actCtx = null; };
+    // tự động lưu khi đang gõ (phòng khi lỡ đóng) – không hiện thông báo
+    let xkSaveT = null; F5.addEventListener("input", () => { clearTimeout(xkSaveT); xkSaveT = setTimeout(() => { const d = xkCollect(); if (xkHasC(d)) xkDraftSet(id, d); }, 800); });
     // 🔑 Đầu / box: KHÔNG tự chọn seri khi mở – Kho tự bấm chọn (hoặc dùng nút ⚡ Chọn tự động / ⚡ Lấy N seri trong kho)
     actCtx = {run: async () => {
+      clearTimeout(xkSaveT);
       // seri phụ của hàng bộ → đổi về seri chính của bộ (bỏ trùng)
       const setsAll = (o.lines||[]).map((l,i) => modes[i] === "khong" ? {sets: [], per: 1, rem: 0} : setsOf(i));
       for (let i = 0; i < setsAll.length; i++) if (setsAll[i].rem) { toast(`${o.lines[i].product}: hàng bộ ${setsAll[i].per} seri – bộ cuối mới có ${setsAll[i].rem} seri, nhập thêm cho đủ`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
@@ -7034,6 +7064,7 @@ window.APP_BUILD = "2026-12-20.115";
       const outs = serials.flat().map(findMach).filter(Boolean).map(x => Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: now}));
       if (outs.length) await putMany("st", outs);
       if (mvOut.length) await putMany("mv", mvOut);
+      xkDraftDel(id);
       toast("Đã xuất kho – chuyển Vận chuyển");
     }, after: () => goTo("vc", `Kho đã xuất đơn ${o.code} (${o.customer}). Vận chuyển nhập mật mã để gửi hàng.`)};
     // ❌ Hủy cả đơn ngay trên màn hình Xuất kho (chưa xuất → không đụng tồn kho)
@@ -7044,7 +7075,7 @@ window.APP_BUILD = "2026-12-20.115";
       F5.querySelector("#xkCxOk").onclick = async () => {
         const why = F5.querySelector("#xkCxWhy").value.trim();
         if (!why) { toast("Ghi lý do hủy đơn"); F5.querySelector("#xkCxWhy").focus(); return; }
-        try { await cancelOrder(o, why); close("actBg"); actCtx = null; }
+        try { await cancelOrder(o, why); xkDraftDel(id); close("actBg"); actCtx = null; }
         catch (err) { console.error(err); toast("⚠️ Chưa hủy được – thử lại"); } };
     }
     open("actBg");
@@ -7274,6 +7305,12 @@ window.APP_BUILD = "2026-12-20.115";
     orders.forEach(o => { if (o.stage !== "cho_xk") return;
       [...(o.lines || []).filter(l => !l.direct), ...(o.gifts || [])].forEach(l => { if (!l || !l.product) return; const k = norm(l.product); m.set(k, (m.get(k) || 0) + (Number(l.qty) || 0)); }); });
     return m; };
+  // 💾 Lưu tạm form XUẤT KHO (theo từng đơn): gõ dở seri / mã / MAC → lưu trên máy, mở lại đơn gõ tiếp
+  const xkDraftKey = oid => "bh_xkdraft_" + oid;
+  const xkDraftGet = oid => { try { return JSON.parse(localStorage.getItem(xkDraftKey(oid)) || "null"); } catch (e) { return null; } };
+  const xkDraftSet = (oid, d) => { try { localStorage.setItem(xkDraftKey(oid), JSON.stringify(d)); } catch (e) {} };
+  const xkDraftDel = oid => { try { localStorage.removeItem(xkDraftKey(oid)); } catch (e) {} };
+  const xkDraftHas = oid => { const d = xkDraftGet(oid); return !!(d && d.lines && d.lines.some(x => (x.sn || "").trim() || (x.act || "").trim() || (x.mac || "").trim() || x.giftself || Number(x.gift) > 0)); };
   /* ---------- DANH MỤC LINH KIỆN NGOÀI (riêng, không lẫn tồn kho chính) ---------- */
   const extMoves = () => moves.filter(m => m.ext);
   function extNames(){ const m = new Map(); extMoves().forEach(x => m.has(norm(x.product)) || m.set(norm(x.product), x.product)); return [...m.values()].sort((a,b) => a.localeCompare(b, "vi")); }
