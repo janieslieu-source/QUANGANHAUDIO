@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-20.101";
+window.APP_BUILD = "2026-12-21.101";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6432,16 +6432,22 @@ window.APP_BUILD = "2026-12-20.101";
      Không ghi đè sổ BH có sẵn (chỉ bổ sung MAC). Từ chối → status "tu_choi" + lý do (app Kho seri thấy trạng thái). */
   const KS_BY = "App Kho seri", KS_LB = {nhap: "📥 Nhập kho", xuat: "📤 Xuất bán", tra: "↩️ Khách trả – nhập lại", xoa: "🗑️ Xoá máy"};
   const ksReqs = () => expenses.filter(x => x.kind === "ksreq" && x.status === "cho").sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  const ksLotP = {};   // tên SP đã chọn cho từng lô – giữ lại khi màn hình vẽ lại
+  document.addEventListener("input", e => { const i = e.target.closest && e.target.closest(".kslp"); if (i) ksLotP[i.dataset.lot] = i.value; });
   const ksRegId = sn => "kq_" + keySN(sn).replace(/[^A-Z0-9_-]/g, "_");
   function ksReqHtml(){ const L = ksReqs(); if (!L.length || !(role === "wh" || boss)) return "";
     return `<div class="card" id="ksBox" style="border:2px solid #7c3aed;background:rgba(124,58,237,.05);margin-bottom:10px;padding:12px;border-radius:16px">
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#7c3aed;flex:1">🔗 App Kho seri gửi ${L.length} yêu cầu – chờ Kho duyệt</b><button type="button" class="btn sm pri" data-ksall>✓ Duyệt tất cả</button></div>
       <div class="sub" style="margin:2px 0 4px">Duyệt thì mới ghi vào kho / sổ bảo hành của app này. Từ chối thì không ghi gì.</div>
-      ${L.map(x => { const needP = x.type === "nhap" && !findStock(x.serial) && !findProduct(x.product);
-        return `<div style="border-top:1px solid rgba(124,58,237,.25);padding:8px 0"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
-        <div class="sub">${esc(x.product || "(chưa có tên sản phẩm)")}${x.lot ? " · lô " + esc(x.lot) : ""}${x.type === "xuat" ? ` · khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng` : ""} · gửi ${fmtTime(x.at)}</div>
-        ${needP ? `<div class="sub" style="color:#b45309;margin-top:4px">⚠️ Tên sản phẩm chưa có trong kho – chọn tên đúng: <input class="ksp" data-id="${esc(x.id)}" list="prodList" placeholder="Tên sản phẩm trong kho" style="max-width:260px"></div>` : ""}
-        <div class="btns" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`; }).join("")}</div>`; }
+      ${[...L.reduce((m, x) => { const k = x.lot || ""; if (!m.has(k)) m.set(k, []); m.get(k).push(x); return m; }, new Map())].map(([lot, G]) => {
+        // 📦 mỗi lô 1 ô tên sản phẩm chung – áp cho mọi máy nhập của lô
+        const needs = G.filter(x => x.type === "nhap" && !findStock(x.serial) && !findProduct(x.product)), pr0 = (G.find(x => x.product) || {}).product || "";
+        return `<div class="kslot" style="margin-top:8px;border:1px solid rgba(124,58,237,.35);border-radius:12px;padding:8px 10px;background:#fff">
+        <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">📦 ${lot ? "Lô " + esc(lot) : "Không ghi lô"} · ${G.length} yêu cầu${pr0 ? ` · <span class="sub">${esc(pr0)}</span>` : ""}</b>${G.length > 1 ? `<button type="button" class="btn sm pri" data-kslot="${esc(lot)}">✓ Duyệt cả lô (${G.length})</button>` : ""}</div>
+        ${needs.length ? `<div style="margin-top:6px;padding:8px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb"><div class="sub" style="color:#b45309;font-weight:700">⚠️ Tên "${esc(pr0 || "(trống)")}" chưa có trong kho – chọn 1 lần cho cả lô (${needs.length} máy):</div><input class="kslp" data-lot="${esc(lot)}" list="prodList" value="${esc(ksLotP[lot] || "")}" placeholder="🔍 Chạm để chọn tên sản phẩm trong kho" style="margin-top:4px;max-width:340px"></div>` : ""}
+        ${G.map(x => `<div style="border-top:1px solid rgba(124,58,237,.18);padding:7px 0 2px"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
+        <div class="sub">${x.type === "xuat" ? `khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng · ` : ""}gửi ${fmtTime(x.at)}</div>
+        <div class="btns" style="justify-content:flex-start;margin-top:4px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`).join("")}</div>`; }).join("")}</div>`; }
   async function ksApply(x, pName){
     const sn = x.serial, now = new Date().toISOString(), st = findStock(sn), prod = pName || x.product, p = findProduct(prod);
     if (x.type === "nhap") {
@@ -6467,13 +6473,16 @@ window.APP_BUILD = "2026-12-20.101";
     await put("ex", Object.assign({}, x, {status: "ok", doneBy: actor(), doneAt: now}, pName ? {product: pName} : {}));
   }
   document.addEventListener("click", async e => {
-    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"); if (!ok && !no && !all) return;
+    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"), lotB = e.target.closest("[data-kslot]"); if (!ok && !no && !all && !lotB) return;
     e.preventDefault(); e.stopPropagation();
-    const pn = id => (Array.from(document.querySelectorAll(".ksp")).find(i => i.dataset.id === id)?.value || "").trim();
+    const pn = id => { const x = expenses.find(y => y.id === id); return (Array.from(document.querySelectorAll(".kslp")).find(i => i.dataset.lot === ((x && x.lot) || ""))?.value || "").trim(); };
     try {
       if (ok) { const x = expenses.find(y => y.id === ok.dataset.ksok); if (!x) return; ok.disabled = true; await ksApply(x, pn(x.id)); toast(`Đã duyệt ${KS_LB[x.type] || ""} SN ${x.serial}`); }
       else if (no) { const x = expenses.find(y => y.id === no.dataset.ksno); if (!x) return; const why = prompt(`Lý do từ chối SN ${x.serial}?`, ""); if (why === null) return;
         await put("ex", Object.assign({}, x, {status: "tu_choi", note: why.trim(), doneBy: actor(), doneAt: new Date().toISOString()})); toast(`Đã từ chối SN ${x.serial}`); }
+      else if (lotB) { const lot = lotB.dataset.kslot, L = ksReqs().filter(x => (x.lot || "") === lot); if (!L.length || !confirm(`Duyệt cả lô ${lot || ""} (${L.length} yêu cầu)?`)) return; let n = 0; lotB.disabled = true;
+        for (const x of L) { try { await ksApply(x, pn(x.id)); n++; } catch(err){} }
+        toast(n === L.length ? `Đã duyệt cả lô ${lot} (${n} yêu cầu)` : `Đã duyệt ${n}/${L.length} – chọn tên sản phẩm cho lô rồi bấm lại`); if (n < L.length) lotB.disabled = false; }
       else { const L = ksReqs(); if (!L.length || !confirm(`Duyệt ${L.length} yêu cầu từ app Kho seri?`)) return; let n = 0;
         for (const x of L) { try { await ksApply(x, pn(x.id)); n++; } catch(err){} }
         toast(n === L.length ? `Đã duyệt ${n} yêu cầu` : `Đã duyệt ${n}/${L.length} – còn lại cần chọn tên sản phẩm`); }
