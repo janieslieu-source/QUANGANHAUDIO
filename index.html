@@ -611,10 +611,11 @@
         <h3>🛒 Đơn hàng</h3>
         <div class="seg" id="oKind" style="margin:4px 0 8px"><button type="button" data-ok="" class="on">🆕 Đơn mới</button><button type="button" data-ok="1">🧪 Đơn test</button></div>
         <div class="sub hide" id="oKindHint" style="margin:-4px 0 8px;color:#6d28d9">🧪 Đơn test: chạy đủ quy trình như đơn mới (Kho → Vận chuyển → Kế toán). Xong quy trình bấm <b>🗑 Hủy đơn test</b> trên đơn để xóa sạch.</div>
-        <label style="margin-top:0">Tên khách hàng *</label><input name="customer" required>
+        <div class="two"><div><label style="margin-top:0">Tên khách hàng *</label><input name="customer" required></div><div><label style="margin-top:0">Số điện thoại <span class="sub">(không bắt buộc)</span></label><input name="phone" type="tel" inputmode="tel"></div></div>
         <h4 class="sechd">🛒 Hàng bán * <span class="sub">(đơn chỉ có dịch vụ thì để trống)</span></h4>
         <div id="olines"></div>
         <button type="button" class="btn sm" id="addLine" style="margin-top:8px">+ Thêm hàng bán</button>
+        <div id="odVatW" class="hide" style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1.5px solid #0e7490;border-radius:10px;background:rgba(14,116,144,.06)"><span class="sub" style="color:#0e7490;font-weight:600">🧾 Thuế suất VAT <span style="font-weight:400">(cho các dòng tick “Có VAT”)</span></span><select name="ovat" style="width:auto"><option value="10">10%</option><option value="8">8%</option><option value="5">5%</option></select></div>
         <h4 class="sechd gifthd">🎁 Hàng tặng <span class="sub">(không bắt buộc – có thể trùng tên hàng bán)</span></h4>
         <div class="chips" id="promoChips" style="flex-wrap:wrap;margin:6px 0 2px"></div>
         <div id="glines"></div>
@@ -644,8 +645,7 @@
         <div class="sub" id="osvcSum" style="margin-top:6px"></div>
         <div class="sub" style="margin-top:10px">💿 Bán phần mềm (dịch vụ riêng): dùng mục <b>Phần mềm</b> trên thanh trên cùng. Đầu karaoke mới luôn có sẵn phần mềm kích hoạt vĩnh viễn – app tự ghi.</div>
         <h4 class="sechd">📝 Thông tin kèm theo</h4>
-        <label style="margin-top:4px">Số điện thoại</label><input name="phone" type="tel" inputmode="tel">
-        <label>Địa chỉ nhận hàng</label><input name="address">
+        <label style="margin-top:4px">Địa chỉ nhận hàng</label><input name="address">
         <div class="two">
           <div><label>Ngày bán</label><input name="saleDate" type="date"></div>
           <div><label>Mã đơn</label><input name="ocode" readonly style="opacity:.75"></div>
@@ -783,7 +783,7 @@
         <div class="two"><div><label>Từ ngày</label><input type="date" id="lsFrom"></div><div><label>Đến ngày</label><input type="date" id="lsTo"></div></div>
         <div class="row" style="margin-top:8px;gap:8px"><input id="lsQ" type="search" placeholder="Tìm khách hàng, seri, mã đơn, NCC…" autocomplete="off" style="flex:1"><button type="button" class="btn sm" id="lsAll">Toàn bộ thời gian</button></div>
         <div id="lsBody"></div>
-        <div class="btns"><button class="btn" id="lsFile" type="button">📊 Excel lịch sử kho</button></div></div>
+        <div class="btns" style="flex-wrap:wrap;gap:8px"><button class="btn" id="lsFile" type="button">📊 Excel (theo bộ lọc)</button><button class="btn pri" id="lsFileAll" type="button">📦 Excel TẤT CẢ sản phẩm trong kho</button></div></div>
       <div class="panel" data-w="muon"><h3>🤝 Mượn hàng</h3>
         <div class="seg" id="muType" style="margin:6px 0"><button type="button" data-t="khach" class="on">👤 Khách mượn</button><button type="button" data-t="cty">🏢 Công ty mượn</button></div>
         <div class="sub" id="muHint"></div>
@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-21.101";
+window.APP_BUILD = "2026-12-21.118";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4322,7 +4322,7 @@ window.APP_BUILD = "2026-12-21.101";
       el.querySelector(".lmh").innerHTML = !n ? "" : k == null ? `<b style="color:var(--bad)">Không có trong kho</b>` : k >= need ? `<b style="color:var(--ok)">Tồn ${k} → còn ${k - need}</b>` : `<b style="color:var(--bad)">Kho chỉ còn ${k}</b>`; };
     attachPicker(inp, el.querySelector(".sugg"), () => { upd(); el._snSync && el._snSync(); }, true); q.addEventListener("input", upd);
     el.querySelector(".lmrm").onclick = () => { el.remove(); if (!$("#" + px + "Rows").children.length) lmAddRow(px); };
-    if (px === "ct") {   // công trình: hàng có seri → bấm chọn seri; gõ số seri cũng tìm ra hàng
+    if (px === "ct" || px === "ctm") {   // công trình: hàng có seri → bấm chọn seri; gõ số seri cũng tìm ra hàng
       el.insertAdjacentHTML("afterbegin", `<div class="seg ctsnmode" style="margin-bottom:6px"><button type="button" data-m="1">🔢 Có seri</button><button type="button" data-m="0">➖ Không có seri</button></div>`);
       el.insertAdjacentHTML("beforeend", `<div class="ctsnw" style="margin-top:4px"></div><div class="cttyw hide" style="margin-top:6px"><div class="sub">✍️ Điền số seri (mỗi dòng 1 seri – gõ hoặc quét)</div><div style="display:flex;gap:6px;align-items:flex-start;margin-top:4px"><textarea class="ctty" rows="2" placeholder="525xxxxx" style="flex:1;min-width:0"></textarea><button type="button" class="btn sm pri ctscan" style="width:auto;flex:0 0 auto">📷 Quét</button></div><div class="sub cttyh"></div></div>`); el._sns = []; el._snMode = null;
       const ty = el.querySelector(".ctty"), tyL = () => ty.value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
@@ -4561,8 +4561,9 @@ window.APP_BUILD = "2026-12-21.101";
       if (act) { const rs = rowEls().map(r => ({sn: r.querySelector(".sasn").value.trim(), a: r.querySelector(".saact").value.trim(), m: r.querySelector(".samac").value.trim()})).filter(r => r.sn || r.a || r.m);
         nSet = rs.length; sns = rs.map(r => r.sn).filter(Boolean); }
       else { nSet = L().length; sns = allSns(); }
-      const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), sold = sns.map(saSold).filter(Boolean), has = sns.filter(x => { const y = findStock(x); return y && y.status === "in"; });
-      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (has.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${has.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : "") + (sold.length ? `<div style="margin-top:6px;padding:8px 10px;border:2px solid var(--bad);border-radius:10px;background:#fef2f2;color:var(--bad);font-weight:700">⛔ ${sold.length} seri ĐÃ XUẤT KHO (đã bán) – không nhập lại được:<br>${sold.slice(0, 8).map(z => `• ${esc(z.txt)}`).join("<br>")}${sold.length > 8 ? `<br>… và ${sold.length - 8} seri nữa` : ""}</div>` : "");
+      const mergedKeys = new Set([...saMerge.keys()]); if (act) rowEls().forEach(r => { if (r.dataset.merge === "1") { const s = r.querySelector(".sasn").value.trim(); if (s) mergedKeys.add(keySN(s)); } });
+      const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x)), merged = has.filter(x => mergedKeys.has(keySN(x))), hasOut = has.filter(x => findStock(x).status !== "in" && !mergedKeys.has(keySN(x))), hasIn = has.filter(x => findStock(x).status === "in" && !mergedKeys.has(keySN(x)));
+      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (hasOut.length ? ` · <b style="color:var(--bad)">🚫 ĐÃ XUẤT KHO rồi: ${hasOut.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:var(--bad)">👆 chạm để xem đơn đã bán</span>` : "") + (hasIn.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${hasIn.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : "") + (merged.length ? ` · <b style="color:var(--ok)">✅ đã chọn gộp: ${merged.map(esc).join(", ")}</b>` : "");
       // tô đỏ từng dòng có seri đã xuất
       rowEls().forEach(r => { const z = saSold(r.querySelector(".sasn").value.trim()), w = r.querySelector(".sowarn");
         if (z) { r.style.borderColor = "var(--bad)"; r.style.background = "#fef2f2"; const t = `⛔ ${esc(z.txt)}`; if (!w) r.insertAdjacentHTML("beforeend", `<div class="sowarn" style="flex:1 1 100%;font-size:13px;color:var(--bad);font-weight:700">${t}</div>`); else w.innerHTML = t;
@@ -4604,15 +4605,19 @@ window.APP_BUILD = "2026-12-21.101";
       inp.addEventListener("input", upd); row.querySelector(".sarm").onclick = () => { row.remove(); upd(); }; upd(); if (focus) setTimeout(() => inp.focus(), 30); };
     // ⚠️ hiện seri đã có trong kho + thông tin để quyết định gộp hay không
     const drawSaDups = (dups, ex) => { const box = $("#saDupBox"); if (!box) return; if (!dups.length) { box.innerHTML = ""; return; }
-      const anySame = dups.some(x => norm(x.product) === norm(ex) && x.status === "in");
-      box.innerHTML = `<div style="margin-top:8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb">
-        <div style="font-weight:700;color:#b45309;font-size:14px">⚠️ ${dups.length} seri đã có trong kho</div>
-        <div class="sub" style="margin:2px 0 6px">Xem thông tin máy đã có để biết có nên gộp hay không. <b>Gộp</b> = giữ máy cũ, chỉ ghi đè 🔑 mã / 🖥️ Mac / 📦 lô mới (tổng tồn không đổi).</div>
-        ${dups.map(x => { const same = norm(x.product) === norm(ex), a = String(x.actCodeNew || x.actCode || "").trim(), m = String(x.mac || "").trim(), lo = lotOf(x);
-          return `<div style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:5px;font-size:13px">🔢 Seri: <b>${esc(x.serial)}</b>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>📦 Sản phẩm: ${same ? `<b>${esc(x.product)}</b>` : `<b style="color:var(--bad)">${esc(x.product)} ⚠️ KHÁC sản phẩm đang bổ sung</b>`}<br>🔑 Mã: ${a ? `<b>${esc(a)}</b>` : `<span class="sub">chưa ghi</span>`} · 🖥️ Mac: ${m ? `<b>${esc(m)}</b>` : `<span class="sub">chưa ghi</span>`}${lo ? `<br>📦 Lô: <b>${esc(lo)}</b>` : ""}<br>🕒 Nhập: ${x.importedAt ? fmt(x.importedAt) : "?"} · ${x.status === "in" ? `<b style="color:var(--ok)">còn trong kho</b>` : `<b style="color:var(--bad)">⛔ ĐÃ XUẤT KHO${x.orderCode ? " (" + esc(x.orderCode) + ")" : ""} – không nhập lại được</b>`}</div>`; }).join("")}
-        ${anySame ? `<button type="button" class="btn sm" id="saDupMerge" style="margin-top:8px;width:auto;background:#f59e0b;color:#fff;border-color:#f59e0b">🔀 Gộp – cập nhật mã/Mac/lô mới cho các máy này</button>` : `<div class="sub" style="margin-top:6px;color:var(--bad)">Các seri này thuộc sản phẩm khác – không gộp ở đây được. Vào đúng sản phẩm đó để sửa.</div>`}
-      </div>`;
-      const mb = $("#saDupMerge"); if (mb) mb.onclick = () => { const act = !!(ex && hasAct(ex)), mg = dups.filter(x => norm(x.product) === norm(ex) && x.status === "in");
+      const outs = dups.filter(x => x.status !== "in"), ins = dups.filter(x => x.status === "in"), mgIns = ins.filter(x => norm(x.product) === norm(ex));
+      const dupCard = (x, warn) => { const same = norm(x.product) === norm(ex), a = String(x.actCodeNew || x.actCode || "").trim(), m = String(x.mac || "").trim(), lo = lotOf(x);
+        return `<div style="padding:6px 8px;border:1px solid ${warn ? "var(--bad)" : "var(--line)"};border-radius:8px;background:#fff;margin-top:5px;font-size:13px">🔢 Seri: <b>${esc(x.serial)}</b>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>📦 Sản phẩm: ${same ? `<b>${esc(x.product)}</b>` : `<b style="color:var(--bad)">${esc(x.product)} ⚠️ KHÁC sản phẩm đang bổ sung</b>`}<br>🔑 Mã: ${a ? `<b>${esc(a)}</b>` : `<span class="sub">chưa ghi</span>`} · 🖥️ Mac: ${m ? `<b>${esc(m)}</b>` : `<span class="sub">chưa ghi</span>`}${lo ? `<br>📦 Lô: <b>${esc(lo)}</b>` : ""}<br>🕒 Nhập: ${x.importedAt ? fmt(x.importedAt) : "?"} · ${warn ? `<b style="color:var(--bad)">🚫 ĐÃ XUẤT KHO${x.orderCode ? ` – đơn ${esc(x.orderCode)}` : ""}${x.customer ? ` · ${esc(x.customer)}` : ""}${x.outAt ? ` · ${fmt(x.outAt)}` : ""}</b>` : `<b style="color:var(--ok)">còn trong kho</b>`}</div>`; };
+      box.innerHTML = (outs.length ? `<div style="margin-top:8px;padding:8px 10px;border:2px solid var(--bad);border-radius:10px;background:var(--badbg)">
+          <div style="font-weight:800;color:var(--bad);font-size:14px">🚫 ${outs.length} seri ĐÃ XUẤT KHO rồi – KHÔNG nên bổ sung lại</div>
+          <div class="sub" style="margin:2px 0 6px;color:var(--bad)">Các seri này đã bán / xuất cho khách. Đừng bổ sung ở đây (tránh nhầm tồn kho). Nếu khách trả hàng về thì dùng chức năng trả hàng / đổi trả. Hãy <b>xóa</b> các seri này khỏi danh sách rồi lưu lại.</div>
+          ${outs.map(x => dupCard(x, true)).join("")}</div>` : "")
+        + (ins.length ? `<div style="margin-top:8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb">
+          <div style="font-weight:700;color:#b45309;font-size:14px">⚠️ ${ins.length} seri đã có trong kho</div>
+          <div class="sub" style="margin:2px 0 6px">Xem thông tin máy đã có để biết có nên gộp hay không. <b>Gộp</b> = giữ máy cũ, chỉ ghi đè 🔑 mã / 🖥️ Mac / 📦 lô mới (tổng tồn không đổi).</div>
+          ${ins.map(x => dupCard(x, false)).join("")}
+          ${mgIns.length ? `<button type="button" class="btn sm" id="saDupMerge" style="margin-top:8px;width:auto;background:#f59e0b;color:#fff;border-color:#f59e0b">🔀 Gộp – cập nhật mã/Mac/lô mới cho các máy này</button>` : `<div class="sub" style="margin-top:6px;color:var(--bad)">Các seri này thuộc sản phẩm khác – không gộp ở đây được. Vào đúng sản phẩm đó để sửa.</div>`}</div>` : "");
+      const mb = $("#saDupMerge"); if (mb) mb.onclick = () => { const act = !!(ex && hasAct(ex)), mg = mgIns;
         if (!mg.length) { toast("Không có máy nào để gộp"); return; }
         if (!confirm(`Gộp ${mg.length} seri đã có trong kho?\nApp sẽ GIỮ máy cũ, chỉ ghi đè ${act ? "🔑 mã kích hoạt / 🖥️ Mã Mac / " : ""}📦 lô mới bạn nhập. Tổng tồn không đổi.`)) return;
         let n = 0;
@@ -4622,11 +4627,12 @@ window.APP_BUILD = "2026-12-21.101";
         else { const have = new Set(allSns().map(keySN)), add = [];
           mg.forEach(x => { if (have.has(keySN(x.serial))) { saMerge.set(keySN(x.serial), x); n++; return; } add.push([x.serial].concat(x.subSerials || []).join("-")); saMerge.set(keySN(x.serial), x); n++; });
           if (add.length) { const cur = T.value.trim(); T.value = (cur ? cur + "\n" : "") + add.join("\n"); } upd(); fitTA(); }
-        mb.disabled = true; mb.textContent = `✅ Đã chọn gộp ${n} máy – kiểm tra rồi bấm Lưu`;
-        toast(`Đã chọn gộp ${n} máy – bấm Lưu để cập nhật`); }; };
+        upd(); drawSaDups(outs, ex);   // đã chọn gộp xong → bỏ khung cảnh báo (chỉ giữ lại seri đã xuất kho nếu có)
+        toast(`✅ Đã chọn gộp ${n} máy – bấm Lưu để cập nhật`); }; };
     // 👆 chạm vào seri "đã có trong kho" ở dòng tóm tắt → hiện thông tin máy cũ + tự đánh dấu gộp để bổ sung mã / Mac
     const saClickDup = sn => { const x = findStock(sn), ex = prodOf(); if (!x || !ex) return;
       drawSaDups([x], ex); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"});
+      if (x.status !== "in") { toast(`🚫 Seri ${sn} đã XUẤT KHO rồi${x.orderCode ? ` (đơn ${x.orderCode})` : ""} – không bổ sung lại, hãy xóa khỏi danh sách`); return; }
       if (norm(x.product) !== norm(ex)) { toast(`Seri ${sn} thuộc sản phẩm khác (${x.product})`); return; }
       if (hasAct(ex)) { const row = rowEls().find(r => keySN(r.querySelector(".sasn").value.trim()) === keySN(sn));
         if (row) { if (row.dataset.merge !== "1") { row.dataset.merge = "1"; row.style.border = "1px solid #f59e0b"; row.style.background = "rgba(245,158,11,.08)"; if (!row.querySelector(".mgbadge")) row.insertAdjacentHTML("afterbegin", `<div class="mgbadge" style="flex:1 1 100%;font-size:12px;color:#b45309;font-weight:700">🔀 Gộp – ghi đè máy đã có trong kho</div>`); }
@@ -4748,11 +4754,11 @@ window.APP_BUILD = "2026-12-21.101";
     const box = $("#ctReqList"); if (box) { const W = L.filter(x => x.status === "cho"), O = L.filter(x => x.status === "out");
       box.classList.toggle("hide", !W.length && !O.length);
       box.innerHTML = (W.length ? `<h4 style="margin:0 0 6px;font-size:15px;color:#b45309">🏗️ Đề nghị tạm xuất công trình (Kỹ thuật / Bán hàng) – chờ Kho duyệt (${W.length})</h4>` + W.map(x => ctCard(x, kho ? `<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn okb sm" data-ctok="${esc(x.id)}">✅ Duyệt xuất kho</button><button type="button" class="btn sm" data-ctno="${esc(x.id)}">✖ Từ chối</button></div>` : "")).join("") : "")
-        + (O.length ? `<h4 style="margin:10px 0 6px;font-size:15px;color:var(--brand)">🏗️ Hàng đang ở công trình (${O.length})</h4>` + O.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>`)).join("") : "");
+        + (O.length ? `<h4 style="margin:10px 0 6px;font-size:15px;color:var(--brand)">🏗️ Hàng đang ở công trình (${O.length})</h4>` + O.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctmore="${esc(x.id)}">➕ Xuất thêm / Sửa số lượng</button><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>`)).join("") : "");
       if (kho && W.length > (drawCt._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "ctreq", title: `🏗️ ${W.length} đề nghị tạm xuất công trình – chờ Kho duyệt`, text: W.map(x => `${x.name} (${x.customer})`).join("; "), to: "wh"}); nextBanner(); }
       if (!$("#app").classList.contains("hide")) drawCt._n = W.length; }
     const mine = $("#ctMine"); if (mine) { const LM = L, D = LM.filter(x => x.status === "nhap"), M = LM.filter(x => x.status !== "nhap" && (x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date()))).slice(0, 10);
-      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>` : "")).join("") : "";
+      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctmore="${esc(x.id)}">➕ Xuất thêm / Sửa số lượng</button><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>` : "")).join("") : "";
       setTimeout(() => { const bar = $("#saCtBar"); if (bar) bar.classList.toggle("hide", mine.parentNode?.id !== "saCtMineHost" || !mine.innerHTML.trim()); }, 0);
       if (D.length) mine.insertAdjacentHTML("afterbegin", `<div class="sub" style="font-weight:600;margin-bottom:4px">📝 Nháp đã lưu (${D.length}) – bấm Làm tiếp để xuất đợt sau</div>` + D.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-ctdel="${esc(x.id)}">🗑️ Xóa nháp</button></div>`)).join("") + `<div style="height:8px"></div>`); }
   }
@@ -4890,6 +4896,73 @@ window.APP_BUILD = "2026-12-21.101";
         open("actBg"); }
     } catch(err){}
   }, true);
+  // ➕ Xuất thêm hàng mới / ✏️ sửa số lượng hàng đang ở công trình (trừ / cộng kho ngay, gộp vào cùng công trình)
+  function openCtMore(id){
+    const x = ctReqs().find(r => r.id === id); if (!x || x.status !== "out") return;
+    const F = $("#actForm"), L = ctLeft(x), num = v => Math.max(0, parseInt(String(v).replace(/[^\d]/g, "")) || 0);
+    F.innerHTML = `<div class="grab"></div><h2>➕ Xuất thêm / Sửa số lượng</h2>
+      <div class="sub" style="margin-bottom:8px">🏗️ ${esc(x.name)} · 👤 ${esc(x.customer)} · 📍 ${esc(x.address)}</div>
+      ${L.length ? `<div class="sub" style="font-weight:700;color:var(--brand);margin:4px 0 2px">📦 Hàng đang ở công trình</div><div class="sub" style="margin-bottom:2px">Sửa số lượng ở ô, hoặc bấm <b style="color:var(--bad)">✕</b> với mặt hàng <b>khách không lấy</b> (trả hết về kho).</div>` : ""}
+      ${L.map((r, i) => (r.sns && r.sns.length)
+        ? `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`
+        : `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:70px;flex:0 0 auto;text-align:center"><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`).join("")}
+      <div class="sub" style="font-weight:700;color:var(--brand);margin:12px 0 2px">➕ Xuất thêm hàng mới (trừ kho ngay)</div>
+      <div id="ctmRows"></div>
+      <button type="button" class="btn sm" id="ctmAdd" style="width:auto;margin-top:6px">➕ Thêm mặt hàng khác</button>
+      <div class="found" id="ctmSum" style="margin-top:10px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">💾 Lưu & cập nhật kho</button></div>`;
+    lmAddRow("ctm");
+    $("#ctmAdd").onclick = () => { lmAddRow("ctm"); $("#ctmRows").lastElementChild.querySelector(".lmn").focus(); };
+    const removeIdx = new Set();   // các mặt hàng khách KHÔNG lấy → trả hết về kho
+    const sumF = () => { const box = $("#ctmSum"); if (!box) return; let add = 0, ret = 0;
+      F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d > 0) add += d; else ret += -d; });
+      removeIdx.forEach(i => { const r = L[i]; ret += (r.sns && r.sns.length) ? r.remSns.length : r.left; });
+      [...document.querySelectorAll("#ctmRows .lmrow")].forEach(el => { if (el.querySelector(".lmn").value.trim()) add += Math.max(1, parseInt(el.querySelector(".lmq").value) || 1); });
+      box.innerHTML = (add ? `➕ Xuất thêm khỏi kho: <b>${add}</b> cái` : "") + (add && ret ? " · " : "") + (ret ? `↩️ Trả lại kho: <b>${ret}</b> cái` : "") + (!add && !ret ? "Chưa có thay đổi" : ""); };
+    F.querySelectorAll(".ctmx").forEach(btn => btn.addEventListener("click", () => { const i = +btn.dataset.i, row = btn.closest(".ctmrow"), on = !removeIdx.has(i);
+      if (on) removeIdx.add(i); else removeIdx.delete(i);
+      row.style.opacity = on ? ".55" : ""; row.style.background = on ? "var(--badbg)" : "";
+      const nm = row.querySelector(".ctmname"); if (nm) nm.style.textDecoration = on ? "line-through" : "";
+      const q = row.querySelector(".ctmq"); if (q) q.disabled = on;
+      btn.textContent = on ? "↩️ Hoàn lại" : "✕"; btn.title = on ? "Khách vẫn lấy – bỏ đánh dấu" : "Khách không lấy – trả hết về kho"; sumF(); }));
+    F.querySelectorAll(".ctmq").forEach(el => el.addEventListener("input", sumF));
+    $("#ctmRows").addEventListener("input", sumF); sumF();
+    actCtx = {run: async () => {
+      const now = new Date().toISOString(), nr = x.rows.map(r => Object.assign({}, r)), outs = [], mvs = [];
+      const newRows = [...document.querySelectorAll("#ctmRows .lmrow")].map(el => Object.assign({name: el.querySelector(".lmn").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lmq").value) || 1)}, el._allSns && el._allSns().length ? {sns: el._allSns()} : {}, el._snMode === false ? {noSn: true} : {})).filter(r => r.name);
+      const nall = newRows.flatMap(r => r.sns || []), bad = nall.find(s => !snOk(s)); if (bad) { toast(`Seri ${bad} sai định dạng (${SN_HINT})`); throw new Error("x"); }
+      { const k = nall.map(keySN), d = k.find((s, i) => k.indexOf(s) !== i); if (d) { toast("Seri bị trùng: " + d); throw new Error("x"); }
+        const o = nall.find(s => { const st = findStock(s); return st && st.status !== "in"; }); if (o) { toast(`Seri ${o} đã xuất ở ${findStock(o).orderCode || "đơn khác"}`); throw new Error("x"); } }
+      if (newRows.length && !lmStockOk(newRows)) throw new Error("x");   // chuẩn hóa tên + kiểm tồn
+      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
+      for (const e of edits) if (e.d > 0) { const k = stockOf(e.name) || 0; if (k < e.d) { toast(`${e.name}: kho chỉ còn ${k}, không xuất thêm ${e.d} được`); throw new Error("x"); } }
+      if (!newRows.length && !edits.length && !removeIdx.size) { toast("Chưa có thay đổi nào"); throw new Error("x"); }
+      if (!confirm(`Cập nhật hàng công trình "${x.name}" – trừ / cộng kho ngay?`)) throw new Error("x");
+      const stIn = [];   // ✕ khách không lấy → trả hết về kho
+      const inSt = r => (r.sns || []).filter(sn => findStock(sn)?.status === "in");
+      newRows.forEach(r => { inSt(r).forEach(sn => outs.push(Object.assign({}, findStock(sn), {status: "out", orderCode: x.code, customer: x.customer, outAt: now, outKind: "congtrinh"})));
+        const nonSn = r.qty - inSt(r).length; if (nonSn > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: -nonSn, at: now, kind: "congtrinh", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Xuất thêm công trình ${x.name} – ${x.address}`, by: actor()});
+        const z = nr.find(t => norm(t.name) === norm(r.name));
+        if (z) { z.qty = (z.qty || 0) + r.qty; if (r.sns && r.sns.length) { z.sns = (z.sns || []).concat(r.sns); delete z.noSn; } }
+        else nr.push(Object.assign({name: r.name, qty: r.qty}, r.sns && r.sns.length ? {sns: r.sns} : {}, r.noSn && !(r.sns && r.sns.length) ? {noSn: true} : {})); });
+      edits.forEach(e => { const z = nr.find(t => norm(t.name) === norm(e.name)); if (!z) return;
+        if (e.d > 0) z.qty = (z.qty || 0) + e.d; else z.back = (z.back || 0) + (-e.d);
+        mvs.push({id: "mv_" + uid(), product: e.name, qty: -e.d, at: now, kind: e.d > 0 ? "congtrinh" : "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `${e.d > 0 ? "Chỉnh tăng – xuất thêm" : "Chỉnh giảm – trả về kho"} công trình ${x.name}`, by: actor()}); });
+      removeIdx.forEach(i => { const r = L[i], z = nr.find(t => norm(t.name) === norm(r.name)); if (!z) return;   // ✕ khách không lấy → trả hết về kho
+        if (r.sns && r.sns.length) { z.back = (z.back || 0) + r.remSns.length; z.snBack = (z.snBack || []).concat(r.remSns);
+          const back = r.remSns.map(findStock).filter(s => s && s.status === "out" && s.orderCode === x.code).map(s => { const c = Object.assign({}, s, {status: "in", returnedAt: now, returnNote: `Công trình ${x.name} – khách không lấy`}); delete c.orderCode; delete c.outAt; delete c.outKind; delete c.customer; return c; });
+          stIn.push(...back);
+          const q2 = r.remSns.length - back.length; if (q2 > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: q2, at: now, kind: "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Khách không lấy – trả về kho ${x.name}`, by: actor()}); }
+        else { z.back = (z.back || 0) + r.left; if (r.left > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: r.left, at: now, kind: "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Khách không lấy – trả về kho ${x.name}`, by: actor()}); } });
+      if (outs.length || stIn.length) await putMany("st", outs.concat(stIn));
+      if (mvs.length) await putMany("mv", mvs);
+      const parts = []; if (newRows.length) parts.push("➕ thêm " + newRows.map(r => r.name + " ×" + r.qty).join(", ")); edits.forEach(e => parts.push((e.d > 0 ? "tăng " : "giảm ") + e.name + " " + (e.d > 0 ? "+" + e.d : e.d))); removeIdx.forEach(i => parts.push("✕ khách không lấy " + L[i].name));
+      const totLeft = nr.reduce((t, r) => t + (r.qty || 0) - (r.back || 0) - (r.used || 0), 0);
+      await put("ex", Object.assign({}, x, {rows: nr}, totLeft ? {} : {status: "done", doneAt: now}, {updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: "🏗️ " + parts.join(" · ") + " – " + x.name + (totLeft ? "" : " · công trình đã chốt xong")}])}));
+      pushTo(role === "wh" ? (x.fromRole || "kt") : "wh", "🏗️ Cập nhật hàng công trình", `${x.name}: ${parts.join("; ")}`); toast("Đã cập nhật hàng công trình và kho"); }, after: () => drawCt()};
+    open("actBg");
+  }
+  document.addEventListener("click", e => { const el = e.target.closest("[data-ctmore]"); if (!el) return; e.stopPropagation(); openCtMore(el.dataset.ctmore); }, true);
   /* ================= VẬN CHUYỂN ================= */
   function shipText(t, plain){
     const s = t.ship || {}, e = plain ? (x => x || "") : esc;
@@ -5079,6 +5152,9 @@ window.APP_BUILD = "2026-12-21.101";
   let saleShip = null, lastOrderId = null;
   const PRICE_TYPES = {si: "Giá sỉ", le: "Giá lẻ", si1: "Giá sỉ cấp 1"};
   const linePrice = el => { const n = Number((el.querySelector(".lprice") ? el.querySelector(".lprice").value : "").replace(/[^\d]/g, "")) || 0; return n ? {price: n, priceType: (el.querySelector(".lpt button.on") || {}).dataset ? el.querySelector(".lpt button.on").dataset.pt : "le"} : {}; };
+  // 🧾 VAT từng dòng hàng bán: tick "Có VAT" → line.vat; hiện ô chọn thuế suất chung khi có ≥ 1 dòng tick
+  const lineVat = el => el.querySelector(".lvat")?.checked ? {vat: true} : {};
+  const syncOdVat = () => { const w = $("#odVatW"); if (!w) return; const any = [...$("#olines").querySelectorAll(".lvat")].some(c => c.checked); w.classList.toggle("hide", !any); };
   function lineHtml(l, gift){
     return `<div class="oline ${gift ? "giftline" : ""}" ${gift ? 'data-gift="1"' : ""}>
       <button type="button" class="rm" title="Xóa dòng">✕</button>
@@ -5090,14 +5166,15 @@ window.APP_BUILD = "2026-12-21.101";
         : `<div class="full" style="display:flex;align-items:center;gap:8px"><span class="sub" style="white-space:nowrap">Bảo hành</span><select class="lm">${WMONTHS.map(m => `<option value="${m}" ${Number(l.months ?? 12) === m ? "selected" : ""}>${m ? m + " tháng" : "Không bảo hành"}</option>`).join("")}</select></div>
           <div class="full"><label style="display:flex;align-items:center;gap:8px;margin:2px 0 0;font-size:14px;color:var(--ink)"><input type="checkbox" class="ldir" ${l.direct ? "checked" : ""} style="width:20px;height:20px;margin:0"> 🚚 Giao thẳng từ nhà cung cấp <span class="sub">(không qua kho)</span></label>
             <div class="ldirw ${l.direct ? "" : "hide"}" style="position:relative;margin-top:6px"><input class="lncc" value="${esc(l.direct?.ncc || "")}" placeholder="Tên nhà cung cấp giao thẳng *" autocomplete="off">
-              <input class="lcost" value="${l.direct?.cost ? Number(l.direct.cost).toLocaleString("vi-VN") : ""}" inputmode="numeric" placeholder="Giá nhập / 1 SP (không bắt buộc) – để ghi nợ NCC" autocomplete="off" style="margin-top:6px"></div></div>          <div class="full" style="margin-top:6px"><label style="margin:2px 0 0;font-size:14px;color:var(--ink)">💵 Đơn giá <span class="sub">(chọn 1 loại giá rồi điền)</span></label>            <div class="seg lpt" style="margin-top:4px;font-size:13px"><button type="button" data-pt="si" class="${(l.priceType||'le')==='si'?'on':''}">Giá sỉ</button><button type="button" data-pt="le" class="${(l.priceType||'le')==='le'?'on':''}">Giá lẻ</button><button type="button" data-pt="si1" class="${(l.priceType||'le')==='si1'?'on':''}">Giá sỉ cấp 1</button></div>            <input class="lprice" value="${l.price?Number(l.price).toLocaleString('vi-VN'):''}" inputmode="numeric" placeholder="Nhập đơn giá (không bắt buộc)" autocomplete="off" style="margin-top:6px"></div>`}
+              <input class="lcost" value="${l.direct?.cost ? Number(l.direct.cost).toLocaleString("vi-VN") : ""}" inputmode="numeric" placeholder="Giá nhập / 1 SP (không bắt buộc) – để ghi nợ NCC" autocomplete="off" style="margin-top:6px"></div></div>          <div class="full" style="margin-top:6px"><label style="margin:2px 0 0;font-size:14px;color:var(--ink)">💵 Đơn giá <span class="sub">(chọn 1 loại giá rồi điền)</span></label>            <div class="seg lpt" style="margin-top:4px;font-size:13px"><button type="button" data-pt="si" class="${(l.priceType||'le')==='si'?'on':''}">Giá sỉ</button><button type="button" data-pt="le" class="${(l.priceType||'le')==='le'?'on':''}">Giá lẻ</button><button type="button" data-pt="si1" class="${(l.priceType||'le')==='si1'?'on':''}">Giá sỉ cấp 1</button></div>            <input class="lprice" value="${l.price?Number(l.price).toLocaleString('vi-VN'):''}" inputmode="numeric" placeholder="Nhập đơn giá (không bắt buộc)" autocomplete="off" style="margin-top:6px"></div><label class="full lvatw" style="display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ink)"><input type="checkbox" class="lvat" ${l.vat?"checked":""} style="width:20px;height:20px;margin:0"> 🧾 Có VAT <span class="sub">(tính thuế cho dòng này)</span></label>`}
     </div>`;
   }
   function addLine(l, gift){
     const box = gift ? $("#glines") : $("#olines");
     box.insertAdjacentHTML("beforeend", lineHtml(l || {}, gift));
     const el = box.lastElementChild;
-    el.querySelector(".rm").onclick = () => { if (gift || $("#olines").children.length > 1) { el.remove(); refreshAllLineStock(); } else toast("Đơn cần ít nhất 1 hàng bán"); };
+    el.querySelector(".rm").onclick = () => { if (gift || $("#olines").children.length > 1) { el.remove(); refreshAllLineStock(); try { syncOdVat(); } catch(e){} } else toast("Đơn cần ít nhất 1 hàng bán"); };
+    { const lv = el.querySelector(".lvat"); if (lv) lv.onchange = () => { try { syncOdVat(); } catch(e){} }; }
     const lp = el.querySelector(".lp");
     const dir = el.querySelector(".ldir");
     if (dir) { const ni = el.querySelector(".lncc");
@@ -5141,6 +5218,7 @@ window.APP_BUILD = "2026-12-21.101";
     keepSugg(sg); lp.addEventListener("blur", () => setTimeout(() => { if (!suggBusy(sg)) sg.classList.add("hide"); }, 150));
     el.querySelector(".lq").addEventListener("input", refreshAllLineStock);
     el.querySelector(".lm")?.addEventListener("change", () => { el.dataset.mTouched = "1"; });
+    try { syncOdVat(); } catch(e){}
   }
   // Danh sách gợi ý: đang chạm / cuộn thì không đóng; chạm ra ngoài thì đóng
   function keepSugg(sg){
@@ -5357,9 +5435,10 @@ window.APP_BUILD = "2026-12-21.101";
   let odDraft = null;
   const odDrafts = () => expenses.filter(x => x.kind === "oddraft").sort((a, b) => (b.savedAt || "").localeCompare(a.savedAt || ""));
   const odReadForm = () => { const rd = (box, gift) => [...$(box).children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1)},
-      gift ? {gift: true} : {months: Number(el.querySelector(".lm").value)}, !gift && el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {}, !gift ? linePrice(el) : {})).filter(l => l.product);
+      gift ? {gift: true} : {months: Number(el.querySelector(".lm").value)}, !gift && el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {}, !gift ? linePrice(el) : {}, !gift ? lineVat(el) : {})).filter(l => l.product);
+    const soldLines = rd("#olines");
     return {customer: SF.customer.value.trim(), phone: SF.phone.value.trim(), address: SF.address.value.trim(), saleDate: SF.saleDate.value, ocode: SF.ocode.value, test: !!SF.otest.value, note: SF.onote.value.trim(),
-      shipMethod: saleShip || "", carrier: SF.carrier.value.trim(), post: SF.post.value.trim(), lines: rd("#olines"), gifts: rd("#glines", true), services: osvcRead()}; };
+      shipMethod: saleShip || "", carrier: SF.carrier.value.trim(), post: SF.post.value.trim(), lines: soldLines, gifts: rd("#glines", true), services: osvcRead(), ...(soldLines.some(l => l.vat) ? {vatRate: Number(SF.ovat?.value) || 10} : {})}; };
   const odDraftInfo = () => { $("#odDraftInfo").innerHTML = odDraft ? `📝 Đang làm tiếp đơn nháp <b>${esc(odDraft.customer || "chưa có tên khách")}</b> – lưu lúc ${fmtTime(odDraft.savedAt)} · <a href="#" id="odNew">bắt đầu đơn mới</a>` : "";
     const a = $("#odNew"); if (a) a.onclick = e => { e.preventDefault(); odDraft = null; resetSale(); odDraftInfo(); }; };
   function drawOdDrafts(){ const box = $("#odDrafts"); if (!box) return; const L = odDrafts();
@@ -5390,6 +5469,7 @@ window.APP_BUILD = "2026-12-21.101";
     (x.gifts || []).forEach(l => addLine(l, true)); (x.services || []).forEach(v => addOsvc(v)); osvcDraw();
     SF.customer.value = x.customer || ""; SF.phone.value = x.phone || ""; SF.address.value = x.address || ""; if (x.saleDate) SF.saleDate.value = x.saleDate; if (x.ocode) SF.ocode.value = x.ocode;
     SF.onote.value = x.note || ""; SF.carrier.value = x.carrier || ""; SF.post.value = x.post || ""; setOKind(x.test ? "1" : ""); saleShip = x.shipMethod || null; syncSale();
+    if (x.vatRate && SF.ovat) SF.ovat.value = String(x.vatRate); try { syncOdVat(); } catch(e){}
     try { refreshAllLineStock(); } catch(err){}
     odDraft = x; odDraftInfo(); SF.scrollIntoView({behavior: "smooth", block: "start"}); toast("Đã mở đơn nháp – bổ sung rồi Xác nhận đơn hoặc Lưu nháp tiếp"); }, true);
   // ---- 📄 Báo giá khách: lấy hàng / dịch vụ đang soạn → điền đơn giá → xuất Excel ----
@@ -5732,7 +5812,7 @@ window.APP_BUILD = "2026-12-21.101";
   SF.onsubmit = async e => {
     e.preventDefault();
     const sold = [...$("#olines").children].map(el => Object.assign({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: Number(el.querySelector(".lm").value)},
-      el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {}, linePrice(el))).filter(l => l.product);
+      el.querySelector(".ldir")?.checked ? {direct: Object.assign({ncc: el.querySelector(".lncc").value.trim()}, (n => n ? {cost: n} : {})(Number(el.querySelector(".lcost").value.replace(/[^\d]/g, "")) || 0))} : {}, linePrice(el), lineVat(el))).filter(l => l.product);
     { const bad = sold.find(l => l.direct && !l.direct.ncc); if (bad) { toast(`${bad.product}: nhập tên nhà cung cấp giao thẳng`); [...$("#olines").children].find(el => el.querySelector(".ldir")?.checked && !el.querySelector(".lncc").value.trim())?.querySelector(".lncc").focus(); return; } }
     const gifts = [...$("#glines").children].map(el => ({product: el.querySelector(".lp").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".lq").value) || 1), months: 0, gift: true})).filter(l => l.product);
     const lines = sold.concat(gifts);
@@ -5777,7 +5857,7 @@ window.APP_BUILD = "2026-12-21.101";
     }
     const o = {id: uid(), code: SF.ocode.value || oCode(), saleDate: SF.saleDate.value || iso(new Date()), createdAt: now,
       customer: SF.customer.value.trim(), phone: SF.phone.value.trim(), address: SF.address.value.trim(), lines,
-      ship: {method: saleShip, carrier: saleShip === "chanh" ? SF.carrier.value.trim() : saleShip === "buudien" ? SF.post.value.trim() : ""}, note: SF.onote.value.trim(), ...(SF.otest.value ? {test: true} : {}), ...(tradeIn ? {tradeIn} : {}), ...(software.length ? {software} : {}), ...(services.length ? {services, svcTotal} : {}),
+      ship: {method: saleShip, carrier: saleShip === "chanh" ? SF.carrier.value.trim() : saleShip === "buudien" ? SF.post.value.trim() : ""}, note: SF.onote.value.trim(), ...(SF.otest.value ? {test: true} : {}), ...(tradeIn ? {tradeIn} : {}), ...(software.length ? {software} : {}), ...(services.length ? {services, svcTotal} : {}), ...(sold.some(l => l.vat) ? {vatRate: Number(SF.ovat?.value) || 10} : {}),
       stage: "cho_xk", updatedAt: now, history: [{stage: "cho_xk", at: now, by: actor(), note: orderSummary({lines})}]};
     const allDirect = lines.every(l => l.direct);   // cả đơn giao thẳng từ NCC → không qua Kho / Vận chuyển, chuyển Kế toán
     if (svcOnly) { o.stage = "cho_tt"; o.ship = {method: "", carrier: ""}; o.history = [{stage: "cho_tt", at: now, by: actor(), note: `💼 Đơn dịch vụ: ${svcText(o)} – không qua kho`}];
@@ -5975,10 +6055,11 @@ window.APP_BUILD = "2026-12-21.101";
         <dt>Điện thoại</dt><dd>${esc(o.phone)||"—"}</dd><dt>Địa chỉ</dt><dd>${esc(o.address)||"—"}</dd>
         <dt>Gửi hàng</dt><dd>${OSHIP[o.ship?.method]||""} ${esc(o.ship?.carrier||"")}${o.ship?.carrierPhone ? " (" + esc(o.ship.carrierPhone) + ")" : ""}${o.ship?.tracking ? " · MVĐ " + esc(o.ship.tracking) : ""}${o.ship?.date ? ` · gửi ngày <b>${fmt(o.ship.date)}</b>` : ""}</dd>
         ${o.pay && !hidePrice() ? `<dt>Thanh toán</dt><dd><b>${PAY[o.pay.status]}</b> – ${money(o.pay.amount)}${o.pay.paidDate ? ` (ngày ${fmt(o.pay.paidDate)})` : ""}${o.pay.method ? " · " + esc(o.pay.method) : ""}</dd>` : ""}
+        ${o.vatRate && (o.lines || []).some(l => l.vat) ? `<dt>🧾 VAT</dt><dd>Thuế suất <b>${o.vatRate}%</b> cho: ${(o.lines || []).filter(l => l.vat).map(l => esc(l.product)).join(", ")}</dd>` : ""}
         ${o.note ? `<dt>Ghi chú</dt><dd>${esc(o.note)}</dd>` : ""}
       </dl>
       <table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>SL</th><th>BH</th></tr>
-        ${(o.lines||[]).map((l,i) => `<tr><td>${l.gift ? "🎁 <i>Tặng:</i> " : ""}${esc(l.product)}${snOf(o,i).length || (l.photos || []).length ? `<div class="sub">${snOf(o,i).length ? "SN: " + snOf(o,i).map(esc).join(", ") : ""} ${photoBtn(l.photos, "Seri – " + l.product)}</div>` : ""}</td><td><b>${l.qty}</b></td><td>${l.months ? l.months + "th" : "—"}</td></tr>`).join("")}</table>
+        ${(o.lines||[]).map((l,i) => { const sn = snOf(o,i), ac = (l.actCodes||[]).filter(Boolean), mc = (l.macs||[]).filter(Boolean); return `<tr><td>${l.gift ? "🎁 <i>Tặng:</i> " : ""}${esc(l.product)}${sn.length || ac.length || mc.length || (l.photos || []).length ? `<div class="sub">${sn.length ? "SN: " + sn.map(esc).join(", ") : ""}${ac.length ? `<br>🔑 ${ac.map(esc).join(", ")}` : ""}${mc.length ? `<br>🖥️ ${mc.map(esc).join(", ")}` : ""} ${photoBtn(l.photos, "Seri – " + l.product)}</div>` : ""}</td><td><b>${l.qty}</b></td><td>${l.months ? l.months + "th" : "—"}</td></tr>`; }).join("")}</table>
       <h3 style="font-size:15px;margin:14px 0 4px">Quá trình</h3>
       <div class="tl">${(o.history||[]).map(h => `<div><b>${esc(OSTAGES[h.stage]?.label||h.stage)}</b><br><span class="sub">${esc(h.by)} · ${fmtTime(h.at)}</span>${h.note ? `<br>${esc(noteView(h.note))}` : ""}</div>`).join("")}</div>
       ${canCancel(o) ? `<div id="cxBox" class="hide" style="margin-top:12px;padding:10px;border:1px solid var(--bad);border-radius:10px">
@@ -6008,9 +6089,68 @@ window.APP_BUILD = "2026-12-21.101";
     }
     if (canEditInfo()) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="oInfo">✏️ Sửa thông tin khách (tên, SĐT, địa chỉ)</button></div>`);
       $("#oInfo").onclick = () => { close("detailBg"); openEditInfo("od", o.id); }; }
+    if (isWh() && o.stage !== "huy" && (o.lines || []).some(l => !l.direct)) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="oEditSn">✏️ Sửa số seri / mã / MAC (chỉ đơn này)</button></div>`);
+      $("#oEditSn").onclick = () => { close("detailBg"); openEditOrderSn(o.id); }; }
     if (boss) { $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="oPurge" style="color:var(--bad);border-color:var(--bad)">🗑 Xóa vĩnh viễn đơn (đơn test / nhập nhầm)</button></div>`);
       $("#oPurge").onclick = () => { close("detailBg"); openPurge("od", o.id); }; }
     open("detailBg");
+  }
+  // ✏️ Sửa số seri / mã kích hoạt / MAC CHỈ cho 1 đơn (gõ nhầm seri lúc xuất) – tự cập nhật tồn kho + sổ bảo hành
+  function openEditOrderSn(id){
+    const o = orders.find(x => x.id === id); if (!o) return;
+    const F = $("#actForm");
+    const rows = (o.lines || []).map((l, i) => ({l, i})).filter(x => !x.l.direct);
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">✏️ Sửa seri / mã / MAC – đơn ${esc(o.code)}</h2>
+      <div class="sub">Chỉ sửa cho <b>riêng đơn này</b>. Sửa đúng seri thì <b>sổ bảo hành</b> và <b>tồn kho</b> tự cập nhật theo (seri gỡ ra quay lại kho, seri mới trừ kho).</div>
+      ${rows.map(({l, i}) => { const ha = hasAct(l.product), sn = snOf(o, i), ac = l.actCodes || [], mc = l.macs || []; return `<div style="margin-top:10px;padding:9px 10px;border:1.5px solid #7c3aed;border-radius:12px;background:rgba(124,58,237,.04)">
+        <div style="font-weight:700">${l.gift ? "🎁 Tặng: " : ""}${esc(l.product)} <span class="sub">× ${l.qty}${l.months ? ` · BH ${l.months} tháng` : " · không BH"}</span></div>
+        <label style="margin-top:6px">🔢 Số seri <span class="sub">(mỗi dòng 1 seri)</span></label>
+        <textarea class="eos" data-i="${i}" rows="${Math.min(12, Math.max(2, sn.length || 1))}" placeholder="525xxxxx">${esc(sn.join("\n"))}</textarea>
+        ${ha ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+          <div><div class="sub" style="color:#7c3aed;font-weight:700">🔑 Mã kích hoạt</div><textarea class="eoa" data-i="${i}" rows="${Math.min(12, Math.max(1, ac.length || 1))}" placeholder="(mỗi dòng 1 mã – đúng thứ tự seri)">${esc(ac.join("\n"))}</textarea></div>
+          <div><div class="sub" style="color:#7c3aed;font-weight:700">🖥️ Máy MAC</div><textarea class="eom" data-i="${i}" rows="${Math.min(12, Math.max(1, mc.length || 1))}" placeholder="(mỗi dòng 1 MAC – đúng thứ tự seri)">${esc(mc.join("\n"))}</textarea></div>
+        </div>` : ""}
+      </div>`; }).join("")}
+      <label style="margin-top:10px">Lý do sửa <span class="sub">(không bắt buộc)</span></label><input name="eoswhy" placeholder="VD: gõ nhầm số seri lúc xuất" autocomplete="off">
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu đơn này</button></div>`;
+    actCtx = {run: async () => {
+      const now = new Date().toISOString();
+      const lines = JSON.parse(JSON.stringify(o.lines || []));
+      const oldAll = new Set((o.lines || []).flatMap((l, i) => snOf(o, i)).map(keySN));
+      const read = (cls, i) => (F.querySelector(`.${cls}[data-i="${i}"]`)?.value || "").split(/\r?\n/);
+      const trim = a => { const b = a.slice(); while (b.length && !b[b.length - 1]) b.pop(); return b; };
+      // chặn seri mới đang thuộc đơn KHÁC (không phải seri sẵn có của đơn này)
+      for (const {i} of rows) for (const sn of read("eos", i).map(s => s.trim()).filter(Boolean)) {
+        const x = findStock(sn); if (x && x.status !== "in" && x.orderCode && x.orderCode !== o.code && !oldAll.has(keySN(sn))) { toast(`Seri ${sn} đang thuộc đơn khác (${x.orderCode}) – không dùng được`); throw new Error("x"); } }
+      const stPut = [], regPut = [], regDel = [], chLog = [];
+      for (const {l, i} of rows) {
+        const ha = hasAct(l.product), oldSn = snOf(o, i);
+        const newSn = read("eos", i).map(s => s.trim()).filter(Boolean);
+        const acts = ha ? read("eoa", i).map(s => s.trim()) : [], macs = ha ? read("eom", i).map(s => s.trim()) : [];
+        if (newSn.join("|") !== oldSn.join("|")) chLog.push(`${l.product}: ${oldSn.join(", ") || "—"} → ${newSn.join(", ") || "—"}`);
+        lines[i].serials = newSn;
+        if (ha) { if (trim(acts).length) lines[i].actCodes = acts.slice(0, Math.max(newSn.length, trim(acts).length)); else delete lines[i].actCodes;
+          if (trim(macs).length) lines[i].macs = macs.slice(0, Math.max(newSn.length, trim(macs).length)); else delete lines[i].macs; }
+        const newKeys = new Set(newSn.map(keySN));
+        // seri gỡ ra → quay về kho (nếu đang out cho đơn này) + xóa sổ BH do đơn này tạo
+        for (const sn of oldSn) { if (newKeys.has(keySN(sn))) continue;
+          const x = findStock(sn); if (x && x.status !== "in" && x.orderCode === o.code) { const c = Object.assign({}, x, {status: "in", returnedAt: now, returnNote: `Sửa seri đơn ${o.code}`}); delete c.orderCode; delete c.outAt; delete c.customer; stPut.push(c); }
+          const r = findReg(sn); if (r && r.orderCode === o.code && !r.fromFile) regDel.push(r.id); }
+        // seri mới → trừ kho + ghi sổ BH
+        const mo = Number(l.months) || 0;
+        newSn.forEach((sn, k) => { const x = findStock(sn);
+          if (x && x.status === "in") { const c = Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: x.outAt || now}); stPut.push(c); }
+          const ac = acts[k] || "", mc = macs[k] || "";
+          if (mo > 0) { const r = findReg(sn); regPut.push(Object.assign({}, r || {id: uid(), createdAt: now}, {serial: sn, customer: o.customer, phone: o.phone || "", product: l.product, purchaseDate: o.saleDate, months: mo, orderCode: o.code, updatedAt: now}, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}));
+          } else if (ac || mc) { const r = findReg(sn); if (r) regPut.push(Object.assign({}, r, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}, {updatedAt: now})); } });
+      }
+      const why = F.eoswhy.value.trim();
+      await advanceOrder(o, o.stage, `✏️ Sửa seri/MAC đơn này${chLog.length ? ": " + chLog.join(" · ") : " (sửa mã/MAC)"}${why ? " – " + why : ""}`, {lines});
+      if (stPut.length) await putMany("st", stPut);
+      for (const rid of regDel) await delDoc("reg", rid);
+      if (regPut.length) await putMany("reg", regPut);
+    }, after: () => { toast(`Đã sửa seri/MAC đơn ${o.code}`); showOrder(o.id); }};
+    open("actBg");
   }
   // ---- Bảng tra tồn kho (đầu tab Bán hàng): Tên sản phẩm · Tồn kho · Link ----
   function drawLook(){
@@ -6118,8 +6258,8 @@ window.APP_BUILD = "2026-12-21.101";
   }
   const lotName = L => L ? `Lô ${fmtTime(L.at) || "chưa rõ ngày"}${L.ref ? " · " + String(L.ref).replace(/^Nhập hàng – /, "") : ""}` : "";
   const allocText = e => e.alloc?.length ? e.alloc.map(a => `${a.qty} từ lô ${fmt(a.lot.at) || "?"}${a.lot.ref ? " (" + String(a.lot.ref).replace(/^Nhập hàng – /, "").slice(0, 30) + ")" : ""}`).join(" + ") + (e.short > 0 ? ` + ${e.short} không rõ lô` : "") : (e.short > 0 ? "không rõ lô (kho ghi thiếu)" : "");
-  function ledgerView(){
-    const p = $("#lsP").value.trim(), t = $("#lsT").value, q = norm($("#lsQ").value);
+  function ledgerView(allProd){
+    const p = allProd ? "" : $("#lsP").value.trim(), t = $("#lsT").value, q = norm($("#lsQ").value);
     const from = $("#lsFrom").value ? new Date($("#lsFrom").value + "T00:00:00") : null, to = $("#lsTo").value ? new Date($("#lsTo").value + "T23:59:59") : null;
     let led = buildLedgers(); if (p) led = led.filter(x => norm(x.name) === norm(p));
     const ev = led.flatMap(x => x.ev).filter(e => (!t || e.dir === t) && (!from || new Date(e.at) >= from) && (!to || new Date(e.at) <= to)
@@ -6153,8 +6293,8 @@ window.APP_BUILD = "2026-12-21.101";
   ["lsT", "lsFrom", "lsTo"].forEach(id => $("#" + id).addEventListener("change", drawLedger));   // ô sản phẩm / tìm kiếm đã vẽ lại khi gõ
   $("#lsFrom").addEventListener("change", () => { if ($("#lsFrom").value) delete $("#lsFrom").dataset.all; });
   $("#lsAll").onclick = () => { $("#lsFrom").value = ""; $("#lsFrom").dataset.all = "1"; $("#lsTo").value = ""; drawLedger(); };
-  $("#lsFile").onclick = () => {
-    const {led, ev, p} = ledgerView(), E = ev.slice().reverse();
+  const lsExport = ({led, ev, p}) => {
+    const E = ev.slice().reverse();
     const lots = led.flatMap(x => x.lots.map(L => [x.name, fmtTime(L.at), String(L.ref || "").replace(/^Nhập hàng – /, ""), L.sn ? "Có seri" : "Không seri", L.qty, L.qty - L.left, L.left, L.cost ? L.cost.unit : "",
       L.out.map(e => `${fmt(e.at)} ${e.customer || e.kind}${e.code ? " (" + e.code + ")" : ""} x${e.qty}`).join("; ")]));
     exportSheets(`Lich-su-kho_${p ? prId(p).slice(2, 30) + "_" : ""}${iso(new Date())}`, "Lịch sử kho", `${p || "Tất cả sản phẩm"} · ${$("#lsFrom").value ? fmt($("#lsFrom").value) : "từ đầu"} – ${$("#lsTo").value ? fmt($("#lsTo").value) : "nay"}`, [
@@ -6162,6 +6302,8 @@ window.APP_BUILD = "2026-12-21.101";
         rows: E.map(e => [fmtTime(e.at), e.dir === "in" ? "Nhập" : "Xuất", e.kind, e.name, e.qty, e.customer || "", e.code || "", (e.serials || []).join(", "), e.dir === "out" ? allocText(e) : lotName(e.lot), e.dir === "in" ? String(e.ref || "").replace(/^Nhập hàng – /, "") : (e.note || ""), e.cost && !hidePrice() ? e.cost.unit : "", e.by || ""].concat(p ? [e.bal] : []))},
       {name: "Các lô nhập", head: ["Sản phẩm", "Lô nhập ngày", "Nguồn / ghi chú", "Loại", "SL nhập", "Đã xuất", "Còn lại", "Giá vốn 1 SP (đ)", "Đã xuất cho"], rows: lots}]);
   };
+  $("#lsFile").onclick = () => lsExport(ledgerView());                 // theo bộ lọc đang chọn
+  if ($("#lsFileAll")) $("#lsFileAll").onclick = () => lsExport(ledgerView(true));   // TẤT CẢ sản phẩm trong kho (bỏ qua ô chọn sản phẩm)
 
   /* ================= HÀNG ĐỔI CHO KHÁCH & CẢNH BÁO SERI TRÙNG ================= */
   const exDate = t => t.exchange?.at || t.createdAt;
@@ -6506,7 +6648,7 @@ window.APP_BUILD = "2026-12-21.101";
         <div class="cardbtns"><button class="btn danger" data-snno="${esc(t.id)}">✖ Không duyệt – trả lại khách</button><button class="btn okb" data-snok="${esc(t.id)}">✔ Đã kiểm tra – duyệt</button></div>`
         : `${t.snWarn?.length ? `<div class="sub" style="color:var(--ok)">✔ Kho đã duyệt cảnh báo seri</div>` : ""}<div class="cardbtns"><button class="btn pri" data-khok="${esc(t.id)}">${t.exchange && !t.stockOut ? "📦 Xuất máy mới – báo Vận chuyển" : t.exchange ? "✔ Kho giao máy mới – chuyển Vận chuyển" : t.action ? "✔ Kho bàn giao – chuyển Vận chuyển" : "✔ Kho đã nhận hàng – chuyển Kỹ thuật"}</button></div>`}`)).join("") + cx.map(o => odCard(o, `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Hàng trả lại kho – ${esc(o.cancelReq?.by || "")} yêu cầu: ${esc(o.cancelReq?.reason || "")}</div>
         <div class="cardbtns"><button class="btn pri" data-cxok="${esc(o.id)}">✔ Đồng ý – hàng đã về kho</button><button class="btn danger" data-cxno="${esc(o.id)}">✖ Không duyệt</button></div>`)).join("")
-      + (wait.length ? wait.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-xk="${esc(o.id)}">📦 Xuất kho</button></div>`)).join("")
+      + (wait.length ? wait.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-xk="${esc(o.id)}">📦 Xuất kho</button></div>${xkDraftHas(o.id) ? `<div class="sub" style="margin-top:4px;color:#b45309;font-weight:700">💾 Đang có bản lưu tạm – bấm 📦 Xuất kho để gõ tiếp</div>` : ""}`)).join("")
       : cx.length ? "" : `<div class="empty">Không có đơn chờ xuất.</div>`);
     bindCards($("#whList"));
     $("#whList").querySelectorAll("[data-khok]").forEach(b => b.onclick = async e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.khok); if (!t) return; b.disabled = true;
@@ -6593,12 +6735,12 @@ window.APP_BUILD = "2026-12-21.101";
       const head = ["STT", "Ngày xuất", "Giờ xuất", "Mã đơn / phiếu", "Khách hàng", "Số điện thoại", "Địa chỉ", "Sản phẩm", "Loại", "Số lượng", "Số seri", "Bảo hành (tháng)", "Ngày bắt đầu BH", "Hạn bảo hành đến", "Gửi hàng", "Ghi chú"];
       const rows = []; let n = 0;
       done.forEach(o => (o.lines || []).forEach((l, i) => { if (l.direct) return;
-        const sns = snOf(o, i), m = l.gift ? 0 : Number(l.months) || 0, start = o.saleDate || dayOf(o.exportedAt);
+        const sns = snOf(o, i), m = (l.gift && !l.giftWarr) ? 0 : Number(l.months) || 0, start = o.saleDate || dayOf(o.exportedAt);
         const until = m && start ? fmt(iso(expiry(start, m))) : "";
         const ship = `${OSHIP[o.ship?.method] || ""} ${o.ship?.carrier || ""}`.trim().replace(/^🚨\s*/, "");
         const snNote = !sns.length ? (l.snMode === "anh" ? "Đối chiếu seri bằng ảnh" : l.snMode === "khong" ? "Hàng không seri" : "") : "";
-        const base = [fmt(dayOf(o.exportedAt)), fmtTime(o.exportedAt).slice(0, 5), o.code, o.customer, o.phone || "", o.address || "", l.product, l.gift ? "Hàng tặng" : "Hàng bán"];
-        const tail = [l.gift ? "Tặng" : (m || "Không BH"), m ? fmt(start) : "", until || (l.gift ? "" : "Không bảo hành"), ship];
+        const base = [fmt(dayOf(o.exportedAt)), fmtTime(o.exportedAt).slice(0, 5), o.code, o.customer, o.phone || "", o.address || "", l.product, l.gift ? (l.giftWarr ? "Hàng tặng (có BH)" : "Hàng tặng") : "Hàng bán"];
+        const tail = [l.gift && !l.giftWarr ? "Tặng" : (m || "Không BH"), m ? fmt(start) : "", until || ((l.gift && !l.giftWarr) ? "" : "Không bảo hành"), ship];
         if (sns.length) sns.forEach(sn => rows.push([++n, ...base, 1, sn, ...tail, ""]));
         else rows.push([++n, ...base, Number(l.qty) || 0, "", ...tail, snNote]);
       }));
@@ -6642,6 +6784,9 @@ window.APP_BUILD = "2026-12-21.101";
     // 🎁 Tặng thêm (chương trình mua N tặng M): xuất thêm M máy 0đ → đơn tự tách 1 dòng hàng tặng
     const giftOf = i => { const l = (o.lines || [])[i]; if (!l || l.direct || l.gift) return 0; const el = F5.querySelector(`.xkgift[data-i="${i}"]`); if (!el) return 0; let v = Math.floor(Number(el.value)); if (!v || v < 0) v = 0; if (v > origQty[i]) v = origQty[i]; return v; };
     const needOf = i => eq(i) + giftOf(i);   // tổng số máy cần xuất (bán + tặng)
+    // 🎁 Tick "xuất tặng": cả dòng hàng này thành hàng tặng (0đ) nhưng VẪN ghi sổ bảo hành như thường
+    const giftSelfOf = i => { const l = (o.lines || [])[i]; if (!l || l.direct || l.gift) return false; return !!F5.querySelector(`.xkgiftself[data-i="${i}"]`)?.checked; };
+    const giftMoOf = i => Number((o.lines || [])[i]?.months) || 12;   // số tháng BH cho hàng tặng (mặc định 12)
     // 🖥️ Máy đầu/box chỉ có MAC (không có số seri) vẫn chọn / xuất được: đại diện máy đó bằng MAC (hoặc mã kích hoạt) làm "token"
     const tokOf = x => String(x.serial || x.mac || x.actCodeNew || x.actCode || "").trim();
     const machMap = {}; (o.lines || []).forEach(l => inStock(l.product).forEach(x => { if (!String(x.serial || "").trim()) { const t = tokOf(x); if (t) machMap[keySN(t)] = x; } }));
@@ -6653,6 +6798,7 @@ window.APP_BUILD = "2026-12-21.101";
         <div>${l.gift ? '<span class="tag gift">🎁 Hàng tặng</span>' : ""}<b>${esc(l.product)}</b> ${linkA(l.product)} × ${l.qty} <span class="sub">(${l.gift ? "tặng kèm" : l.months ? l.months + " tháng BH" : "không BH"})</span></div>
         ${l.direct ? `<div class="found" style="margin-top:6px;color:#7c3aed">🚚 NCC <b>${esc(l.direct.ncc)}</b> giao thẳng cho khách – <b>Kho không xuất, không trừ kho</b></div>` : ""}
         ${l.direct ? "" : `<div class="row xkqtyw" data-i="${i}" style="align-items:center;gap:8px;margin:6px 0 2px;flex-wrap:wrap;padding:6px 8px;border:1.5px solid #0e7490;border-radius:10px;background:rgba(14,116,144,.06)"><span class="sub" style="color:#0e7490;font-weight:600">📦 Số lượng xuất thực tế:</span><input type="number" class="xkqty" data-i="${i}" min="1" max="${l.qty}" value="${l.qty}" inputmode="numeric" style="width:80px;font-weight:700"><span class="sub">/ đơn đặt ${l.qty}</span>${l.gift ? "" : `<span class="sub" style="color:#b45309;font-weight:700;margin-left:4px">🎁 Tặng thêm:</span><input type="number" class="xkgift" data-i="${i}" min="0" max="${l.qty}" value="${l.giftAdd || 0}" inputmode="numeric" style="width:66px;font-weight:700;border-color:#b45309;background:rgba(180,83,9,.06)"><span class="sub" style="color:#b45309">máy 0đ</span>`}</div>`}
+        ${l.gift || l.direct ? "" : `<label class="xkgiftselfw" data-i="${i}" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 2px;padding:8px 10px;border:1.5px solid #b45309;border-radius:10px;background:rgba(180,83,9,.06);cursor:pointer;font-size:14px"><input type="checkbox" class="xkgiftself" data-i="${i}" ${l.giftSelf ? "checked" : ""} style="width:22px;height:22px;margin:1px 0 0;flex:0 0 auto"><span style="color:#b45309"><b>🎁 Xuất tặng (0đ)</b> – tặng khách, <b>không tính tiền</b> nhưng <b>vẫn bảo hành ${giftMoOf(i)} tháng</b> như thường.</span></label>`}
         ${l.direct ? "" : `<div class="seg xksnt" data-i="${i}" style="margin:6px 0 2px"><button type="button" data-v="1">🔢 Có seri</button><button type="button" data-v="0">➖ Không có seri</button></div>`}
         <div class="seg xkmode ${l.direct ? "hide" : ""}" data-i="${i}" style="margin:6px 0 2px"><button type="button" data-x="nhap" style="font-size:13px;padding:8px 4px">🔢 Nhập seri</button><button type="button" data-x="anh" style="font-size:13px;padding:8px 4px">📷 Ảnh seri</button><button type="button" data-x="khong" style="font-size:13px;padding:8px 4px">➖ Không seri</button></div>
         <div class="sub xkhint" data-i="${i}"></div>
@@ -6687,6 +6833,7 @@ window.APP_BUILD = "2026-12-21.101";
           <input id="xkCxWhy" placeholder="VD: khách báo hủy, đặt nhầm…" autocomplete="off">
           <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" id="xkCxNo" style="flex:1">↩️ Không hủy</button><button type="button" class="btn danger" id="xkCxOk" style="flex:1">❌ Xác nhận hủy đơn</button></div>
         </div></div>` : ""}
+      <button type="button" class="btn" id="xkDraftSave" style="width:100%;margin-top:12px;background:#f59e0b;color:#fff;border-color:#f59e0b;font-weight:700">💾 Lưu tạm (gõ tiếp sau – chưa xuất kho)</button>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">✅ Xác nhận xuất kho</button></div>`;
     const snList = i => F5.querySelector(`.sn[data-i="${i}"]`).value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
     // cách xác nhận seri từng dòng: nhap = gõ/chọn seri · anh = chụp ảnh tem seri (không cần gõ) · khong = hàng nhỏ, không seri
@@ -6744,18 +6891,22 @@ window.APP_BUILD = "2026-12-21.101";
     });
     // 🔍 Tìm seri trong danh sách chọn seri: gõ → chỉ hiện dòng khớp (theo seri / mã kích hoạt / MAC / lô)
     // Seri gõ ra mà danh sách không có → tra khắp kho, báo RÕ LÝ DO (đã xuất / khác sản phẩm / seri phụ của bộ)
+    // mã đơn / phiếu bấm được → mở xem đơn của khách (seri đã xuất cho ai)
+    const ocLink = code => { const has = orders.some(x => x.code === code) || tickets.some(x => x.code === code); return has ? `<a href="#" class="xkordlink" data-oc="${esc(code)}" style="color:#2563eb;font-weight:800;text-decoration:underline">${esc(code)}</a>` : esc(code); };
+    const openByCode = code => { const o2 = orders.find(x => x.code === code), t2 = tickets.find(x => x.code === code); if (!o2 && !t2) return; close("actBg"); actCtx = null; if (o2) showOrder(o2.id); else showDetail(t2.id); };
+    const bindOrdLinks = root => root && root.querySelectorAll(".xkordlink").forEach(a => a.onclick = e => { e.preventDefault(); openByCode(a.dataset.oc); });
     const diagSn = (raw, prod) => { const parts = snParts(raw), cand = parts.length ? parts : [raw];
       for (const sn of cand) { const x = findStock(sn); if (!x) continue;
         const sub = keySN(x.serial) !== keySN(sn);
-        if (x.status !== "in") return `⚠️ Seri ${sn} ĐÃ XUẤT KHO rồi${x.orderCode ? ` (đơn ${x.orderCode})` : x.outAt ? ` ngày ${fmt(x.outAt)}` : ""} – không còn trong kho để xuất.`;
-        if (norm(x.product) !== norm(prod)) return `⚠️ Seri ${sn} đang thuộc sản phẩm khác: "${x.product}". Đơn này xuất "${prod}" – chọn đúng sản phẩm hoặc sửa tên hàng cho khớp.`;
-        if (sub) return `📦 Seri ${sn} là seri phụ của bộ – seri chính là ${x.serial}. Hãy chọn theo seri chính ${x.serial} (chọn 1 bộ là đủ cả ${1 + (x.subSerials || []).length} seri).`;
-        return `✔ Seri ${sn} có trong kho đúng sản phẩm – thử xoá bớt ký tự để tìm, hoặc gõ thẳng vào ô bên dưới.`; }
+        if (x.status !== "in") return `⚠️ Seri ${esc(sn)} ĐÃ XUẤT KHO rồi${x.orderCode ? ` (đơn ${ocLink(x.orderCode)})` : x.outAt ? ` ngày ${fmt(x.outAt)}` : ""} – không còn trong kho để xuất.${orders.some(y => y.code === x.orderCode) || tickets.some(y => y.code === x.orderCode) ? ` <span class="sub">👆 bấm mã đơn để xem đơn của khách</span>` : ""}`;
+        if (norm(x.product) !== norm(prod)) return `⚠️ Seri ${esc(sn)} đang thuộc sản phẩm khác: "${esc(x.product)}". Đơn này xuất "${esc(prod)}" – chọn đúng sản phẩm hoặc sửa tên hàng cho khớp.`;
+        if (sub) return `📦 Seri ${esc(sn)} là seri phụ của bộ – seri chính là ${esc(x.serial)}. Hãy chọn theo seri chính ${esc(x.serial)} (chọn 1 bộ là đủ cả ${1 + (x.subSerials || []).length} seri).`;
+        return `✔ Seri ${esc(sn)} có trong kho đúng sản phẩm – thử xoá bớt ký tự để tìm, hoặc gõ thẳng vào ô bên dưới.`; }
       return null; };
     F5.querySelectorAll(".snsearch").forEach(inp => inp.addEventListener("input", () => {
       const i = inp.dataset.i, q = inp.value.trim().toLowerCase().replace(/\s+/g, ""), box = F5.querySelector(`.snpick[data-i="${i}"]`); if (!box) return;
       let shown = 0; box.querySelectorAll(".chip").forEach(c => { const hay = (c.dataset.sn + " " + c.textContent).toLowerCase().replace(/\s+/g, ""); const ok = !q || hay.includes(q); c.style.display = ok ? "" : "none"; if (ok) shown++; });
-      const nf = F5.querySelector(`.snsf[data-i="${i}"]`); if (nf) nf.textContent = q && !shown ? (diagSn(inp.value.trim(), o.lines[i].product) || "Không tìm thấy seri khớp – có thể gõ thẳng seri vào ô bên dưới.") : "";
+      const nf = F5.querySelector(`.snsf[data-i="${i}"]`); if (nf) { nf.innerHTML = q && !shown ? (diagSn(inp.value.trim(), o.lines[i].product) || "Không tìm thấy seri khớp – có thể gõ thẳng seri vào ô bên dưới.") : ""; bindOrdLinks(nf); }
     }));
     F5.querySelectorAll(".auto").forEach(b => b.onclick = () => {
       const i = Number(b.dataset.i), l = o.lines[i], used = new Set((o.lines||[]).flatMap((_, j) => j === i ? [] : snList(j)).map(keySN));
@@ -6839,8 +6990,37 @@ window.APP_BUILD = "2026-12-21.101";
         for (let j = 0; j < n; j++) { const v = (base + BigInt(j)).toString().padStart(width, "0"); last = v; if (have.has(keySN(v))) continue; have.add(keySN(v)); addRow(v); add++; }
         toast(add ? `Đã tạo ${add} máy (seri ${start} … ${last})` : "Các seri này đã có trong danh sách"); F5.querySelector(`.xkqn[data-i="${i}"]`).value = ""; };
     });
+    // 💾 Gom dữ liệu đang gõ của form để lưu tạm (theo từng dòng hàng)
+    const xkCollect = () => ({ at: Date.now(), code: o.code, lines: (o.lines || []).map((l, i) => ({
+      sn: F5.querySelector(`.sn[data-i="${i}"]`)?.value || "", act: F5.querySelector(`.xkact[data-i="${i}"]`)?.value || "",
+      mac: F5.querySelector(`.xkmac[data-i="${i}"]`)?.value || "", qty: F5.querySelector(`.xkqty[data-i="${i}"]`)?.value || "",
+      gift: F5.querySelector(`.xkgift[data-i="${i}"]`)?.value || "", giftself: !!F5.querySelector(`.xkgiftself[data-i="${i}"]`)?.checked, mode: modes[i] })) });
+    const xkHasC = d => !!(d && d.lines && d.lines.some(x => (x.sn || "").trim() || (x.act || "").trim() || (x.mac || "").trim() || x.giftself || Number(x.gift) > 0));
+    // 📝 Mở lại bản lưu tạm (nếu có) → điền lại đúng chỗ đã gõ
+    const draft = xkDraftGet(id);
+    if (xkHasC(draft)) {
+      draft.lines.forEach((d, i) => {
+        if (!o.lines[i]) return;
+        const set = (sel, v) => { const el = F5.querySelector(sel); if (el && v) el.value = v; };
+        set(`.sn[data-i="${i}"]`, d.sn); set(`.xkact[data-i="${i}"]`, d.act); set(`.xkmac[data-i="${i}"]`, d.mac);
+        set(`.xkqty[data-i="${i}"]`, d.qty); set(`.xkgift[data-i="${i}"]`, d.gift);
+        const gs = F5.querySelector(`.xkgiftself[data-i="${i}"]`); if (gs) gs.checked = !!d.giftself;
+        if (d.mode) modes[i] = d.mode;
+        // giữ đúng mã kích hoạt / MAC đã gõ tay cho từng seri (không bị tự điền đè khi mở lại)
+        const sns = (d.sn || "").split(/\r?\n/).map(x => x.trim()), al = (d.act || "").split(/\r?\n/), ml = (d.mac || "").split(/\r?\n/);
+        sns.forEach((sn, k) => { if (!sn) return; if ((al[k] || "").trim()) manAct[i + "|" + keySN(sn)] = al[k].trim(); if ((ml[k] || "").trim()) manMac[i + "|" + keySN(sn)] = ml[k].trim(); });
+        if ((d.act || d.mac) && !hasAct(o.lines[i].product)) { const on = F5.querySelector(`.xkactOn[data-i="${i}"]`); if (on) on.checked = true; const w = F5.querySelector(`.xkactW[data-i="${i}"]`); if (w) w.classList.remove("hide"); }
+      });
+      drawModes();
+      setTimeout(() => toast("📝 Đã mở lại bản lưu tạm – gõ tiếp rồi bấm Xác nhận xuất kho"), 60);
+    }
+    // 💾 Nút Lưu tạm: lưu lại rồi đóng (mở lại đơn này để gõ tiếp)
+    F5.querySelector("#xkDraftSave").onclick = () => { xkDraftSet(id, xkCollect()); toast("💾 Đã lưu tạm – mở lại đơn này để gõ tiếp"); close("actBg"); actCtx = null; };
+    // tự động lưu khi đang gõ (phòng khi lỡ đóng) – không hiện thông báo
+    let xkSaveT = null; F5.addEventListener("input", () => { clearTimeout(xkSaveT); xkSaveT = setTimeout(() => { const d = xkCollect(); if (xkHasC(d)) xkDraftSet(id, d); }, 800); });
     // 🔑 Đầu / box: KHÔNG tự chọn seri khi mở – Kho tự bấm chọn (hoặc dùng nút ⚡ Chọn tự động / ⚡ Lấy N seri trong kho)
     actCtx = {run: async () => {
+      clearTimeout(xkSaveT);
       // seri phụ của hàng bộ → đổi về seri chính của bộ (bỏ trùng)
       const setsAll = (o.lines||[]).map((l,i) => modes[i] === "khong" ? {sets: [], per: 1, rem: 0} : setsOf(i));
       for (let i = 0; i < setsAll.length; i++) if (setsAll[i].rem) { toast(`${o.lines[i].product}: hàng bộ ${setsAll[i].per} seri – bộ cuối mới có ${setsAll[i].rem} seri, nhập thêm cho đủ`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
@@ -6876,11 +7056,11 @@ window.APP_BUILD = "2026-12-21.101";
       for (let i = 0; i < macs.length; i++) if (macs[i].filter(Boolean).length > (needOf(i) || 1)) { toast(`${o.lines[i].product}: nhiều Mã Mac hơn số lượng ${needOf(i)}`); throw new Error("x"); }
       // ghi sổ bảo hành cho từng seri -> sau này tab Bảo hành tra seri là ra hạn bảo hành
       for (let i = 0; i < serials.length; i++) {
-        const l = o.lines[i]; if (!l.months) continue;
+        const l = o.lines[i], mo = l.months || (giftSelfOf(i) ? giftMoOf(i) : 0); if (!mo) continue;   // 🎁 xuất tặng vẫn ghi sổ BH (mặc định 12 tháng)
         for (const [k, sn] of serials[i].entries()) {
           const r = findReg(sn), ac = acts[i][k], mc = macs[i][k];
           const sub = findMach(sn)?.subSerials?.length ? findMach(sn).subSerials : subOf.get(keySN(sn));
-          await put("reg", Object.assign({}, r || {id: uid(), createdAt: now}, {serial: sn, customer: o.customer, phone: o.phone, product: l.product, purchaseDate: o.saleDate, months: l.months, orderCode: o.code, updatedAt: now}, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}, sub?.length ? {subSerials: sub} : {}));
+          await put("reg", Object.assign({}, r || {id: uid(), createdAt: now}, {serial: sn, customer: o.customer, phone: o.phone, product: l.product, purchaseDate: o.saleDate, months: mo, orderCode: o.code, updatedAt: now}, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}, sub?.length ? {subSerials: sub} : {}));
         }
       }
       const lines = [];
@@ -6892,19 +7072,24 @@ window.APP_BUILD = "2026-12-21.101";
         const len = Math.max(serials[i].length, trim(acts[i]).length, trim(macs[i]).length);
         const la = Array.from({length: len}, (_, k) => acts[i][k] || ""), lm = Array.from({length: len}, (_, k) => macs[i][k] || "");
         const q = eq(i), g = giftOf(i), allSets = setsAll[i].per > 1 ? setsAll[i].sets.map(s => s.join(",")) : null;
+        const gSelf = giftSelfOf(i);   // 🎁 tick "xuất tặng": cả dòng này thành hàng tặng 0đ (vẫn BH)
         // dựng 1 dòng hàng: cắt seri / mã / MAC / bộ theo khoảng [a,b)
         const mkLine = (qty, a, b, extra) => Object.assign({}, l, l.direct ? {} : {qty}, {serials: serials[i].slice(a, b), snMode: modes[i]}, la.slice(a, b).some(Boolean) ? {actCodes: la.slice(a, b)} : {}, lm.slice(a, b).some(Boolean) ? {macs: lm.slice(a, b)} : {}, (allSets && allSets.slice(a, b).length) ? {serialSets: allSets.slice(a, b)} : {}, ids.length ? {photos: (l.photos || []).concat(ids)} : {}, extra || {});
+        // biến 1 dòng thành hàng tặng 0đ nhưng giữ bảo hành (giftWarr)
+        const asGift = ln => { ln.gift = true; ln.giftSelf = true; ln.giftWarr = true; ln.months = giftMoOf(i); delete ln.price; delete ln.priceType; delete ln.qtyOrig; return ln; };
         if (!l.direct && g > 0) {
           // 🎁 mua q tặng g: dòng bán (q máy đầu, có đơn giá) + dòng tặng (g máy sau, 0đ)
-          lines.push(mkLine(q, 0, q, q < origQty[i] ? {qtyOrig: origQty[i]} : {}));
+          const paid = mkLine(q, 0, q, q < origQty[i] ? {qtyOrig: origQty[i]} : {});
+          lines.push(gSelf ? asGift(paid) : paid);
           const giftL = mkLine(g, q, q + g, {gift: true, giftPromo: true}); delete giftL.price; delete giftL.priceType; delete giftL.qtyOrig;
           lines.push(giftL);
-        } else lines.push(mkLine(q, 0, len, (!l.direct && q < origQty[i]) ? {qtyOrig: origQty[i]} : {}));
+        } else { const ln = mkLine(q, 0, len, (!l.direct && q < origQty[i]) ? {qtyOrig: origQty[i]} : {}); lines.push(gSelf ? asGift(ln) : ln); }
       }
       const nAnh = modes.filter(m => m === "anh").length, nKhong = modes.filter(m => m === "khong").length;
       const cut = (o.lines || []).map((l, i) => (!l.direct && eq(i) < origQty[i]) ? `${l.product} ${eq(i)}/${origQty[i]}` : null).filter(Boolean);
       const gifts = (o.lines || []).map((l, i) => giftOf(i) > 0 ? `${l.product} +${giftOf(i)}` : null).filter(Boolean);
-      await advanceOrder(o, "cho_vc", `${warnSn.length ? `⚠️ Kho duyệt xuất seri cảnh báo ${warnSn.join(", ")}: ${$("#xkApproveNote").value.trim()} · ` : ""}Xuất ${serials.flat().length ? serials.flat().length + " seri" : "hàng"}${gifts.length ? ` · 🎁 Tặng kèm: ${gifts.join(", ")}` : ""}${cut.length ? ` · 📦 Giảm số lượng xuất thực tế: ${cut.join(", ")}` : ""}${nAnh ? ` · ${nAnh} dòng đối chiếu seri bằng ảnh` : ""}${nKhong ? ` · ${nKhong} dòng không seri` : ""}`, {lines, serials: null, exportedAt: now});
+      const giftSelf = (o.lines || []).map((l, i) => giftSelfOf(i) ? `${l.product} (BH ${giftMoOf(i)}th)` : null).filter(Boolean);
+      await advanceOrder(o, "cho_vc", `${warnSn.length ? `⚠️ Kho duyệt xuất seri cảnh báo ${warnSn.join(", ")}: ${$("#xkApproveNote").value.trim()} · ` : ""}Xuất ${serials.flat().length ? serials.flat().length + " seri" : "hàng"}${gifts.length ? ` · 🎁 Tặng kèm: ${gifts.join(", ")}` : ""}${giftSelf.length ? ` · 🎁 Xuất tặng (vẫn BH): ${giftSelf.join(", ")}` : ""}${cut.length ? ` · 📦 Giảm số lượng xuất thực tế: ${cut.join(", ")}` : ""}${nAnh ? ` · ${nAnh} dòng đối chiếu seri bằng ảnh` : ""}${nKhong ? ` · ${nKhong} dòng không seri` : ""}`, {lines, serials: null, exportedAt: now});
       // phần không lấy từ kho seri (hàng không seri, đối chiếu bằng ảnh, seri gõ tay lúc xuất) -> trừ theo số lượng
       // (tính TRƯỚC khi đánh dấu seri đã xuất, để không trừ kho 2 lần)
       const mvOut = (o.lines || []).map((l, i) => { if (l.direct) return null; const fromSn = serials[i].filter(sn => { const x = findMach(sn); return x && x.status === "in"; }).length, rest = needOf(i) - fromSn;
@@ -6913,6 +7098,7 @@ window.APP_BUILD = "2026-12-21.101";
       const outs = serials.flat().map(findMach).filter(Boolean).map(x => Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: now}));
       if (outs.length) await putMany("st", outs);
       if (mvOut.length) await putMany("mv", mvOut);
+      xkDraftDel(id);
       toast("Đã xuất kho – chuyển Vận chuyển");
     }, after: () => goTo("vc", `Kho đã xuất đơn ${o.code} (${o.customer}). Vận chuyển nhập mật mã để gửi hàng.`)};
     // ❌ Hủy cả đơn ngay trên màn hình Xuất kho (chưa xuất → không đụng tồn kho)
@@ -6923,7 +7109,7 @@ window.APP_BUILD = "2026-12-21.101";
       F5.querySelector("#xkCxOk").onclick = async () => {
         const why = F5.querySelector("#xkCxWhy").value.trim();
         if (!why) { toast("Ghi lý do hủy đơn"); F5.querySelector("#xkCxWhy").focus(); return; }
-        try { await cancelOrder(o, why); close("actBg"); actCtx = null; }
+        try { await cancelOrder(o, why); xkDraftDel(id); close("actBg"); actCtx = null; }
         catch (err) { console.error(err); toast("⚠️ Chưa hủy được – thử lại"); } };
     }
     open("actBg");
@@ -7153,6 +7339,12 @@ window.APP_BUILD = "2026-12-21.101";
     orders.forEach(o => { if (o.stage !== "cho_xk") return;
       [...(o.lines || []).filter(l => !l.direct), ...(o.gifts || [])].forEach(l => { if (!l || !l.product) return; const k = norm(l.product); m.set(k, (m.get(k) || 0) + (Number(l.qty) || 0)); }); });
     return m; };
+  // 💾 Lưu tạm form XUẤT KHO (theo từng đơn): gõ dở seri / mã / MAC → lưu trên máy, mở lại đơn gõ tiếp
+  const xkDraftKey = oid => "bh_xkdraft_" + oid;
+  const xkDraftGet = oid => { try { return JSON.parse(localStorage.getItem(xkDraftKey(oid)) || "null"); } catch (e) { return null; } };
+  const xkDraftSet = (oid, d) => { try { localStorage.setItem(xkDraftKey(oid), JSON.stringify(d)); } catch (e) {} };
+  const xkDraftDel = oid => { try { localStorage.removeItem(xkDraftKey(oid)); } catch (e) {} };
+  const xkDraftHas = oid => { const d = xkDraftGet(oid); return !!(d && d.lines && d.lines.some(x => (x.sn || "").trim() || (x.act || "").trim() || (x.mac || "").trim() || x.giftself || Number(x.gift) > 0)); };
   /* ---------- DANH MỤC LINH KIỆN NGOÀI (riêng, không lẫn tồn kho chính) ---------- */
   const extMoves = () => moves.filter(m => m.ext);
   function extNames(){ const m = new Map(); extMoves().forEach(x => m.has(norm(x.product)) || m.set(norm(x.product), x.product)); return [...m.values()].sort((a,b) => a.localeCompare(b, "vi")); }
@@ -7276,9 +7468,11 @@ window.APP_BUILD = "2026-12-21.101";
     $("#stockSum").textContent = stock.length || products.length ? `Tồn ${totalIn} · ${g.size} mặt hàng` : "";
     const more = rows.length - 100; rows = rows.slice(0, 100);
     const outIx = outIndex();   // 📤 lịch sử xuất từng mặt hàng (gom 1 lần)
+    const cm = soldPendingMap();   // 🛒 hàng đang nằm trong đơn bán đã xác nhận nhưng Kho CHƯA xuất
     $("#stockTable").innerHTML = rows.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Tồn</th><th>Đã xuất</th></tr>
       ${rows.map(r => `<tr class="strow" data-p="${esc(r.name)}" style="cursor:pointer"><td>${(() => { const on = hasSnOf(r.name); return `<span class="snt" data-snt="${esc(r.name)}" style="display:inline-flex;gap:4px;margin:0 0 4px;font-size:12px"><button type="button" class="chip ${on ? "sel" : ""}" data-v="1" style="padding:2px 8px;font-size:12px">${on ? "☑" : "☐"} Có seri</button><button type="button" class="chip ${on ? "" : "sel"}" data-v="0" style="padding:2px 8px;font-size:12px">${on ? "☐" : "☑"} Không seri</button></span><br>`; })()}${esc(r.name)}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-strn="${esc(r.name)}" title="Sửa tên sản phẩm" style="padding:2px 6px">✏️</button> <button type="button" class="cpy" data-stdel="${esc(r.name)}" title="Xóa sản phẩm khỏi tồn kho" style="padding:2px 6px">🗑️</button> <button type="button" class="cpy" data-stimg="${esc(r.name)}" title="Thêm / đổi ảnh sản phẩm" style="padding:2px 6px">📷</button>` : ""}${prImgs(r.name).length ? `<div style="display:flex;gap:4px;margin-top:4px">${prImgs(r.name).map((u, i) => `<img src="${u}" data-imgv="${esc(r.name)}" data-i="${i}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div>` : ""}${q ? kindTags(r.kinds || []) : ""} ${linkA(r.name)} ${copyBtn(r.name)}<div class="sub">${r.code ? "Mã " + esc(r.code) + " · " : ""}${r.months ? r.months + " tháng BH" : "Không BH"}</div>${(() => { if (!hasSnOf(r.name) || r.inn <= 0) return ""; const sn = inStock(r.name).length, miss = Math.max(0, r.inn - sn), ha = hasAct(r.name);
-        return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 ${ha ? "Seri/MAC" : "Seri"} ${sn}/${r.inn} – thiếu ${miss}${ha ? "" : " seri"}</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung ${ha ? "số seri/MAC" : "seri"}</button>` : ""}` : `<b style="color:var(--ok)">🔢 ${ha ? "Seri/MAC" : "Seri"} ${sn}/${r.inn} – đủ</b>`}</div>`; })()}${(lc => `<div style="font-size:13px;margin-top:3px">📍 Vị trí: ${lc ? `<b style="color:#1d4ed8">${esc(lc)}</b>` : `<span class="sub">chưa ghi</span>`} <button type="button" class="chip" data-stloc="${esc(r.name)}" style="padding:2px 8px;font-size:12px">${lc ? "✏️ Sửa" : "➕ Ghi vị trí"}</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="cam" style="padding:2px 8px;font-size:12px">📷 Chụp ảnh</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="up" style="padding:2px 8px;font-size:12px">🖼️ Tải ảnh lên</button>${prLocImgs(r.name).map((u, i) => ` <img src="${u}" data-locv="${esc(r.name)}" data-i="${i}" alt="" style="height:34px;width:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line);vertical-align:middle;cursor:zoom-in">`).join("")}</div>`)(prLoc(r.name))}${outRecentHtml(outIx.get(norm(r.name)))}${isTV(r.name) ? tvLine(r.name) : ""}</td><td style="white-space:nowrap"><b style="color:${r.inn <= 0 ? "var(--bad)" : r.inn < LOW_STOCK ? "#b45309" : "var(--ok)"}">${r.inn}</b>${r.inn > 0 && r.inn < LOW_STOCK ? `<div style="font-size:11px;color:#b45309;font-weight:700">⚠️ sắp hết</div>` : ""}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
+        return `<div style="font-size:13px;margin-top:2px">${miss ? `<b style="color:var(--bad)">🔢 ${ha ? "Seri/MAC" : "Seri"} ${sn}/${r.inn} – thiếu ${miss}${ha ? "" : " seri"}</b>${(boss || role === "wh") ? ` <button type="button" class="chip" data-snfix="${esc(r.name)}" style="padding:2px 8px;font-size:12px">➕ Bổ sung ${ha ? "số seri/MAC" : "seri"}</button>` : ""}` : `<b style="color:var(--ok)">🔢 ${ha ? "Seri/MAC" : "Seri"} ${sn}/${r.inn} – đủ</b>`}</div>`; })()}${(lc => `<div style="font-size:13px;margin-top:3px">📍 Vị trí: ${lc ? `<b style="color:#1d4ed8">${esc(lc)}</b>` : `<span class="sub">chưa ghi</span>`} <button type="button" class="chip" data-stloc="${esc(r.name)}" style="padding:2px 8px;font-size:12px">${lc ? "✏️ Sửa" : "➕ Ghi vị trí"}</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="cam" style="padding:2px 8px;font-size:12px">📷 Chụp ảnh</button> <button type="button" class="chip" data-stloc="${esc(r.name)}" data-locpic="up" style="padding:2px 8px;font-size:12px">🖼️ Tải ảnh lên</button>${prLocImgs(r.name).map((u, i) => ` <img src="${u}" data-locv="${esc(r.name)}" data-i="${i}" alt="" style="height:34px;width:34px;object-fit:cover;border-radius:6px;border:1px solid var(--line);vertical-align:middle;cursor:zoom-in">`).join("")}</div>`)(prLoc(r.name))}${(() => { const pend = cm.get(norm(r.name)) || 0; const free = r.inn - pend;
+        return `<div style="font-size:13px;margin-top:4px;padding:5px 9px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;display:inline-block;line-height:1.6">📦 Tồn kho: <b>${r.inn}</b> · 🛒 <b style="color:${pend > 0 ? "#b45309" : "var(--muted)"}">Trong đơn bán chưa xuất: ${pend}</b> · ✅ <b style="color:${free > 0 ? "var(--ok)" : "var(--bad)"}">Còn bán được: ${free}</b></div>`; })()}${outRecentHtml(outIx.get(norm(r.name)))}${isTV(r.name) ? tvLine(r.name) : ""}</td><td style="white-space:nowrap"><b style="color:${r.inn <= 0 ? "var(--bad)" : r.inn < LOW_STOCK ? "#b45309" : "var(--ok)"}">${r.inn}</b>${r.inn > 0 && r.inn < LOW_STOCK ? `<div style="font-size:11px;color:#b45309;font-weight:700">⚠️ sắp hết</div>` : ""}${(boss || role === "wh") ? ` <button type="button" class="cpy" data-kkedit="${esc(r.name)}" title="Sửa số lượng tồn" style="padding:2px 6px">✏️</button>` : ""}${kkPending(r.name) ? ` <span title="Đang chờ Giám đốc duyệt sửa số lượng">⏳</span>` : ""}</td><td style="white-space:nowrap">${r.out}${r.out ? ` <button type="button" class="cpy" data-stout="${esc(r.name)}" title="Xem thống kê chi tiết xuất" style="padding:2px 6px">📋</button>` : ""}</td></tr>`).join("")}</table>${more > 0 ? `<div class="sub" style="margin-top:6px">Đang hiện 100 mặt hàng tồn nhiều nhất · còn ${more} mặt hàng khác – gõ tên vào ô tìm kiếm để xem.</div>` : ""}`
       : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có hàng tồn. Bấm “Nhập hàng từ file Excel” để tải danh sách lên."}</div>`;
     $("#stockTable").querySelectorAll(".strow").forEach(tr => tr.onclick = e => { if (e.target.closest("[data-stout],[data-snt],[data-snfix],[data-strn],[data-stdel],[data-stimg],[data-imgv],[data-stloc],[data-locv],[data-tvk]")) return; showStockOf(tr.dataset.p); });
     $("#stockTable").querySelectorAll("[data-stimg]").forEach(b => b.onclick = e => { e.stopPropagation(); openProdImg(b.dataset.stimg); });
@@ -9199,17 +9393,19 @@ window.APP_BUILD = "2026-12-21.101";
     payStatus = preset || p.status || null;
     // bảng đơn giá từng sản phẩm / linh kiện → tự cộng thành tiền hàng
     const piOld = t.pay?.items || [];
-    const piList = isOd ? (t.lines || []).map((l, li) => ({li, name: l.product, qty: Number(l.qty) || 1, price: Number(l.price) || 0, pt: l.priceType, gift: !!l.gift, unit: qUnit(l.product)})).filter(x => x.name)
+    const odVatRate = Number(t.vatRate) || 10;   // 🧾 thuế suất VAT của đơn (cho các dòng tick Có VAT)
+    const piList = isOd ? (t.lines || []).map((l, li) => ({li, name: l.product, qty: Number(l.qty) || 1, price: Number(l.price) || 0, pt: l.priceType, gift: !!l.gift, vat: !!l.vat, unit: qUnit(l.product)})).filter(x => x.name)
       : [...(Number(t.exchange?.price) > 0 || t.exchange?.used ? [{name: `🔄 Đổi ${t.exchange.used ? "máy cũ" : "máy"} – ${t.exchange.newProduct || t.product}${t.exchange.newSerial ? " SN " + t.exchange.newSerial : ""}`, qty: 1, price: Number(t.exchange.price) || 0, unit: "Máy"}] : []),
         ...partsOf(t).filter(x => x.name).map((x, i) => { const o = piOld.find(q => norm(q.name) === norm(x.name)) || piOld[i] || {}; return {name: x.name, qty: Number(x.qty) || 1, price: Number(o.price) || 0, unit: qUnit(x.name)}; })];
     const piSvc = (t.services || []).filter(v => Number(v.amount)).map(v => ({name: "💼 " + v.name, amount: Number(v.amount)}));
     const piHtml = piList.length ? `<div id="piBox" style="margin:6px 0 4px;padding:10px;border:1.5px solid #f59e0b;border-radius:12px;background:#fffbeb">
         <b style="color:#92400e">🧾 Đơn giá từng sản phẩm</b> <span class="sub">(gõ đơn giá – app tự nhân số lượng và cộng tổng)</span>
         ${piList.map((x, i) => `<div style="display:grid;grid-template-columns:1fr 120px 110px;gap:6px;align-items:center;margin-top:6px;font-size:14px">
-          <span><b>${esc(x.name)}</b> <span class="sub">× ${x.qty} ${esc(x.unit || "")}${x.pt && PRICE_TYPES[x.pt] ? " · " + PRICE_TYPES[x.pt] : ""}</span></span>
+          <span><b>${esc(x.name)}</b> <span class="sub">× ${x.qty} ${esc(x.unit || "")}${x.pt && PRICE_TYPES[x.pt] ? " · " + PRICE_TYPES[x.pt] : ""}${x.vat ? ` · 🧾 VAT ${odVatRate}%` : ""}</span></span>
           ${x.gift ? `<span class="sub" style="grid-column:2/4">🎁 Hàng tặng – 0 đ</span>` : `<input class="piPrice" data-i="${i}" inputmode="numeric" placeholder="Đơn giá" value="${x.price ? x.price.toLocaleString("vi-VN") : ""}" style="margin:0;padding:8px">
           <b class="piSum" data-i="${i}" style="text-align:right;white-space:nowrap"></b>`}</div>`).join("")}
         ${piSvc.map(v => `<div style="display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:14px"><span>${esc(v.name)}</span><b>${money(v.amount)}</b></div>`).join("")}
+        <div id="piVatRow" style="display:none;justify-content:space-between;gap:6px;margin-top:6px;font-size:14px;color:#0e7490"><span>🧾 Thuế VAT ${odVatRate}% <span class="sub">(các dòng có VAT)</span></span><b id="piVat"></b></div>
         <div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #f59e0b;font-size:15px"><b>Tổng cộng cần thanh toán</b><b id="piTotal" style="color:var(--bad);white-space:nowrap"></b></div></div>` : "";
     const F4 = $("#actForm");
     F4.innerHTML = `<div class="grab"></div>
@@ -9301,9 +9497,10 @@ window.APP_BUILD = "2026-12-21.101";
       if (payStatus === "cong_no") { F4.ptotal.value = (g + f).toLocaleString("vi-VN"); calcDebt(); } else F4.amount.value = (g + f).toLocaleString("vi-VN"); };
     F4.pgoods.addEventListener("input", () => { F4.pgoods.value = F4.pgoods.value.trim() === "" ? "" : numOf(F4.pgoods).toLocaleString("vi-VN"); recalc(); sync(); });
     const piPrices = () => piList.map((x, i) => { const el = F4.querySelector(`.piPrice[data-i="${i}"]`); return el ? numOf(el) : 0; });
-    const piCalc = push => { if (!piList.length) return; const pr = piPrices(); let sum = 0;
-      piList.forEach((x, i) => { const v = pr[i] * x.qty; sum += v; const e = F4.querySelector(`.piSum[data-i="${i}"]`); if (e) e.textContent = pr[i] ? money(v) : "—"; });
-      const svc = piSvc.reduce((a, v) => a + v.amount, 0), tot = sum + svc; $("#piTotal").textContent = money(tot);
+    const piCalc = push => { if (!piList.length) return; const pr = piPrices(); let sum = 0, vat = 0;
+      piList.forEach((x, i) => { const v = pr[i] * x.qty; sum += v; if (x.vat) vat += Math.round(v * odVatRate / 100); const e = F4.querySelector(`.piSum[data-i="${i}"]`); if (e) e.textContent = pr[i] ? money(v) : "—"; });
+      const vr = $("#piVatRow"); if (vr) { vr.style.display = vat ? "flex" : "none"; const vb = $("#piVat"); if (vb) vb.textContent = money(vat); }
+      const svc = piSvc.reduce((a, v) => a + v.amount, 0), tot = sum + svc + vat; $("#piTotal").textContent = money(tot);
       if (push && sum) { F4.pgoods.value = tot.toLocaleString("vi-VN"); recalc(); sync(); } };
     F4.querySelectorAll(".piPrice").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : numOf(el).toLocaleString("vi-VN"); piCalc(true); }));
     piCalc(!t.pay && piPrices().some(Boolean));
