@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.123";
+window.APP_BUILD = "2026-12-22.124";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -3078,6 +3078,7 @@ window.APP_BUILD = "2026-12-22.123";
       <select name="gsMode"><option value="new" selected>Bảo hành mới tính từ hôm nay</option><option value="keep">Tiếp tục hạn cũ${oldExp ? ` (đến ${oldExp})` : ""}</option></select>
       <div id="gsMonthsW"><label>Số tháng bảo hành</label><input name="gsMonths" inputmode="numeric" value="12" autocomplete="off"></div>
       <label>Ghi chú (tùy chọn)</label><textarea name="gsNote" placeholder="VD: khách đồng ý đổi sang Vang số TL, bù 1.500.000đ"></textarea>
+      <button type="button" class="btn sm" id="gsXls" style="width:auto;margin-top:6px;border-color:#0e7490;color:#0e7490">📄 Xuất phiếu đổi máy (Excel)</button>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">💡 Duyệt đổi – chuyển Kho xuất</button></div>`;
     F.querySelectorAll("#gsCond button").forEach(b => b.onclick = () => { F.querySelectorAll("#gsCond button").forEach(x => x.classList.remove("on")); b.classList.add("on"); });
     const syncMode = () => F.querySelector("#gsMonthsW").classList.toggle("hide", F.gsMode.value !== "new"); F.gsMode.onchange = syncMode; syncMode();
@@ -3091,6 +3092,30 @@ window.APP_BUILD = "2026-12-22.123";
       box.innerHTML = `✅ Máy trong kho: <b>${esc(sx.product || "")}</b> – SN ${esc(sn)}`; };
     F.gsSn.addEventListener("input", prev);
     $("#gsScan").onclick = () => openScanner(sn => { F.gsSn.value = sn; prev(); return true; });
+    $("#gsXls").onclick = async () => {
+      const prod = F.gsProd.value.trim(), sn = F.gsSn.value.trim();
+      if (!prod && !sn) { toast("Điền sản phẩm / seri máy đổi trước khi xuất Excel"); F.gsProd.focus(); return; }
+      const price = Number(String(F.gsPrice.value).replace(/[^\d]/g, "")) || 0;
+      const used = ((F.querySelector("#gsCond .on") || {}).dataset || {}).ec === "old";
+      const months = Number(F.gsMonths.value) || 12, warr = F.gsMode.value === "new" ? `Bảo hành mới ${months} tháng (tính từ hôm nay)` : `Tiếp tục hạn bảo hành cũ${oldExp ? " – đến " + oldExp : ""}`;
+      const note = F.gsNote.value.trim(), day = fmt(iso(new Date())), safe = (t.customer || "KH").replace(/[\\/:*?"<>|]+/g, "").trim() || "KH";
+      const rows = [
+        ["Khách hàng", t.customer || ""],
+        ["Số điện thoại", t.phone || ""],
+        ["Máy cũ của khách", t.product + (t.serial ? " – SN " + t.serial : "")],
+        ["Sản phẩm đổi cho khách", prod],
+        ["Seri máy mới", sn],
+        ["Tình trạng máy đổi", used ? "Máy cũ (♻️)" : "Máy mới (🆕)"],
+        ["Bảo hành", warr],
+        ["Ghi chú", note]];
+      try {
+        await prettyXlsx(`Phieu-doi-may_${safe}_${iso(new Date())}.xlsx`, [{
+          name: "Đổi máy bù tiền", title: "PHIẾU ĐỔI MÁY – THU TIỀN BÙ",
+          sub: `Số phiếu: ${t.code || ""} · Ngày lập: ${day}`,
+          head: ["Nội dung", "Chi tiết"], widths: [30, 58], num: [], rows,
+          foot: ["SỐ TIỀN KHÁCH BÙ", money(price)]}], "Đã xuất phiếu đổi máy (Excel) – gửi khách qua Zalo / in ra");
+      } catch(e) { toast("Không xuất được Excel – thử lại khi có mạng"); }
+    };
     actCtx = { run: async () => {
       const newSerial = F.gsSn.value.trim();
       if (!newSerial) { toast("Nhập seri máy mới trong kho"); F.gsSn.focus(); throw new Error("x"); }
