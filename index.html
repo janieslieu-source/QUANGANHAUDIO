@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.118";
+window.APP_BUILD = "2026-12-22.119";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4563,7 +4563,19 @@ window.APP_BUILD = "2026-12-22.118";
       else { nSet = L().length; sns = allSns(); }
       const mergedKeys = new Set([...saMerge.keys()]); if (act) rowEls().forEach(r => { if (r.dataset.merge === "1") { const s = r.querySelector(".sasn").value.trim(); if (s) mergedKeys.add(keySN(s)); } });
       const bad = sns.filter(x => !snOk(x)), dup = sns.filter((x, i) => sns.map(keySN).indexOf(keySN(x)) !== i), has = sns.filter(x => findStock(x)), merged = has.filter(x => mergedKeys.has(keySN(x))), hasOut = has.filter(x => findStock(x).status !== "in" && !mergedKeys.has(keySN(x))), hasIn = has.filter(x => findStock(x).status === "in" && !mergedKeys.has(keySN(x)));
-      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (hasOut.length ? ` · <b style="color:var(--bad)">🚫 ĐÃ XUẤT KHO rồi: ${hasOut.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:var(--bad)">👆 chạm để xem đơn đã bán</span>` : "") + (hasIn.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${hasIn.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : "") + (merged.length ? ` · <b style="color:var(--ok)">✅ đã chọn gộp: ${merged.map(esc).join(", ")}</b>` : ""); };
+      $("#saCnt").innerHTML = !nSet ? "" : `Đã nhập <b>${nSet}</b>${ex ? `/${Math.max(0, q)}` : ""} ${unit} (<b>${sns.length}</b> seri)` + (nSet > Math.max(0, q) && ex ? ` <b style="color:#b45309">– dư ${nSet - Math.max(0, q)} ${unit} → sẽ nhập thêm máy mới (tăng tồn kho)</b>` : "") + (bad.length ? ` · <b style="color:var(--bad)">sai định dạng (${SN_HINT}): ${bad.map(esc).join(", ")}</b>` : "") + (dup.length ? ` · <b style="color:var(--bad)">trùng: ${dup.map(esc).join(", ")}</b>` : "") + (hasOut.length ? ` · <b style="color:var(--bad)">🚫 ĐÃ XUẤT KHO rồi: ${hasOut.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:var(--bad)">👆 chạm để xem đơn đã bán</span>` : "") + (hasIn.length ? ` · <b style="color:var(--bad)">đã có trong kho: ${hasIn.map(s => `<u class="sadupsn" data-sn="${esc(s)}" style="cursor:pointer">${esc(s)}</u>`).join(", ")}</b> <span class="sub" style="color:#b45309">👆 chạm seri để bổ sung thông tin</span>` : "") + (merged.length ? ` · <b style="color:var(--ok)">✅ đã chọn gộp: ${merged.map(esc).join(", ")}</b>` : "");
+      // tô đỏ từng dòng có seri đã xuất
+      rowEls().forEach(r => { const z = saSold(r.querySelector(".sasn").value.trim()), w = r.querySelector(".sowarn");
+        if (z) { r.style.borderColor = "var(--bad)"; r.style.background = "#fef2f2"; const t = `⛔ ${esc(z.txt)}`; if (!w) r.insertAdjacentHTML("beforeend", `<div class="sowarn" style="flex:1 1 100%;font-size:13px;color:var(--bad);font-weight:700">${t}</div>`); else w.innerHTML = t;
+          if (r.dataset.sowarned !== z.sn) { r.dataset.sowarned = z.sn; toast("⛔ " + z.txt); } }
+        else if (w) { w.remove(); r.style.borderColor = ""; r.style.background = ""; r.dataset.sowarned = ""; } }); };
+    // ⛔ seri đã XUẤT KHO / đã bán (kho ghi đã xuất, hoặc có trong sổ bảo hành mà không có trong kho)
+    const saSold = sn => { const x = findStock(sn); if (x && x.status === "in") return null; const r = findReg(sn); if (!x && !r) return null;
+      const who = (r && r.customer) || (x && x.customer) || "", when = (r && r.purchaseDate) || (x && (x.soldAt || x.outAt)) || "", oc = (x && x.orderCode) || (r && r.orderCode) || "";
+      return {sn, x, r, txt: `Seri ${sn} ĐÃ XUẤT KHO${who ? " cho khách " + who : ""}${when ? " ngày " + fmt(when) : ""}${oc ? " (" + oc + ")" : ""}`}; };
+    const saSoldStop = sns => { const L0 = sns.map(saSold).filter(Boolean); if (!L0.length) return false;
+      alert("⛔ CẢNH BÁO: seri đã xuất kho – không nhập lại được\n\n" + L0.slice(0, 10).map(z => "• " + z.txt).join("\n") + (L0.length > 10 ? `\n… và ${L0.length - 10} seri nữa` : "") + "\n\nKiểm tra lại seri. Nếu khách trả / đổi máy, làm qua phiếu bảo hành – đổi hàng.");
+      return true; };
     const fitTA = () => { try { T.style.height = "auto"; T.style.height = Math.min(Math.max(T.scrollHeight + 4, 90), 300) + "px"; } catch(e){} };   // ô seri tự cao theo số dòng (tối đa ~10 dòng)
     attachPicker(P, P.nextElementSibling, upd, false, true); P.addEventListener("input", upd); P.addEventListener("input", () => { $("#saDupBox").innerHTML = ""; saMerge.clear(); }); T.addEventListener("input", () => { upd(); fitTA(); });
     // thêm các dòng (mỗi dòng = 1 bộ); bỏ bộ nào có seri đã nằm trong ô hoặc đã có trong kho
@@ -4584,7 +4596,7 @@ window.APP_BUILD = "2026-12-22.118";
       drawSaDups(dups, prodOf());
       toast(added ? `Đã điền ${added} bộ vào ô seri${dups.length ? ` (${dups.length} seri đã có trong kho – xem bên dưới)` : ""}` : (dups.length ? "Seri đã có trong kho – xem bên dưới" : "")); };
     $("#saScan").onclick = () => { const ex = prodOf(); if (!ex) { toast("Chọn sản phẩm trước"); P.focus(); return; } const left = Math.max(1, (qtyStock(ex) || 0) - L().length);
-      openScanner(sn => { if (allSns().some(x => keySN(x) === keySN(sn))) return false; addList([sn]); return true; }, {multi: true, max: left, has: v => allSns().some(x => keySN(x) === keySN(v)) ? "Seri này đã có trong danh sách" : findStock(v) ? "Seri đã có trong kho" : false}); };
+      openScanner(sn => { if (allSns().some(x => keySN(x) === keySN(sn))) return false; addList([sn]); return true; }, {multi: true, max: left, has: v => allSns().some(x => keySN(x) === keySN(v)) ? "Seri này đã có trong danh sách" : saSold(v) ? "⛔ " + saSold(v).txt : findStock(v) ? "Seri đã có trong kho" : false}); };
     photoPicker($("#saPh"), 3, imgs => autoReadSn($("#saPh"), imgs, sns => addList(sns)));
     // 🔢 đầu karaoke / box: mỗi máy 1 hàng (seri · mã kích hoạt · Mã Mac); nút số lượng seri tự nhảy
     const saAddRow = (v, focus, merge, ex0) => { const a0 = ex0 ? String(ex0.actCodeNew || ex0.actCode || "") : "", m0 = ex0 ? String(ex0.mac || "") : "";
@@ -4637,10 +4649,12 @@ window.APP_BUILD = "2026-12-22.118";
       if (!/^\d+$/.test(start)) { toast("Seri đầu phải là số (VD 52527725)"); $("#saQ1").focus(); return; }
       if (n < 1) { toast("Nhập số lượng máy cần tạo"); $("#saQn").focus(); return; }
       if (n > 1000) { toast("Quá nhiều (tối đa 1000)"); return; }
-      const width = start.length, base = BigInt(start), have = new Set(rowSns().map(keySN)); let add = 0, last = start; const dupMap = new Map();
-      for (let i = 0; i < n; i++) { const v = (base + BigInt(i)).toString().padStart(width, "0"); last = v; if (have.has(keySN(v))) continue; const x0 = findStock(v); if (x0) { if (!dupMap.has(x0.id)) dupMap.set(x0.id, x0); continue; } have.add(keySN(v)); saAddRow(v); add++; }
+      const width = start.length, base = BigInt(start), have = new Set(rowSns().map(keySN)); let add = 0, last = start; const dupMap = new Map(), soldQ = [];
+      for (let i = 0; i < n; i++) { const v = (base + BigInt(i)).toString().padStart(width, "0"); last = v; if (have.has(keySN(v))) continue; const x0 = findStock(v); if (x0 && x0.status !== "in") { soldQ.push(saSold(v) || {sn: v}); continue; } if (x0) { if (!dupMap.has(x0.id)) dupMap.set(x0.id, x0); continue; } if (saSold(v)) { soldQ.push(saSold(v)); continue; } have.add(keySN(v)); saAddRow(v); add++; }
       const dups = [...dupMap.values()];
       $("#saRowsInfo").innerHTML = add ? `✅ Đã tạo <b>${add}</b> máy (seri ${esc(start)} … ${esc(last)})${dups.length ? ` · <b style="color:#b45309">${dups.length} seri đã có trong kho (xem bên dưới)</b>` : ""}` : (dups.length ? `<b style="color:#b45309">Các seri trong dãy này đã có trong kho – xem thông tin bên dưới.</b>` : `<b style="color:var(--bad)">⚠️ Không tạo được máy nào.</b>`);
+      if (soldQ.length) $("#saRowsInfo").innerHTML += `<br><b style="color:var(--bad)">⛔ Bỏ qua ${soldQ.length} seri đã xuất kho: ${soldQ.slice(0, 5).map(z => esc(z.sn)).join(", ")}${soldQ.length > 5 ? "…" : ""}</b>`;
+      if (dups.some(x => x.status !== "in") || soldQ.length) setTimeout(() => toast("⛔ Có seri trong dãy ĐÃ XUẤT KHO – app đã bỏ qua, xem bên dưới"), 50);
       drawSaDups(dups, ex);
       toast(add ? `Đã tạo ${add} máy (seri tự nhảy)` : (dups.length ? "Seri đã có trong kho – xem bên dưới" : "")); $("#saQn").value = ""; };
     $("#saGo").onclick = async () => { const ex = prodOf(); if (!ex) { toast("Chọn sản phẩm trong kho"); P.focus(); return; }
@@ -4651,6 +4665,7 @@ window.APP_BUILD = "2026-12-22.118";
         if (!rowsAll.length) { toast("Nhập ít nhất 1 trong 3: số seri / 🔑 mã kích hoạt / 🖥️ Mã Mac"); return; }
         const snList = rowsAll.filter(r => r.sn).map(r => r.sn), bad = snList.find(x => !snOk(x)); if (bad) { toast(`Seri ${bad} sai định dạng (${SN_HINT})`); return; }
         const k = snList.map(keySN), d = k.find((x, i) => k.indexOf(x) !== i); if (d) { toast("Seri bị trùng: " + d); return; }
+        if (saSoldStop(snList)) return;
         const mergeRows = rowsAll.filter(r => r.merge), newRows = rowsAll.filter(r => !r.merge);
         const dupSns = newRows.filter(r => r.sn && findStock(r.sn)).map(r => r.sn);
         if (dupSns.length) { const dm = new Map(); dupSns.forEach(s => { const x = findStock(s); if (x && !dm.has(x.id)) dm.set(x.id, x); }); drawSaDups([...dm.values()], ex); toast(`${dupSns.length} seri đã có trong kho – xem khung bên dưới để chọn gộp hay không`); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"}); return; }
@@ -4672,6 +4687,7 @@ window.APP_BUILD = "2026-12-22.118";
       if (!sets.length) { toast("Nhập ít nhất 1 bộ"); T.focus(); return; }
       const bad = sns.find(x => !snOk(x)); if (bad) { toast(`Seri ${bad} sai định dạng (${SN_HINT})`); return; }
       const k = sns.map(keySN), d = k.find((x, i) => k.indexOf(x) !== i); if (d) { toast("Seri bị trùng: " + d); return; }
+      if (saSoldStop(sns)) return;
       // seri đã có trong kho mà chưa chọn gộp → hiện khung hỏi
       const dupSns = sns.filter(x => findStock(x) && !saMerge.has(keySN(x)));
       if (dupSns.length) { const dm = new Map(); dupSns.forEach(s => { const x = findStock(s); if (x && !dm.has(x.id)) dm.set(x.id, x); }); drawSaDups([...dm.values()], ex); toast(`${dupSns.length} seri đã có trong kho – xem khung bên dưới để chọn gộp hay không`); $("#saDupBox").scrollIntoView({behavior: "smooth", block: "center"}); return; }
@@ -6585,16 +6601,22 @@ window.APP_BUILD = "2026-12-22.118";
      Không ghi đè sổ BH có sẵn (chỉ bổ sung MAC). Từ chối → status "tu_choi" + lý do (app Kho seri thấy trạng thái). */
   const KS_BY = "App Kho seri", KS_LB = {nhap: "📥 Nhập kho", xuat: "📤 Xuất bán", tra: "↩️ Khách trả – nhập lại", xoa: "🗑️ Xoá máy"};
   const ksReqs = () => expenses.filter(x => x.kind === "ksreq" && x.status === "cho").sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  const ksLotP = {};   // tên SP đã chọn cho từng lô – giữ lại khi màn hình vẽ lại
+  document.addEventListener("input", e => { const i = e.target.closest && e.target.closest(".kslp"); if (i) ksLotP[i.dataset.lot] = i.value; });
   const ksRegId = sn => "kq_" + keySN(sn).replace(/[^A-Z0-9_-]/g, "_");
   function ksReqHtml(){ const L = ksReqs(); if (!L.length || !(role === "wh" || boss)) return "";
     return `<div class="card" id="ksBox" style="border:2px solid #7c3aed;background:rgba(124,58,237,.05);margin-bottom:10px;padding:12px;border-radius:16px">
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#7c3aed;flex:1">🔗 App Kho seri gửi ${L.length} yêu cầu – chờ Kho duyệt</b><button type="button" class="btn sm pri" data-ksall>✓ Duyệt tất cả</button></div>
       <div class="sub" style="margin:2px 0 4px">Duyệt thì mới ghi vào kho / sổ bảo hành của app này. Từ chối thì không ghi gì.</div>
-      ${L.map(x => { const needP = x.type === "nhap" && !findStock(x.serial) && !findProduct(x.product);
-        return `<div style="border-top:1px solid rgba(124,58,237,.25);padding:8px 0"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
-        <div class="sub">${esc(x.product || "(chưa có tên sản phẩm)")}${x.lot ? " · lô " + esc(x.lot) : ""}${x.type === "xuat" ? ` · khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng` : ""} · gửi ${fmtTime(x.at)}</div>
-        ${needP ? `<div class="sub" style="color:#b45309;margin-top:4px">⚠️ Tên sản phẩm chưa có trong kho – chọn tên đúng: <input class="ksp" data-id="${esc(x.id)}" list="prodList" placeholder="Tên sản phẩm trong kho" style="max-width:260px"></div>` : ""}
-        <div class="btns" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`; }).join("")}</div>`; }
+      ${[...L.reduce((m, x) => { const k = x.lot || ""; if (!m.has(k)) m.set(k, []); m.get(k).push(x); return m; }, new Map())].map(([lot, G]) => {
+        // 📦 mỗi lô 1 ô tên sản phẩm chung – áp cho mọi máy nhập của lô
+        const needs = G.filter(x => x.type === "nhap" && !findStock(x.serial) && !findProduct(x.product)), pr0 = (G.find(x => x.product) || {}).product || "";
+        return `<div class="kslot" style="margin-top:8px;border:1px solid rgba(124,58,237,.35);border-radius:12px;padding:8px 10px;background:#fff">
+        <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">📦 ${lot ? "Lô " + esc(lot) : "Không ghi lô"} · ${G.length} yêu cầu${pr0 ? ` · <span class="sub">${esc(pr0)}</span>` : ""}</b>${G.length > 1 ? `<button type="button" class="btn sm pri" data-kslot="${esc(lot)}">✓ Duyệt cả lô (${G.length})</button>` : ""}</div>
+        ${needs.length ? `<div style="margin-top:6px;padding:8px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb"><div class="sub" style="color:#b45309;font-weight:700">⚠️ Tên "${esc(pr0 || "(trống)")}" chưa có trong kho – chọn 1 lần cho cả lô (${needs.length} máy):</div><input class="kslp" data-lot="${esc(lot)}" list="prodList" value="${esc(ksLotP[lot] || "")}" placeholder="🔍 Chạm để chọn tên sản phẩm trong kho" style="margin-top:4px;max-width:340px"></div>` : ""}
+        ${G.map(x => `<div style="border-top:1px solid rgba(124,58,237,.18);padding:7px 0 2px"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
+        <div class="sub">${x.type === "xuat" ? `khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng · ` : ""}gửi ${fmtTime(x.at)}</div>
+        <div class="btns" style="justify-content:flex-start;margin-top:4px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`).join("")}</div>`; }).join("")}</div>`; }
   async function ksApply(x, pName){
     const sn = x.serial, now = new Date().toISOString(), st = findStock(sn), prod = pName || x.product, p = findProduct(prod);
     if (x.type === "nhap") {
@@ -6620,13 +6642,16 @@ window.APP_BUILD = "2026-12-22.118";
     await put("ex", Object.assign({}, x, {status: "ok", doneBy: actor(), doneAt: now}, pName ? {product: pName} : {}));
   }
   document.addEventListener("click", async e => {
-    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"); if (!ok && !no && !all) return;
+    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"), lotB = e.target.closest("[data-kslot]"); if (!ok && !no && !all && !lotB) return;
     e.preventDefault(); e.stopPropagation();
-    const pn = id => (Array.from(document.querySelectorAll(".ksp")).find(i => i.dataset.id === id)?.value || "").trim();
+    const pn = id => { const x = expenses.find(y => y.id === id); return (Array.from(document.querySelectorAll(".kslp")).find(i => i.dataset.lot === ((x && x.lot) || ""))?.value || "").trim(); };
     try {
       if (ok) { const x = expenses.find(y => y.id === ok.dataset.ksok); if (!x) return; ok.disabled = true; await ksApply(x, pn(x.id)); toast(`Đã duyệt ${KS_LB[x.type] || ""} SN ${x.serial}`); }
       else if (no) { const x = expenses.find(y => y.id === no.dataset.ksno); if (!x) return; const why = prompt(`Lý do từ chối SN ${x.serial}?`, ""); if (why === null) return;
         await put("ex", Object.assign({}, x, {status: "tu_choi", note: why.trim(), doneBy: actor(), doneAt: new Date().toISOString()})); toast(`Đã từ chối SN ${x.serial}`); }
+      else if (lotB) { const lot = lotB.dataset.kslot, L = ksReqs().filter(x => (x.lot || "") === lot); if (!L.length || !confirm(`Duyệt cả lô ${lot || ""} (${L.length} yêu cầu)?`)) return; let n = 0; lotB.disabled = true;
+        for (const x of L) { try { await ksApply(x, pn(x.id)); n++; } catch(err){} }
+        toast(n === L.length ? `Đã duyệt cả lô ${lot} (${n} yêu cầu)` : `Đã duyệt ${n}/${L.length} – chọn tên sản phẩm cho lô rồi bấm lại`); if (n < L.length) lotB.disabled = false; }
       else { const L = ksReqs(); if (!L.length || !confirm(`Duyệt ${L.length} yêu cầu từ app Kho seri?`)) return; let n = 0;
         for (const x of L) { try { await ksApply(x, pn(x.id)); n++; } catch(err){} }
         toast(n === L.length ? `Đã duyệt ${n} yêu cầu` : `Đã duyệt ${n}/${L.length} – còn lại cần chọn tên sản phẩm`); }
