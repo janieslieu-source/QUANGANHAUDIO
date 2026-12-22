@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.119";
+window.APP_BUILD = "2026-12-22.120";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5024,10 +5024,11 @@ window.APP_BUILD = "2026-12-22.119";
     let wo = orders.filter(o => o.stage === "cho_vc").sort((a,b) => (isUrgent(b) - isUrgent(a)) || (a.updatedAt||"").localeCompare(b.updatedAt||""));
     $("#vcOdCnt").textContent = wo.length ? `(${wo.length})` : ""; { const e = $("#vcbOd"); if (e) { e.textContent = wo.length; e.classList.toggle("hide", !wo.length); } }
     if (q) wo = wo.filter(o => norm([o.code,o.customer,o.phone,orderSummary(o),(o.lines||[]).flatMap(l=>l.serials||[]).join(" ")].join(" ")).includes(q));
-    $("#vcOdList").innerHTML = wo.length ? wo.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-ship="${esc(o.id)}">🚚 Gửi hàng</button><button class="btn" data-vcret="${esc(o.id)}" style="color:var(--bad);border-color:var(--bad)">↩️ Trả lại / 🔄 Đổi hàng</button></div>`)).join("")
+    $("#vcOdList").innerHTML = wo.length ? wo.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-ship="${esc(o.id)}">🚚 Gửi hàng</button><button class="btn okb" data-vcadd="${esc(o.id)}">🛒 Khách mua thêm</button><button class="btn" data-vcret="${esc(o.id)}" style="color:var(--bad);border-color:var(--bad)">↩️ Trả lại / 🔄 Đổi hàng</button></div>`)).join("")
       : `<div class="empty">${q ? "Không tìm thấy." : "Không có đơn chờ gửi."}</div>`;
     bindOd($("#vcOdList"));
     $("#vcOdList").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => openShip(b.dataset.ship));
+    $("#vcOdList").querySelectorAll("[data-vcadd]").forEach(b => b.onclick = e => { e.stopPropagation(); openVcAdd(b.dataset.vcadd); });
     $("#vcOdList").querySelectorAll("[data-vcret]").forEach(b => b.onclick = e => { e.stopPropagation(); openVcReturn(b.dataset.vcret); });
   }
   // 📊 Excel lịch sử vận chuyển (phiếu BH/SC trả khách + đơn bán đã gửi)
@@ -6007,6 +6008,73 @@ window.APP_BUILD = "2026-12-22.119";
       let o2 = o; if (swaps.length) o2 = await vcSwapItems(o, swaps, why);
       if (rets.length) await vcReturnItems(o2, rets, why);
     }};
+    open("actBg");
+  }
+  // 🛒 Khách mua thêm (ở bước Vận chuyển chờ gửi): thêm hàng vào ĐƠN NÀY, trừ kho ngay, gửi chung 1 chuyến, Kế toán thu tiền chung đơn
+  function openVcAdd(id){
+    const o = orders.find(x => x.id === id); if (!o || o.stage !== "cho_vc") return;
+    const F = $("#actForm"), n0 = v => Number(String(v || "").replace(/[^\d]/g, "")) || 0, canon = n => findProduct(n)?.name || n;
+    const rowHtml = () => `<div class="vaRow" style="margin-top:8px;padding:10px;border:1.5px solid #0e7490;border-radius:12px">
+      <label style="margin-top:0">Tên sản phẩm *</label><input class="vap" list="prodList" autocomplete="off" placeholder="Gõ tên sản phẩm">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <div style="flex:1;min-width:66px"><label style="margin-top:0">Số lượng</label><input class="vaq" type="number" min="1" value="1" inputmode="numeric"></div>
+        <div style="flex:1;min-width:94px"><label style="margin-top:0">Bảo hành</label><select class="vam">${[0, 3, 6, 12, 18, 24, 36].map(m => `<option value="${m}" ${m === 12 ? "selected" : ""}>${m ? m + " tháng" : "Không BH"}</option>`).join("")}</select></div>
+        <div style="flex:1.4;min-width:120px"><label style="margin-top:0">Đơn giá (đ) *</label><input class="vaprice" inputmode="numeric" placeholder="VD: 1.500.000"></div>
+      </div>
+      <div class="sub vastk" style="margin-top:6px"></div>
+      <label style="margin-top:6px">Số seri (nếu hàng có seri – mỗi dòng 1 seri; để trống nếu không có)</label>
+      <textarea class="vasn" rows="2" placeholder="525xxxxx" style="font-family:monospace"></textarea>
+      <button type="button" class="btn sm rm" style="width:auto;margin-top:6px;color:var(--bad);border-color:var(--bad)">✕ Bỏ dòng</button></div>`;
+    F.innerHTML = `<div class="grab"></div><h2 class="okb" style="color:var(--ok)">🛒 Khách mua thêm – đơn ${esc(o.code)}</h2>
+      <div class="sub">👤 ${esc(o.customer)}${o.phone ? " · " + esc(o.phone) : ""} · hàng mua thêm sẽ <b>gửi chung đơn này</b>, trừ kho ngay, Kế toán thu tiền chung đơn.</div>
+      <div id="vaRows"></div>
+      <button type="button" class="btn sm" id="vaAdd" style="width:auto;margin-top:8px">➕ Thêm mặt hàng</button>
+      <div class="found" id="vaSum" style="margin-top:10px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">💾 Lưu – thêm vào đơn & trừ kho</button></div>`;
+    const sumF = () => { let t = 0, nr = 0; F.querySelectorAll(".vaRow").forEach(r => { const p = r.querySelector(".vap").value.trim(); if (!p) return; nr++; t += Math.max(1, parseInt(r.querySelector(".vaq").value) || 1) * n0(r.querySelector(".vaprice").value); });
+      $("#vaSum").innerHTML = nr ? `Thêm <b>${nr}</b> mặt hàng · tiền hàng mua thêm: <b style="color:var(--ok)">${money(t)}</b>` : "Chưa nhập hàng mua thêm."; };
+    const bindRow = r => {
+      const pin = r.querySelector(".vap"), stk = r.querySelector(".vastk");
+      const upd = () => { const p = pin.value.trim(); if (!p) { stk.textContent = ""; return; } const n = stockOf(p); stk.innerHTML = n == null ? `<span style="color:var(--muted)">Sản phẩm chưa có trong kho</span>` : `Kho còn <b style="color:${n > 0 ? "var(--ok)" : "var(--bad)"}">${n}</b> cái`; };
+      pin.addEventListener("input", () => { upd(); sumF(); });
+      r.querySelector(".vaq").addEventListener("input", sumF);
+      r.querySelector(".vaprice").addEventListener("input", e => { e.target.value = e.target.value.trim() === "" ? "" : n0(e.target.value).toLocaleString("vi-VN"); sumF(); });
+      r.querySelector(".rm").onclick = () => { if (F.querySelectorAll(".vaRow").length <= 1) { toast("Phải có ít nhất 1 mặt hàng"); return; } r.remove(); sumF(); };
+    };
+    const addRow = () => { const d = document.createElement("div"); d.innerHTML = rowHtml(); const r = d.firstElementChild; $("#vaRows").appendChild(r); bindRow(r); return r; };
+    addRow(); $("#vaAdd").onclick = () => { const r = addRow(); r.querySelector(".vap").focus(); }; sumF();
+    actCtx = {run: async () => {
+      const rows = [...F.querySelectorAll(".vaRow")].map(r => ({
+        product: canon(r.querySelector(".vap").value.trim()), qty: Math.max(1, parseInt(r.querySelector(".vaq").value) || 1),
+        months: Number(r.querySelector(".vam").value) || 0, price: n0(r.querySelector(".vaprice").value),
+        sns: r.querySelector(".vasn").value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean), el: r})).filter(x => x.product);
+      if (!rows.length) { toast("Thêm ít nhất 1 mặt hàng"); throw new Error("x"); }
+      for (const x of rows) {
+        if (!x.price) { toast(`Điền đơn giá cho “${x.product}”`); x.el.querySelector(".vaprice").focus(); throw new Error("x"); }
+        for (const sn of x.sns) { const f = findStock(sn); if (!f) { toast(`Seri ${sn} không có trong kho`); throw new Error("x"); } if (f.status !== "in") { toast(`Seri ${sn} đã xuất${f.orderCode ? " (đơn " + f.orderCode + ")" : ""}`); throw new Error("x"); } }
+        const dup = x.sns.map(keySN).find((s, i, a) => a.indexOf(s) !== i); if (dup) { toast("Seri bị trùng: " + dup); throw new Error("x"); }
+        if (x.sns.length > x.qty) x.qty = x.sns.length;
+        const have = stockOf(x.product) ?? 0; if (have < x.qty) { toast(`${x.product}: kho chỉ còn ${have}, không đủ ${x.qty} cái`); throw new Error("x"); }
+      }
+      if (!confirm(`Thêm ${rows.length} mặt hàng vào đơn ${o.code} và trừ kho ngay?\n${rows.map(x => `• ${x.product} ×${x.qty} = ${money(x.price * x.qty)}`).join("\n")}`)) throw new Error("x");
+      const now = new Date().toISOString(), outs = [], mvs = [], regs = [], lines = JSON.parse(JSON.stringify(o.lines || []));
+      for (const x of rows) {
+        const marked = [];
+        x.sns.forEach(sn => { const f = findStock(sn); if (f && f.status === "in") { outs.push(Object.assign({}, f, {status: "out", orderCode: o.code, customer: o.customer, outAt: now})); marked.push(f.serial); } });
+        const rest = x.qty - marked.length; if (rest > 0) mvs.push({id: "mv_" + uid(), product: x.product, qty: -rest, at: now, kind: "xuat", ref: o.code, note: `Khách mua thêm – ${o.code}`, by: actor()});
+        if (x.months) x.sns.forEach(sn => { const r = findReg(sn), st = findStock(sn), sub = st?.subSerials; regs.push(Object.assign({}, r || {id: uid(), createdAt: now}, {serial: sn, customer: o.customer, phone: o.phone || "", product: x.product, purchaseDate: o.saleDate || iso(new Date()), months: x.months, orderCode: o.code, updatedAt: now}, sub?.length ? {subSerials: sub} : {})); });
+        lines.push(Object.assign({product: x.product, qty: x.qty, months: x.months, price: x.price, priceType: "le", addedAt: now}, x.sns.length ? {serials: x.sns} : {}));
+      }
+      if (outs.length) await putMany("st", outs);
+      if (mvs.length) await putMany("mv", mvs);
+      if (regs.length) await putMany("reg", regs);
+      const c = JSON.parse(JSON.stringify(o)); c.lines = lines; c.updatedAt = now;
+      const txt = rows.map(x => `${x.product} ×${x.qty} = ${money(x.price * x.qty)}`).join("; ");
+      c.history = (c.history || []).concat([{stage: "cho_vc", at: now, by: actor(), note: `🛒 Khách mua thêm (gửi chung đơn): ${txt}`}]);
+      await put("od", c);
+      pushTo("ac", "🛒 Khách mua thêm (Vận chuyển)", `${o.code} · ${o.customer}: ${rows.map(x => x.product + " ×" + x.qty).join(", ")} – thu tiền chung đơn`);
+      toast("Đã thêm hàng vào đơn và trừ kho – gửi chung đơn này");
+    }, after: () => { drawVcOd(); try { renderAll(); } catch(e){} }};
     open("actBg");
   }
   // 🔄 đổi hàng cho khách: seri cũ về kho, seri mới xuất kho, sổ bảo hành chuyển sang seri mới (giữ hạn), dòng đơn thay seri
