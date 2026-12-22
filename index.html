@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.121";
+window.APP_BUILD = "2026-12-22.122";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4920,12 +4920,13 @@ window.APP_BUILD = "2026-12-22.121";
     const removeIdx = new Set();   // các mặt hàng khách KHÔNG lấy → trả hết về kho
     const loanIdx = new Set();     // 🤝 các mặt hàng khách ĐANG MƯỢN → theo dõi riêng ở mục Mượn hàng
     const loanQty = {}, loanSel = {};   // 🤝 số lượng (hàng thường) / seri đã chọn (hàng có seri) khách mượn, theo từng dòng
-    const loanOf = i => { const r = L[i]; return (r.sns && r.sns.length) ? (loanSel[i] ? loanSel[i].size : 0) : (loanQty[i] ?? r.left); };
+    const capOf = i => { const e = F.querySelector(`.ctmq[data-i="${i}"]`); return e ? num(e.value) : L[i].left; };   // số lượng đang chọn ở ô (VD sửa 12 → 13)
+    const loanOf = i => { const r = L[i]; return (r.sns && r.sns.length) ? (loanSel[i] ? loanSel[i].size : 0) : Math.min(capOf(i), loanQty[i] ?? capOf(i)); };
     const loanW = $("#ctmLoanW"), loanDue = $("#ctmLoanDue");
     if (loanDue) loanDue.value = iso(new Date(Date.now() + 7 * 864e5));
     const syncLoanW = () => { if (loanW) loanW.classList.toggle("hide", !loanIdx.size); };
     const sumF = () => { const box = $("#ctmSum"); if (!box) return; let add = 0, ret = 0, loan = 0;
-      F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i) || loanIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d > 0) add += d; else ret += -d; });
+      F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d > 0) add += d; else ret += -d; });
       removeIdx.forEach(i => { const r = L[i]; ret += (r.sns && r.sns.length) ? r.remSns.length : r.left; });
       loanIdx.forEach(i => { loan += loanOf(i); });
       [...document.querySelectorAll("#ctmRows .lmrow")].forEach(el => { if (el.querySelector(".lmn").value.trim()) add += Math.max(1, parseInt(el.querySelector(".lmq").value) || 1); });
@@ -4942,13 +4943,13 @@ window.APP_BUILD = "2026-12-22.121";
         det.querySelectorAll(".clsn").forEach(c => c.onclick = () => { const sn = c.dataset.sn; if (sel.has(sn)) sel.delete(sn); else sel.add(sn); c.classList.toggle("sel", sel.has(sn)); const s = det.querySelector(".clsc"); if (s) s.textContent = sel.size; sumF(); });
         det.querySelector(".clAll").onclick = () => { r.remSns.forEach(sn => sel.add(sn)); renderLoanDet(i); sumF(); };
         det.querySelector(".clNone").onclick = () => { sel.clear(); renderLoanDet(i); sumF(); };
-      } else { const qv = loanQty[i] ?? r.left;
-        det.innerHTML = `<div class="sub" style="color:#6d28d9;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap">🤝 Số lượng khách mượn: <input type="number" class="clq" min="1" max="${r.left}" value="${qv}" inputmode="numeric" style="width:76px;text-align:center"> / ${r.left} <span class="clqr sub">(còn lại ${r.left - qv} ở công trình)</span></div>`;
-        const inp = det.querySelector(".clq"); inp.addEventListener("input", () => { let v = Math.max(1, Math.min(r.left, parseInt(inp.value) || 1)); loanQty[i] = v; const rr = det.querySelector(".clqr"); if (rr) rr.textContent = `(còn lại ${r.left - v} ở công trình)`; sumF(); }); }
+      } else { const cap = capOf(i), qv = Math.min(cap, loanQty[i] ?? cap);
+        det.innerHTML = `<div class="sub" style="color:#6d28d9;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap">🤝 Số lượng khách mượn: <input type="number" class="clq" min="1" max="${cap}" value="${qv}" inputmode="numeric" style="width:76px;text-align:center"> / <span class="clcap">${cap}</span> <span class="clqr sub">(còn lại ${cap - qv} ở công trình)</span></div>`;
+        const inp = det.querySelector(".clq"); inp.addEventListener("input", () => { const c = capOf(i); let v = Math.max(1, Math.min(c, parseInt(inp.value) || 1)); loanQty[i] = v; const rr = det.querySelector(".clqr"); if (rr) rr.textContent = `(còn lại ${c - v} ở công trình)`; sumF(); }); }
     };
     const applyRow = i => { const row = rowOf(i); if (!row) return; const rem = removeIdx.has(i), loan = loanIdx.has(i);
       row.style.opacity = rem ? ".55" : ""; row.style.background = rem ? "var(--badbg)" : loan ? "rgba(124,58,237,.08)" : ""; row.style.borderColor = loan ? "#7c3aed" : "var(--line)";
-      const n = row.querySelector(".ctmname"); if (n) n.style.textDecoration = rem ? "line-through" : ""; const q = row.querySelector(".ctmq"); if (q) q.disabled = rem || loan;
+      const n = row.querySelector(".ctmname"); if (n) n.style.textDecoration = rem ? "line-through" : ""; const q = row.querySelector(".ctmq"); if (q) q.disabled = rem;
       const xb = row.querySelector(".ctmx"); if (xb) { xb.textContent = rem ? "↩️ Hoàn lại" : "✕"; xb.title = rem ? "Khách vẫn lấy – bỏ đánh dấu" : "Khách không lấy – trả hết về kho"; xb.disabled = loan; }
       const lb = row.querySelector(".ctml"); if (lb) { lb.textContent = loan ? "↩️ Bỏ" : "🤝"; lb.title = loan ? "Bỏ đánh dấu khách mượn" : "Khách đang mượn – theo dõi ở mục Mượn hàng"; lb.disabled = rem; }
       renderLoanDet(i); };
@@ -4956,10 +4957,15 @@ window.APP_BUILD = "2026-12-22.121";
       if (on) { removeIdx.add(i); loanIdx.delete(i); delete loanQty[i]; delete loanSel[i]; } else removeIdx.delete(i);
       applyRow(i); syncLoanW(); sumF(); }));
     F.querySelectorAll(".ctml").forEach(btn => btn.addEventListener("click", () => { const i = +btn.dataset.i, on = !loanIdx.has(i), r = L[i];
-      if (on) { loanIdx.add(i); removeIdx.delete(i); if (r.sns && r.sns.length) loanSel[i] = new Set(); else loanQty[i] = r.left; }
+      if (on) { loanIdx.add(i); removeIdx.delete(i); if (r.sns && r.sns.length) loanSel[i] = new Set(); else loanQty[i] = capOf(i); }
       else { loanIdx.delete(i); delete loanQty[i]; delete loanSel[i]; }
       applyRow(i); syncLoanW(); sumF(); }));
-    F.querySelectorAll(".ctmq").forEach(el => el.addEventListener("input", sumF));
+    F.querySelectorAll(".ctmq").forEach(el => el.addEventListener("input", () => { const i = +el.dataset.i;   // đổi số lượng ở ô → ô khách mượn theo luôn (VD 13 → "/ 13")
+      if (loanIdx.has(i) && !(L[i].sns && L[i].sns.length)) { const det = F.querySelector(`.ctmLoanDet[data-i="${i}"]`), c = capOf(i), old = +(det?.querySelector(".clcap")?.textContent || c);
+        if ((loanQty[i] ?? old) >= old) loanQty[i] = c; else loanQty[i] = Math.min(c, loanQty[i]);
+        const qi = det?.querySelector(".clq"), cp = det?.querySelector(".clcap"), rr = det?.querySelector(".clqr");
+        if (qi && cp) { qi.max = c; qi.value = Math.max(0, loanQty[i]); cp.textContent = c; if (rr) rr.textContent = `(còn lại ${c - Math.max(0, loanQty[i])} ở công trình)`; } else renderLoanDet(i); }
+      sumF(); }));
     $("#ctmRows").addEventListener("input", sumF); sumF();
     actCtx = {run: async () => {
       const now = new Date().toISOString(), nr = x.rows.map(r => Object.assign({}, r)), outs = [], mvs = [];
@@ -4968,12 +4974,12 @@ window.APP_BUILD = "2026-12-22.121";
       { const k = nall.map(keySN), d = k.find((s, i) => k.indexOf(s) !== i); if (d) { toast("Seri bị trùng: " + d); throw new Error("x"); }
         const o = nall.find(s => { const st = findStock(s); return st && st.status !== "in"; }); if (o) { toast(`Seri ${o} đã xuất ở ${findStock(o).orderCode || "đơn khác"}`); throw new Error("x"); } }
       if (newRows.length && !lmStockOk(newRows)) throw new Error("x");   // chuẩn hóa tên + kiểm tồn
-      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i) || loanIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
+      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
       for (const e of edits) if (e.d > 0) { const k = stockOf(e.name) || 0; if (k < e.d) { toast(`${e.name}: kho chỉ còn ${k}, không xuất thêm ${e.d} được`); throw new Error("x"); } }
       if (!newRows.length && !edits.length && !removeIdx.size && !loanIdx.size) { toast("Chưa có thay đổi nào"); throw new Error("x"); }
       const loanDueV = loanDue ? loanDue.value : "";
       if (loanIdx.size && !loanDueV) { toast("Chọn ngày hẹn khách trả"); if (loanDue) loanDue.focus(); throw new Error("x"); }
-      for (const i of loanIdx) { const r = L[i]; if (r.sns && r.sns.length) { if (!loanSel[i] || !loanSel[i].size) { toast(`${r.name}: chọn ít nhất 1 seri khách mượn`); throw new Error("x"); } } else { const qv = loanQty[i] ?? r.left; if (qv < 1 || qv > r.left) { toast(`${r.name}: số lượng mượn phải từ 1 đến ${r.left}`); throw new Error("x"); } } }
+      for (const i of loanIdx) { const r = L[i]; if (r.sns && r.sns.length) { if (!loanSel[i] || !loanSel[i].size) { toast(`${r.name}: chọn ít nhất 1 seri khách mượn`); throw new Error("x"); } } else { const c = capOf(i), qv = loanQty[i] ?? c; if (qv < 1 || qv > c) { toast(`${r.name}: số lượng mượn phải từ 1 đến ${c}`); throw new Error("x"); } } }
       if (!confirm(`Cập nhật hàng công trình "${x.name}" – trừ / cộng kho ngay?`)) throw new Error("x");
       const stIn = [], stLoan = [], loanLines = [];   // ✕ khách không lấy → trả hết về kho · 🤝 khách mượn → chuyển sang theo dõi Mượn hàng
       let loanCode = "";
@@ -4999,7 +5005,7 @@ window.APP_BUILD = "2026-12-22.121";
             z.loanOut = (z.loanOut || 0) + sel.length; z.snLoan = (z.snLoan || []).concat(sel);
             sel.forEach(sn => { const s = findStock(sn); if (s && s.status === "out" && s.orderCode === x.code) { const c = Object.assign({}, s, {status: "muon", loanCode, loanAt: now, customer: x.customer}); delete c.orderCode; delete c.outAt; delete c.outKind; stLoan.push(c); } });
             loanLines.push({product: r.name, qty: sel.length, serials: sel.slice()}); }
-          else { const qv = Math.max(1, Math.min(r.left, loanQty[i] ?? r.left)); z.loanOut = (z.loanOut || 0) + qv; loanLines.push({product: r.name, qty: qv, serials: []}); } }); }
+          else { const c = capOf(i), qv = Math.max(1, Math.min(c, loanQty[i] ?? c)); z.loanOut = (z.loanOut || 0) + qv; loanLines.push({product: r.name, qty: qv, serials: []}); } }); }
       if (outs.length || stIn.length || stLoan.length) await putMany("st", outs.concat(stIn, stLoan));
       if (mvs.length) await putMany("mv", mvs);
       if (loanLines.length) { const ln = ($("#ctmLoanNote")?.value || "").trim();
