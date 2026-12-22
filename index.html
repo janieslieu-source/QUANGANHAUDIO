@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.125";
+window.APP_BUILD = "2026-12-22.126";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6565,6 +6565,49 @@ window.APP_BUILD = "2026-12-22.125";
     await put("ex", Object.assign({}, x, {status: "tra", returnedAt: now, returnBy: actor()}));
     toast(x.type === "khach" ? `Đã nhận lại hàng – kho đã cộng lại (${x.code})` : `Đã ghi: công ty đã trả hàng cho ${x.who} (${x.code})`);
   }
+  // ☑️ Khách trả MỘT SỐ món (trả một phần) – chọn seri / số lượng từng món, phần còn lại vẫn đang mượn
+  function loanReturnPart(id){
+    const x = loans().find(y => y.id === id); if (!x || x.status !== "dang" || x.type !== "khach" || x.exch) return;
+    const F = $("#actForm"), sel = {}, qt = {};
+    x.lines.forEach((l, i) => { if ((l.serials || []).length) sel[i] = new Set(l.serials); else qt[i] = Number(l.qty) || 0; });
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">☑️ Khách trả một số món – ${esc(x.who)}</h2>
+      <div class="sub">Phiếu mượn ${esc(x.code)} · mượn ${fmt(x.date)}</div>
+      <div class="sub" style="margin:6px 0 2px">Chọn đúng <b>món / seri / số lượng</b> khách đã trả. Phần còn lại vẫn <b>đang mượn</b>. Kho tự cộng lại phần đã trả.</div>
+      ${x.lines.map((l, i) => (l.serials || []).length
+        ? `<div class="lrprow" data-i="${i}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><b>${esc(l.product)}</b> <span class="sub">× ${l.qty} · có seri</span>
+            <div class="sub" style="color:#6d28d9;font-weight:600;margin-top:4px">Seri khách trả (<span class="lrpc">${(l.serials || []).length}</span>/${(l.serials || []).length}):</div>
+            <div class="chips" style="margin:4px 0 2px"><button type="button" class="chip lrpAll">☑ Tất cả</button><button type="button" class="chip lrpNone">☐ Bỏ chọn</button></div>
+            <div class="chips" style="flex-wrap:wrap">${l.serials.map(sn => `<button type="button" class="chip lrpsn sel" data-i="${i}" data-sn="${esc(sn)}">${esc(sn)}</button>`).join("")}</div></div>`
+        : `<div class="lrprow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b>${esc(l.product)}</b><div class="sub">đang mượn ${l.qty}</div></div><span class="sub" style="color:#6d28d9;font-weight:600">Số lượng trả:</span><input type="number" class="lrpq" data-i="${i}" min="0" max="${l.qty}" value="${l.qty}" inputmode="numeric" style="width:76px;text-align:center;font-weight:700"><span class="sub">/ ${l.qty}</span></div>`).join("")}
+      <div class="found" id="lrpSum" style="margin-top:10px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">✅ Ghi khách đã trả</button></div>`;
+    const sumF = () => { let n = 0; x.lines.forEach((l, i) => { n += (l.serials || []).length ? (sel[i] ? sel[i].size : 0) : Math.max(0, Math.min(Number(l.qty) || 0, qt[i] ?? 0)); });
+      $("#lrpSum").innerHTML = n ? `Khách trả: <b style="color:var(--ok)">${n}</b> món – kho sẽ cộng lại` : "Chưa chọn món nào khách trả"; };
+    F.querySelectorAll(".lrpsn").forEach(c => c.onclick = () => { const i = +c.dataset.i, sn = c.dataset.sn, s = sel[i]; if (s.has(sn)) s.delete(sn); else s.add(sn); c.classList.toggle("sel", s.has(sn)); const cc = F.querySelector(`.lrprow[data-i="${i}"] .lrpc`); if (cc) cc.textContent = s.size; sumF(); });
+    F.querySelectorAll(".lrpAll").forEach(b => b.onclick = () => { const row = b.closest(".lrprow"), i = +row.dataset.i; x.lines[i].serials.forEach(sn => sel[i].add(sn)); row.querySelectorAll(".lrpsn").forEach(c => c.classList.add("sel")); row.querySelector(".lrpc").textContent = sel[i].size; sumF(); });
+    F.querySelectorAll(".lrpNone").forEach(b => b.onclick = () => { const row = b.closest(".lrprow"), i = +row.dataset.i; sel[i].clear(); row.querySelectorAll(".lrpsn").forEach(c => c.classList.remove("sel")); row.querySelector(".lrpc").textContent = 0; sumF(); });
+    F.querySelectorAll(".lrpq").forEach(el => el.addEventListener("input", () => { const i = +el.dataset.i; let v = Math.max(0, Math.min(Number(x.lines[i].qty) || 0, Math.floor(Number(el.value)) || 0)); qt[i] = v; sumF(); }));
+    sumF();
+    actCtx = { run: async () => {
+      const now = new Date().toISOString(); let anyRet = false; const stBack = [], mv = [], newLines = [], retTxt = [];
+      x.lines.forEach((l, i) => {
+        if ((l.serials || []).length) { const ret = l.serials.filter(sn => sel[i] && sel[i].has(sn)), keep = l.serials.filter(sn => !ret.includes(sn));
+          if (ret.length) { anyRet = true; retTxt.push(`${l.product} (${ret.length} seri)`);
+            ret.forEach(sn => { const z = stock.find(zz => keySN(zz.serial) === keySN(sn) && zz.loanCode === x.code && zz.status === "muon"); if (z) { const c = Object.assign({}, z, {status: "in", loanReturnedAt: now}); delete c.loanCode; delete c.loanAt; delete c.customer; stBack.push(c); } }); }
+          if (keep.length) newLines.push(Object.assign({}, l, {serials: keep, qty: keep.length})); }
+        else { const r = Math.max(0, Math.min(Number(l.qty) || 0, qt[i] ?? 0)); if (r > 0) { anyRet = true; retTxt.push(`${l.product} ×${r}`);
+            if (!x.noStock) mv.push({id: "mv_" + uid(), product: l.product, qty: r, at: now, kind: "muon_tra", ref: x.code, note: `Khách trả một phần – ${x.who}`, by: actor()}); }
+          const keep = (Number(l.qty) || 0) - r; if (keep > 0) newLines.push(Object.assign({}, l, {qty: keep})); }
+      });
+      if (!anyRet) { toast("Chọn ít nhất 1 món khách đã trả"); throw new Error("x"); }
+      if (stBack.length) await putMany("st", stBack);
+      if (mv.length) await putMany("mv", mv);
+      if (!newLines.length) await put("ex", Object.assign({}, x, {status: "tra", returnedAt: now, returnBy: actor(), history: (x.history || []).concat([{at: now, by: actor(), note: "✅ Khách trả hết: " + retTxt.join(", ")}])}));
+      else await put("ex", Object.assign({}, x, {lines: newLines, updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: "↩️ Khách trả một phần: " + retTxt.join(", ") + " · còn mượn: " + newLines.map(l => l.product + " ×" + l.qty).join(", ")}])}));
+      toast(newLines.length ? "Đã nhận lại phần khách trả – kho đã cộng lại" : "Đã nhận lại toàn bộ – kho đã cộng lại");
+    }, after: () => { try { drawLoans(); } catch(e){} try { renderAll(); } catch(e){} } };
+    open("actBg");
+  }
   function loanCard(x){ const d = loanLeft(x), open = x.status === "dang";
     return `<div class="item ${open && d < 0 ? "lateitem" : ""}" style="cursor:default"><div class="row"><div><div class="pname"><span class="tag ${x.type === "khach" ? "bh" : "vc"}">${x.type === "khach" ? (x.exch ? "🔄 Đổi bù tiền" : "👤 Khách mượn") : "🏢 Công ty mượn"}</span>${esc(x.who)}</div>
       <div class="sub">${esc(x.code)}${x.phone ? " · 📞 " + esc(x.phone) : ""} · mượn ${fmt(x.date)}</div>
@@ -6574,7 +6617,7 @@ window.APP_BUILD = "2026-12-22.125";
       <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : x.fromCt ? " · 🏗️ hàng từ công trình – khách giữ" : " · đang tạm trừ kho") : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
       ${open && x.type === "khach" && !x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn trả – gọi hỏi khách: <b>mua luôn</b> hay <b>trả hàng</b>?</div>` : ""}
       ${open && x.type === "khach" && x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn – gọi nhắc khách trả lại đầu đổi.</div>` : ""}
-      ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả") : "Công ty đã trả"}</button></div>` : ""}</div>`; }
+      ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}${x.type === "khach" && !x.exch && x.lines.reduce((a, l) => a + ((l.serials || []).length || Number(l.qty) || 0), 0) > 1 ? `<button type="button" class="btn" data-mupart="${esc(x.id)}" style="border-color:#0e7490;color:#0e7490">☑️ Trả một số món</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả hết") : "Công ty đã trả"}</button></div>` : ""}</div>`; }
   function drawLoans(){
     if (!$("#muLines")) return; if (!$("#muLines").children.length) { muReset(); muSyncType(); }
     const L = loans(), op = L.filter(x => x.status === "dang").sort((a, b) => a.due.localeCompare(b.due)), late = op.filter(x => loanLeft(x) < 0).length;
@@ -6583,6 +6626,7 @@ window.APP_BUILD = "2026-12-22.125";
     $("#muOpen").innerHTML = op.length ? op.map(loanCard).join("") : `<div class="empty">Không có hàng đang mượn.</div>`;
     $("#muDone").innerHTML = L.filter(x => x.status === "tra" || x.status === "ban").sort((a, b) => String(b.returnedAt).localeCompare(String(a.returnedAt))).slice(0, 20).map(loanCard).join("") || `<div class="empty">Chưa có.</div>`;
     document.querySelectorAll("[data-muret]").forEach(b => b.onclick = () => loanReturn(b.dataset.muret));
+    document.querySelectorAll("[data-mupart]").forEach(b => b.onclick = () => loanReturnPart(b.dataset.mupart));
     document.querySelectorAll("[data-mubuy]").forEach(b => b.onclick = () => loanBuy(b.dataset.mubuy));
   }
   // nhắc mượn hàng: khách quá hạn (5 ngày) / công ty gần hạn – quá hạn; mỗi phiếu nhắc 1 lần mỗi ngày
