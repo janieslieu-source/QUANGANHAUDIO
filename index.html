@@ -711,6 +711,7 @@
         <div id="nhRows"></div>
         <button type="button" class="btn sm" id="nhAdd" style="margin-top:8px">+ Thêm dòng</button>
         <div id="nhKhoW" class="hide" style="margin-top:10px;padding:8px 10px;border:2px solid #0e7490;border-radius:12px;background:rgba(14,116,144,.06)"><label style="margin-top:0;color:#0e7490">📺 Tivi nhập vào kho nào?</label><div class="seg" id="nhKho"><button type="button" data-kho="tn" class="on">🏬 Kho TN</button><button type="button" data-kho="bd">🏬 Kho BD</button></div></div>
+        <label>📅 Ngày nhập hàng <span class="sub">– để trống / hôm nay là mặc định; chỉnh lại nếu nhập hàng của ngày trước</span></label><input id="nhDate" type="date">
         <label>📦 Ghi chú lô (đợt nhập) <span class="sub">– áp dụng cho tất cả seri lần nhập này</span></label><input id="nhLot" list="lotList" placeholder="VD: Lô 17/12" autocomplete="off"><datalist id="lotList"></datalist>
         <label>Nhà cung cấp / ghi chú</label><input id="nhNote" placeholder="VD: Nhập từ NCC A, phiếu số 12">
         <div class="btns"><button type="button" class="btn pri" id="nhGo">✅ Nhập kho</button></div>
@@ -979,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.122";
+window.APP_BUILD = "2026-12-22.123";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -8251,7 +8252,7 @@ window.APP_BUILD = "2026-12-22.122";
       if (r.per > 1 && r.sns.length) r.qty = r.sns.length / r.per;
     }
     const allSn = rows.flatMap(r => r.sns.map(keySN)); if (new Set(allSn).size !== allSn.length) { toast("Có seri bị nhập trùng giữa các dòng"); return; }
-    const now = new Date().toISOString(), note = $("#nhNote").value.trim(), lot = ($("#nhLot")?.value || "").trim(), nhKho = khoV("nhKho"), ref = "Nhập hàng" + (rows.some(r => isTV(r.name)) ? ` (Tivi vào ${TV_KHO[nhKho]})` : "") + (note ? " – " + note : "");
+    const now = new Date().toISOString(), pickDate = ($("#nhDate")?.value || "").trim(), atIm = pickDate ? new Date(pickDate + "T12:00:00").toISOString() : now, note = $("#nhNote").value.trim(), lot = ($("#nhLot")?.value || "").trim(), nhKho = khoV("nhKho"), ref = "Nhập hàng" + (rows.some(r => isTV(r.name)) ? ` (Tivi vào ${TV_KHO[nhKho]})` : "") + (note ? " – " + note : "");
     const usedIds = new Set(products.map(p => p.id)), newPr = [];
     rows.forEach(r => { const ex = productNames().find(p => norm(p) === norm(r.name)); if (ex) { r.name = ex; return; }
       if (newPr.some(p => norm(p.name) === norm(r.name))) return;
@@ -8271,15 +8272,15 @@ window.APP_BUILD = "2026-12-22.122";
       // hàng bộ: mỗi bộ (per seri liên tiếp) = 1 dòng tồn kho, seri đầu là seri chính, các seri còn lại lưu kèm (subSerials)
       const groups = r => r.per > 1 ? Array.from({length: r.sns.length / r.per}, (_, k) => r.sns.slice(k * r.per, k * r.per + r.per)) : r.sns.map(x => [x]);
       const stList = rows.flatMap(r => groups(r).map(g => { const sn = g[0], old = findStock(sn), p = findProduct(r.name);
-        const rec = Object.assign({}, old || {}, {id: old ? old.id : stId(sn), serial: sn, product: r.name, months: p?.months ?? 12, code: p?.code || "", status: "in", importedAt: now, ref, by: actor(), photos: r.photos}, lot ? {lot} : {}, r.cost ? {unitCost: r.cost.unit, unitCostVat: r.cost.unitVat} : {}, isTV(r.name) ? {kho: nhKho} : {}, r.acts[keySN(sn)] ? {actCode: r.acts[keySN(sn)]} : {}, r.macs[keySN(sn)] ? {mac: r.macs[keySN(sn)]} : {});
+        const rec = Object.assign({}, old || {}, {id: old ? old.id : stId(sn), serial: sn, product: r.name, months: p?.months ?? 12, code: p?.code || "", status: "in", importedAt: atIm, ref, by: actor(), photos: r.photos}, lot ? {lot} : {}, r.cost ? {unitCost: r.cost.unit, unitCostVat: r.cost.unitVat} : {}, isTV(r.name) ? {kho: nhKho} : {}, r.acts[keySN(sn)] ? {actCode: r.acts[keySN(sn)]} : {}, r.macs[keySN(sn)] ? {mac: r.macs[keySN(sn)]} : {});
         if (g.length > 1) rec.subSerials = g.slice(1); else delete rec.subSerials; return rec; }));
       if (stList.length) await putMany("st", stList);
-      const mv = rows.filter(r => !r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: r.qty, at: now, kind: "nhap", ref, by: actor(), photos: r.photos}, r.el._hasSn ? {snByPhoto: true} : {}, r.cost ? {cost: r.cost} : {}, isTV(r.name) ? {kho: nhKho} : {}));
+      const mv = rows.filter(r => !r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: r.qty, at: atIm, kind: "nhap", ref, by: actor(), photos: r.photos}, r.el._hasSn ? {snByPhoto: true} : {}, r.cost ? {cost: r.cost} : {}, isTV(r.name) ? {kho: nhKho} : {}));
       // dòng có seri: ghi 1 mục lịch sử (qty 0) để hiện trong “Lần nhập gần đây”
-      const log = rows.filter(r => r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: 0, snQty: r.sns.length / r.per, serials: r.sns, snPer: r.per, at: now, kind: "nhap", ref, by: actor(), photos: r.photos}, r.cost ? {cost: r.cost} : {}));
+      const log = rows.filter(r => r.sns.length).map(r => Object.assign({id: "mv_" + uid(), product: r.name, qty: 0, snQty: r.sns.length / r.per, serials: r.sns, snPer: r.per, at: atIm, kind: "nhap", ref, by: actor(), photos: r.photos}, r.cost ? {cost: r.cost} : {}));
       if (mv.length + log.length) await putMany("mv", mv.concat(log));
       toast(`Đã nhập kho ${rows.reduce((a,r) => a + r.qty, 0)} cái · ${rows.length} mặt hàng – tồn kho đã cập nhật`);
-      $("#nhRows").innerHTML = ""; $("#nhNote").value = ""; nhAddRow();
+      $("#nhRows").innerHTML = ""; $("#nhNote").value = ""; { const dd = $("#nhDate"); if (dd) dd.value = ""; } nhAddRow();
     } catch(e){} finally { b.disabled = false; }
   };
   const nhKhoSync = () => { const w = $("#nhKhoW"); if (w) w.classList.toggle("hide", ![...$("#nhRows").querySelectorAll("input")].some(i => i.value && isTV(i.value))); };
