@@ -979,7 +979,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-21.117";
+window.APP_BUILD = "2026-12-22.118";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4718,12 +4718,12 @@ window.APP_BUILD = "2026-12-21.117";
   const ctReqs = () => expenses.filter(x => x.kind === "ctreq");
   let ctFillFromDraft = null;   // 🏗️ đơn nháp Bán hàng → phiếu xuất hàng cho khách lắp công trình (gán trong khối công trình)
   const CT_ST = {nhap: ["📝 nháp – chưa gửi Kho", "var(--muted)"], cho: ["⏳ chờ Kho duyệt xuất", "#b45309"], out: ["🏗️ đang ở công trình", "var(--brand)"], done: ["✅ đã chốt", "var(--ok)"], no: ["✖ Kho từ chối", "var(--bad)"]};
-  const ctLeft = x => x.rows.map(r => Object.assign({}, r, {left: r.qty - (r.back || 0) - (r.used || 0), remSns: (r.sns || []).filter(sn => !(r.snBack || []).includes(sn) && !(r.snUsed || []).includes(sn))}));
+  const ctLeft = x => x.rows.map(r => Object.assign({}, r, {left: r.qty - (r.back || 0) - (r.used || 0) - (r.loanOut || 0), remSns: (r.sns || []).filter(sn => !(r.snBack || []).includes(sn) && !(r.snUsed || []).includes(sn) && !(r.snLoan || []).includes(sn))}));
   function ctCard(x, btns){ const st = CT_ST[x.status] || ["", ""];
     return `<div class="item" style="cursor:default;border:2px solid ${x.status === "out" ? "var(--brand)" : x.status === "cho" ? "#f59e0b" : "var(--line)"}"><div class="row"><div class="pname">🏗️ ${esc(x.name)} <span class="sub">· ${esc(x.code)}</span></div><b style="color:${st[1]};font-size:13px;white-space:nowrap">${st[0]}</b></div>
       <div class="sub">👤 ${esc(x.customer)}${x.phone ? " · " + esc(x.phone) : ""} · 📍 ${esc(x.address)}</div>
       <div class="sub">${x.fromRole === "sa" ? "🛒 <b>Khách mua lắp công trình</b>" : "👨‍🔧 <b>Kỹ thuật lắp</b>"} · ${esc(x.by || "")} · ${fmtTime(x.at)}${x.note ? " · 📝 " + esc(x.note) : ""}${x.reply ? " · " + esc(x.reply) : ""}</div>
-      <div style="margin-top:4px;font-size:14px">${ctLeft(x).map(r => `• <b>${esc(r.name)}</b> ×${r.qty}${(r.sns || []).length ? ` <span class="sub">(SN ${r.sns.map(sn => (r.snBack || []).includes(sn) ? `<s>${esc(sn)}</s>` : esc(sn)).join(", ")})</span>` : ""}${r.back ? ` <span class="sub">· trả kho ${r.back}</span>` : ""}${r.used ? ` <span class="sub">· đã lắp ${r.used}</span>` : ""}${x.status === "out" && r.left > 0 ? ` <b style="color:var(--brand)">· còn ở CT ${r.left}</b>` : ""}${x.status === "cho" ? ` <span class="sub">(tồn ${stockOf(r.name) ?? 0})</span>` : ""}`).join("<br>")}</div>${btns || ""}</div>`; }
+      <div style="margin-top:4px;font-size:14px">${ctLeft(x).map(r => `• <b>${esc(r.name)}</b> ×${r.qty}${(r.sns || []).length ? ` <span class="sub">(SN ${r.sns.map(sn => ((r.snBack || []).includes(sn) || (r.snLoan || []).includes(sn)) ? `<s>${esc(sn)}</s>` : esc(sn)).join(", ")})</span>` : ""}${r.back ? ` <span class="sub">· trả kho ${r.back}</span>` : ""}${r.used ? ` <span class="sub">· đã lắp ${r.used}</span>` : ""}${r.loanOut ? ` <span class="sub" style="color:#7c3aed">· 🤝 khách mượn ${r.loanOut}</span>` : ""}${x.status === "out" && r.left > 0 ? ` <b style="color:var(--brand)">· còn ở CT ${r.left}</b>` : ""}${x.status === "cho" ? ` <span class="sub">(tồn ${stockOf(r.name) ?? 0})</span>` : ""}`).join("<br>")}</div>${btns || ""}</div>`; }
   // khung công trình đang nằm ở tab Bán hàng (khách mua hàng lắp công trình) hay tab Kỹ thuật (kỹ thuật lắp)
   const ctIsSa = () => $("#ktCtBox")?.parentNode?.id === "v-sa";
   let ctType = null;   // "kt" = Kỹ thuật lắp công trình · "sa" = Khách mua lắp công trình
@@ -4888,27 +4888,41 @@ window.APP_BUILD = "2026-12-21.117";
       <div class="sub" style="margin-bottom:8px">🏗️ ${esc(x.name)} · 👤 ${esc(x.customer)} · 📍 ${esc(x.address)}</div>
       ${L.length ? `<div class="sub" style="font-weight:700;color:var(--brand);margin:4px 0 2px">📦 Hàng đang ở công trình</div><div class="sub" style="margin-bottom:2px">Sửa số lượng ở ô, hoặc bấm <b style="color:var(--bad)">✕</b> với mặt hàng <b>khách không lấy</b> (trả hết về kho).</div>` : ""}
       ${L.map((r, i) => (r.sns && r.sns.length)
-        ? `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`
-        : `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:70px;flex:0 0 auto;text-align:center"><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`).join("")}
+        ? `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`
+        : `<div class="ctmrow" data-i="${i}" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:70px;flex:0 0 auto;text-align:center"><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div>`).join("")}
       <div class="sub" style="font-weight:700;color:var(--brand);margin:12px 0 2px">➕ Xuất thêm hàng mới (trừ kho ngay)</div>
       <div id="ctmRows"></div>
       <button type="button" class="btn sm" id="ctmAdd" style="width:auto;margin-top:6px">➕ Thêm mặt hàng khác</button>
+      <div id="ctmLoanW" class="hide" style="margin-top:10px;padding:9px 11px;border:1.5px solid #7c3aed;border-radius:12px;background:rgba(124,58,237,.07)">
+        <div class="sub" style="color:#6d28d9;font-weight:700;margin-bottom:4px">🤝 Khách đang mượn – theo dõi riêng ở mục <b>Mượn hàng</b></div>
+        <div class="sub" style="margin-bottom:6px">Hàng vẫn ở chỗ khách. Khi khách trả, vào <b>Mượn hàng → ✅ Khách đã trả</b> là tự cộng về kho.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:130px"><label style="margin-top:0">⏰ Hẹn ngày trả</label><input type="date" id="ctmLoanDue"></div><div style="flex:2;min-width:150px"><label style="margin-top:0">📝 Ghi chú (tùy chọn)</label><input id="ctmLoanNote" placeholder="VD: khách giữ xài thử" autocomplete="off"></div></div></div>
       <div class="found" id="ctmSum" style="margin-top:10px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">💾 Lưu & cập nhật kho</button></div>`;
     lmAddRow("ctm");
     $("#ctmAdd").onclick = () => { lmAddRow("ctm"); $("#ctmRows").lastElementChild.querySelector(".lmn").focus(); };
     const removeIdx = new Set();   // các mặt hàng khách KHÔNG lấy → trả hết về kho
-    const sumF = () => { const box = $("#ctmSum"); if (!box) return; let add = 0, ret = 0;
-      F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d > 0) add += d; else ret += -d; });
+    const loanIdx = new Set();     // 🤝 các mặt hàng khách ĐANG MƯỢN → theo dõi riêng ở mục Mượn hàng
+    const loanW = $("#ctmLoanW"), loanDue = $("#ctmLoanDue");
+    if (loanDue) loanDue.value = iso(new Date(Date.now() + 7 * 864e5));
+    const syncLoanW = () => { if (loanW) loanW.classList.toggle("hide", !loanIdx.size); };
+    const sumF = () => { const box = $("#ctmSum"); if (!box) return; let add = 0, ret = 0, loan = 0;
+      F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i) || loanIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d > 0) add += d; else ret += -d; });
       removeIdx.forEach(i => { const r = L[i]; ret += (r.sns && r.sns.length) ? r.remSns.length : r.left; });
+      loanIdx.forEach(i => { const r = L[i]; loan += (r.sns && r.sns.length) ? r.remSns.length : r.left; });
       [...document.querySelectorAll("#ctmRows .lmrow")].forEach(el => { if (el.querySelector(".lmn").value.trim()) add += Math.max(1, parseInt(el.querySelector(".lmq").value) || 1); });
-      box.innerHTML = (add ? `➕ Xuất thêm khỏi kho: <b>${add}</b> cái` : "") + (add && ret ? " · " : "") + (ret ? `↩️ Trả lại kho: <b>${ret}</b> cái` : "") + (!add && !ret ? "Chưa có thay đổi" : ""); };
+      box.innerHTML = (add ? `➕ Xuất thêm khỏi kho: <b>${add}</b> cái` : "") + (add && ret ? " · " : "") + (ret ? `↩️ Trả lại kho: <b>${ret}</b> cái` : "") + ((add || ret) && loan ? " · " : "") + (loan ? `🤝 Khách mượn: <b style="color:#7c3aed">${loan}</b> cái` : "") + (!add && !ret && !loan ? "Chưa có thay đổi" : ""); };
+    const styleRow = (row, on, bg) => { row.style.opacity = on ? ".55" : ""; row.style.background = on ? bg : ""; const n = row.querySelector(".ctmname"); if (n) n.style.textDecoration = on ? "line-through" : ""; const q = row.querySelector(".ctmq"); if (q) q.disabled = on; };
     F.querySelectorAll(".ctmx").forEach(btn => btn.addEventListener("click", () => { const i = +btn.dataset.i, row = btn.closest(".ctmrow"), on = !removeIdx.has(i);
-      if (on) removeIdx.add(i); else removeIdx.delete(i);
-      row.style.opacity = on ? ".55" : ""; row.style.background = on ? "var(--badbg)" : "";
-      const nm = row.querySelector(".ctmname"); if (nm) nm.style.textDecoration = on ? "line-through" : "";
-      const q = row.querySelector(".ctmq"); if (q) q.disabled = on;
-      btn.textContent = on ? "↩️ Hoàn lại" : "✕"; btn.title = on ? "Khách vẫn lấy – bỏ đánh dấu" : "Khách không lấy – trả hết về kho"; sumF(); }));
+      if (on) { removeIdx.add(i); loanIdx.delete(i); const lb = row.querySelector(".ctml"); if (lb) lb.textContent = "🤝"; } else removeIdx.delete(i);
+      styleRow(row, on, "var(--badbg)");
+      btn.textContent = on ? "↩️ Hoàn lại" : "✕"; btn.title = on ? "Khách vẫn lấy – bỏ đánh dấu" : "Khách không lấy – trả hết về kho";
+      const lb = row.querySelector(".ctml"); if (lb) lb.disabled = on; syncLoanW(); sumF(); }));
+    F.querySelectorAll(".ctml").forEach(btn => btn.addEventListener("click", () => { const i = +btn.dataset.i, row = btn.closest(".ctmrow"), on = !loanIdx.has(i);
+      if (on) { loanIdx.add(i); removeIdx.delete(i); const xb = row.querySelector(".ctmx"); if (xb) { xb.textContent = "✕"; xb.title = "Khách không lấy – trả hết về kho"; } } else loanIdx.delete(i);
+      styleRow(row, on, "rgba(124,58,237,.1)");
+      btn.textContent = on ? "↩️ Bỏ" : "🤝"; btn.title = on ? "Bỏ đánh dấu khách mượn" : "Khách đang mượn – theo dõi ở mục Mượn hàng";
+      const xb = row.querySelector(".ctmx"); if (xb) xb.disabled = on; syncLoanW(); sumF(); }));
     F.querySelectorAll(".ctmq").forEach(el => el.addEventListener("input", sumF));
     $("#ctmRows").addEventListener("input", sumF); sumF();
     actCtx = {run: async () => {
@@ -4918,11 +4932,14 @@ window.APP_BUILD = "2026-12-21.117";
       { const k = nall.map(keySN), d = k.find((s, i) => k.indexOf(s) !== i); if (d) { toast("Seri bị trùng: " + d); throw new Error("x"); }
         const o = nall.find(s => { const st = findStock(s); return st && st.status !== "in"; }); if (o) { toast(`Seri ${o} đã xuất ở ${findStock(o).orderCode || "đơn khác"}`); throw new Error("x"); } }
       if (newRows.length && !lmStockOk(newRows)) throw new Error("x");   // chuẩn hóa tên + kiểm tồn
-      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
+      const edits = []; F.querySelectorAll(".ctmq").forEach(el => { const i = +el.dataset.i; if (removeIdx.has(i) || loanIdx.has(i)) return; const d = num(el.value) - L[i].left; if (d) edits.push({i, d, name: L[i].name}); });
       for (const e of edits) if (e.d > 0) { const k = stockOf(e.name) || 0; if (k < e.d) { toast(`${e.name}: kho chỉ còn ${k}, không xuất thêm ${e.d} được`); throw new Error("x"); } }
-      if (!newRows.length && !edits.length && !removeIdx.size) { toast("Chưa có thay đổi nào"); throw new Error("x"); }
+      if (!newRows.length && !edits.length && !removeIdx.size && !loanIdx.size) { toast("Chưa có thay đổi nào"); throw new Error("x"); }
+      const loanDueV = loanDue ? loanDue.value : "";
+      if (loanIdx.size && !loanDueV) { toast("Chọn ngày hẹn khách trả"); if (loanDue) loanDue.focus(); throw new Error("x"); }
       if (!confirm(`Cập nhật hàng công trình "${x.name}" – trừ / cộng kho ngay?`)) throw new Error("x");
-      const stIn = [];   // ✕ khách không lấy → trả hết về kho
+      const stIn = [], stLoan = [], loanLines = [];   // ✕ khách không lấy → trả hết về kho · 🤝 khách mượn → chuyển sang theo dõi Mượn hàng
+      let loanCode = "";
       const inSt = r => (r.sns || []).filter(sn => findStock(sn)?.status === "in");
       newRows.forEach(r => { inSt(r).forEach(sn => outs.push(Object.assign({}, findStock(sn), {status: "out", orderCode: x.code, customer: x.customer, outAt: now, outKind: "congtrinh"})));
         const nonSn = r.qty - inSt(r).length; if (nonSn > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: -nonSn, at: now, kind: "congtrinh", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Xuất thêm công trình ${x.name} – ${x.address}`, by: actor()});
@@ -4938,12 +4955,22 @@ window.APP_BUILD = "2026-12-21.117";
           stIn.push(...back);
           const q2 = r.remSns.length - back.length; if (q2 > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: q2, at: now, kind: "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Khách không lấy – trả về kho ${x.name}`, by: actor()}); }
         else { z.back = (z.back || 0) + r.left; if (r.left > 0) mvs.push({id: "mv_" + uid(), product: r.name, qty: r.left, at: now, kind: "congtrinh_tra", ref: x.code, customer: x.customer, phone: x.phone || "", note: `Khách không lấy – trả về kho ${x.name}`, by: actor()}); } });
-      if (outs.length || stIn.length) await putMany("st", outs.concat(stIn));
+      if (loanIdx.size) {   // 🤝 khách đang mượn: hàng đã trừ kho qua congtrinh → KHÔNG trừ lại; seri đổi sang trạng thái "muon"; khách trả thì loanRestock cộng về kho
+        loanCode = "MU" + iso(new Date()).replace(/-/g, "").slice(2) + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
+        loanIdx.forEach(i => { const r = L[i], z = nr.find(t => norm(t.name) === norm(r.name)); if (!z) return;
+          if (r.sns && r.sns.length) { z.loanOut = (z.loanOut || 0) + r.remSns.length; z.snLoan = (z.snLoan || []).concat(r.remSns);
+            r.remSns.forEach(sn => { const s = findStock(sn); if (s && s.status === "out" && s.orderCode === x.code) { const c = Object.assign({}, s, {status: "muon", loanCode, loanAt: now, customer: x.customer}); delete c.orderCode; delete c.outAt; delete c.outKind; stLoan.push(c); } });
+            loanLines.push({product: r.name, qty: r.remSns.length, serials: r.remSns.slice()}); }
+          else { z.loanOut = (z.loanOut || 0) + r.left; loanLines.push({product: r.name, qty: r.left, serials: []}); } }); }
+      if (outs.length || stIn.length || stLoan.length) await putMany("st", outs.concat(stIn, stLoan));
       if (mvs.length) await putMany("mv", mvs);
-      const parts = []; if (newRows.length) parts.push("➕ thêm " + newRows.map(r => r.name + " ×" + r.qty).join(", ")); edits.forEach(e => parts.push((e.d > 0 ? "tăng " : "giảm ") + e.name + " " + (e.d > 0 ? "+" + e.d : e.d))); removeIdx.forEach(i => parts.push("✕ khách không lấy " + L[i].name));
-      const totLeft = nr.reduce((t, r) => t + (r.qty || 0) - (r.back || 0) - (r.used || 0), 0);
+      if (loanLines.length) { const ln = ($("#ctmLoanNote")?.value || "").trim();
+        await put("ex", {id: "mu_" + uid(), kind: "muon", code: loanCode, type: "khach", fromCt: x.code, who: x.customer, phone: x.phone || "", lines: loanLines, date: iso(new Date()), due: loanDueV, note: `Khách mượn từ công trình ${x.name}${ln ? " – " + ln : ""}`, status: "dang", amount: 0, createdAt: now, by: actor()});
+        pushTo("wh", "🤝 Khách mượn hàng công trình", `${x.customer}: ${loanLines.map(l => l.product + " ×" + l.qty).join(", ")} – hạn trả ${fmt(loanDueV)}`); }
+      const parts = []; if (newRows.length) parts.push("➕ thêm " + newRows.map(r => r.name + " ×" + r.qty).join(", ")); edits.forEach(e => parts.push((e.d > 0 ? "tăng " : "giảm ") + e.name + " " + (e.d > 0 ? "+" + e.d : e.d))); removeIdx.forEach(i => parts.push("✕ khách không lấy " + L[i].name)); loanIdx.forEach(i => parts.push("🤝 khách mượn " + L[i].name));
+      const totLeft = nr.reduce((t, r) => t + (r.qty || 0) - (r.back || 0) - (r.used || 0) - (r.loanOut || 0), 0);
       await put("ex", Object.assign({}, x, {rows: nr}, totLeft ? {} : {status: "done", doneAt: now}, {updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: "🏗️ " + parts.join(" · ") + " – " + x.name + (totLeft ? "" : " · công trình đã chốt xong")}])}));
-      pushTo(role === "wh" ? (x.fromRole || "kt") : "wh", "🏗️ Cập nhật hàng công trình", `${x.name}: ${parts.join("; ")}`); toast("Đã cập nhật hàng công trình và kho"); }, after: () => drawCt()};
+      pushTo(role === "wh" ? (x.fromRole || "kt") : "wh", "🏗️ Cập nhật hàng công trình", `${x.name}: ${parts.join("; ")}`); toast(loanLines.length ? "Đã cập nhật – hàng khách mượn đã đưa sang mục Mượn hàng" : "Đã cập nhật hàng công trình và kho"); }, after: () => { drawCt(); try { drawLoans(); } catch(e){} }};
     open("actBg");
   }
   document.addEventListener("click", e => { const el = e.target.closest("[data-ctmore]"); if (!el) return; e.stopPropagation(); openCtMore(el.dataset.ctmore); }, true);
@@ -6412,7 +6439,7 @@ window.APP_BUILD = "2026-12-21.117";
       <div style="font-size:14px;margin-top:4px">${x.lines.map(l => `• <b>${esc(l.product)}</b> × ${l.qty}${(l.serials || []).length ? ` <span class="sub">SN ${l.serials.map(esc).join(", ")}</span>` : ""}`).join("<br>")}</div>
       ${x.note ? `<div class="sub">📝 ${esc(x.note)}</div>` : ""}</div>
       <span class="badge ${!open ? "b-ok" : d < 0 ? "b-bad" : d <= 1 ? "b-warn" : "b-info"}">${!open ? (x.status === "ban" ? "Đã mua" : "Đã trả") : d < 0 ? `Quá hạn ${-d} ngày` : d === 0 ? "Hạn hôm nay" : `Còn ${d} ngày`}</span></div>
-      <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : " · đang tạm trừ kho") : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
+      <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : x.fromCt ? " · 🏗️ hàng từ công trình – khách giữ" : " · đang tạm trừ kho") : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
       ${open && x.type === "khach" && !x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn trả – gọi hỏi khách: <b>mua luôn</b> hay <b>trả hàng</b>?</div>` : ""}
       ${open && x.type === "khach" && x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn – gọi nhắc khách trả lại đầu đổi.</div>` : ""}
       ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả") : "Công ty đã trả"}</button></div>` : ""}</div>`; }
