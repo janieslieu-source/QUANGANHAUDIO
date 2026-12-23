@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.134";
+window.APP_BUILD = "2026-12-23.135";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6927,22 +6927,22 @@ window.APP_BUILD = "2026-12-23.134";
         return `<div class="kslot" style="margin-top:8px;border:1px solid rgba(124,58,237,.35);border-radius:12px;padding:8px 10px;background:#fff">
         <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">📦 ${lot ? "Lô " + esc(lot) : "Không ghi lô"} · ${G.length} yêu cầu${pr0 ? ` · <span class="sub">${esc(pr0)}</span>` : ""}</b>${G.length > 1 ? `<button type="button" class="btn sm pri" data-kslot="${esc(lot)}">✓ Duyệt cả lô (${G.length})</button>` : ""}</div>
         ${needs.length ? `<div style="margin-top:6px;padding:8px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb"><div class="sub" style="color:#b45309;font-weight:700">⚠️ Tên "${esc(pr0 || "(trống)")}" chưa có trong kho – chọn 1 lần cho cả lô (${needs.length} máy):</div><input class="kslp" data-lot="${esc(lot)}" list="prodList" value="${esc(ksLotP[lot] || "")}" placeholder="🔍 Chạm để chọn tên sản phẩm trong kho" style="margin-top:4px;max-width:340px"></div>` : ""}
-        ${G.map(x => `<div style="border-top:1px solid rgba(124,58,237,.18);padding:7px 0 2px"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
+        ${G.map(x => `<div style="border-top:1px solid rgba(124,58,237,.18);padding:7px 0 2px"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${(x.subs || []).length ? ` + <b>${x.subs.map(esc).join(" + ")}</b> <span class="sub">(bộ ${x.subs.length + 1} seri)</span>` : ""}${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}</div>
         <div class="sub">${x.type === "xuat" ? `khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng · ` : ""}gửi ${fmtTime(x.at)}</div>
         <div class="btns" style="justify-content:flex-start;margin-top:4px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`).join("")}</div>`; }).join("")}</div>`; }
   async function ksApply(x, pName){
     const sn = x.serial, now = new Date().toISOString(), st = findStock(sn), prod = pName || x.product, p = findProduct(prod);
     if (x.type === "nhap") {
-      if (st) { const c = Object.assign({}, st, {updatedAt: now}); if (x.mac && (!st.mac || st.by === KS_BY)) c.mac = x.mac; if (x.lot && !st.lot) c.lot = x.lot; await put("st", c); }
+      if (st) { const c = Object.assign({}, st, {updatedAt: now}); if (x.mac && (!st.mac || st.by === KS_BY)) c.mac = x.mac; if (x.lot && !st.lot) c.lot = x.lot; if ((x.subs || []).length && !(st.subSerials || []).length) c.subSerials = x.subs; await put("st", c); }
       else { if (!p) { toast(`Seri ${sn}: chọn đúng tên sản phẩm trong kho rồi bấm Duyệt`); throw new Error("x"); }
         const sold = expenses.some(y => y.kind === "ksreq" && y.type === "xuat" && y.status === "ok" && keySN(y.serial) === keySN(sn));
         await put("st", Object.assign({id: stId(sn), serial: sn, product: p.name, months: p.months ?? 12, code: p.code || "", status: sold ? "out" : "in", importedAt: now, ref: "App Kho seri – lô " + (x.lot || ""), by: KS_BY, src: "khoseri", okBy: actor()},
-          x.lot ? {lot: x.lot} : {}, x.mac ? {mac: x.mac} : {}, sold ? {outAt: now, outKind: "ban", orderCode: "Kho seri"} : {})); }
+          x.lot ? {lot: x.lot} : {}, x.mac ? {mac: x.mac} : {}, (x.subs || []).length ? {subSerials: x.subs} : {}, sold ? {outAt: now, outKind: "ban", orderCode: "Kho seri"} : {})); }
     } else if (x.type === "xuat") {
       const r = findReg(sn), mine = r && r.id === ksRegId(sn);
       if (r && r.id && !r.fromFile && !mine) { if (x.mac && !r.mac) await put("reg", Object.assign({}, r, {mac: x.mac, updatedAt: now})); }
       else await put("reg", Object.assign({}, mine ? r : {createdAt: now}, {id: ksRegId(sn), serial: sn, product: (st && st.product) || prod || "", customer: x.customer || "Khách lẻ", phone: "", purchaseDate: x.purchaseDate || iso(new Date()), months: Number(x.months) || 0,
-        mac: x.mac || "", lot: x.lot || "", fileNote: `Lô ${x.lot || ""}${x.mac ? " · MAC " + x.mac : ""} · xuất từ app Kho seri`, orderCode: "", addedBy: KS_BY, addedNote: "App Kho seri – Kho duyệt: " + actor(), src: "khoseri", updatedAt: now}));
+        mac: x.mac || "", lot: x.lot || "", ...((x.subs || []).length ? {subSerials: x.subs} : {}), fileNote: `Lô ${x.lot || ""}${x.mac ? " · MAC " + x.mac : ""} · xuất từ app Kho seri`, orderCode: "", addedBy: KS_BY, addedNote: "App Kho seri – Kho duyệt: " + actor(), src: "khoseri", updatedAt: now}));
       if (st && st.status === "in") await put("st", Object.assign({}, st, {status: "out", outAt: now, customer: x.customer || "Khách lẻ", outKind: "ban", orderCode: "Kho seri", updatedAt: now}));
     } else if (x.type === "tra") {
       const r = reg.find(y => y.id === ksRegId(sn)); if (r) await delDoc("reg", r.id);
