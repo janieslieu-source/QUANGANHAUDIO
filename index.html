@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.132";
+window.APP_BUILD = "2026-12-23.133";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6882,6 +6882,21 @@ window.APP_BUILD = "2026-12-23.132";
       E.push({type: tk.exchange && keySN(tk.exchange.newSerial) === keySN(x.serial) ? "doi" : "thay", product: x.product, qty: 1, ref: tk.code, customer: tk.customer, phone: tk.phone || "", at: x.outAt, sns: [x.serial], stId: x.id}); });
     return E.sort((a,b) => (a.at || "").localeCompare(b.at || ""));
   }
+  // Hoàn lại kho `units` cái của 1 mục xuất kho (dùng cho ✕ Xóa cả mục = units đầy đủ, và ✏️ Sửa SL = units giảm bớt)
+  async function whRemoveUnits(item, units){
+    let left = Math.max(0, Math.floor(units || 0));
+    for (const s of (item.src || [])) { if (left <= 0) break;
+      if (s.mvId) { const take = Math.min(left, s.qty || 0); if (take <= 0) continue;
+        const m = moves.find(z => z.id === s.mvId);
+        if (m) { const mag = Math.abs(Number(m.qty) || 0); if (take >= mag) await delDoc("mv", s.mvId); else await put("mv", Object.assign({}, m, {qty: -(mag - take)})); }
+        if (s.mvKind === "linhkien" && s.ref) { const t = tickets.find(x => x.code === s.ref); if (t) { const key = norm(s.product); let rem = take;
+          const used = (t.partsUsed || []).reduce((acc, u) => { if (rem > 0 && norm(u.name) === key && (u.src || "kho") === "kho" && !u.fromTest) { const tk = Math.min(rem, Number(u.qty) || 0); rem -= tk; const r2 = (Number(u.qty) || 0) - tk; if (r2 > 0) acc.push(Object.assign({}, u, {qty: r2})); } else acc.push(u); return acc; }, []);
+          const sa = JSON.parse(JSON.stringify(t.stockApplied || {kho: {}, thao: []})); sa.kho = sa.kho || {}; if (sa.kho[key]) { sa.kho[key].qty = Math.max(0, (Number(sa.kho[key].qty) || 0) - take); if (!sa.kho[key].qty) delete sa.kho[key]; }
+          await advance(t, t.stage, `🗑️ Kho sửa linh kiện xuất nhầm: ${s.product} ×${take} – đã hoàn lại kho`, {partsUsed: used, parts: used.map(u => `${u.name} x${u.qty}`).join(", "), stockApplied: sa}); } }
+        left -= take;
+      } else if (s.stId) { const x = stock.find(z => z.id === s.stId); if (x) { const c = Object.assign({}, x, {status: "in", returnedAt: new Date().toISOString()}); delete c.outAt; delete c.orderCode; delete c.outKind; delete c.customer; await put("st", c); } left -= 1; }
+    }
+  }
   const dayOf = s => s ? iso(new Date(s)) : "";
   let whTab = "xuat";
   $("#whSeg").querySelectorAll("button").forEach(b => b.onclick = () => { whTab = b.dataset.w; renderWH(); });
@@ -7010,7 +7025,7 @@ window.APP_BUILD = "2026-12-23.132";
         <div class="stat c-ok"><b>${total}</b><span>Tổng số lượng</span></div>
         <div class="stat"><b>${items.length}</b><span>Mặt hàng</span></div></div>
       <h4 style="margin:14px 0 6px;font-size:14px">Hàng xuất ngày ${d}/${m}/${y}</h4>
-      ${items.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Loại</th><th>SL</th><th>Đơn / phiếu</th><th></th></tr>${items.map((x, i) => `<tr><td>${esc(x.name)}</td><td style="white-space:nowrap;font-size:12px">${tl(x.type)[1]} ${tl(x.type)[2]}</td><td><b>${x.qty}</b></td><td>${x.refs.size}</td><td>${x.type === "ban" ? "" : `<button type="button" class="btn sm danger" data-whdel="${i}" title="Xóa & hoàn lại kho" style="padding:3px 9px;font-size:13px">✕</button>`}</td></tr>`).join("")}<tr><td><b>TỔNG</b></td><td></td><td><b>${total}</b></td><td>${refs}</td><td></td></tr></table><div class="sub" style="margin-top:4px">Nút ✕ = xóa mục xuất kho ghi nhầm và hoàn lại số lượng vào tồn kho (có hỏi xác nhận). Đơn bán xử lý ở Vận chuyển → ↩️ Trả lại.</div>` : `<div class="sub">${E.length ? "Không có hàng xuất thuộc loại đang tick." : "Chưa xuất hàng nào trong ngày."}</div>`}
+      ${items.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Loại</th><th>SL</th><th>Đơn / phiếu</th><th></th></tr>${items.map((x, i) => `<tr><td>${esc(x.name)}</td><td style="white-space:nowrap;font-size:12px">${tl(x.type)[1]} ${tl(x.type)[2]}</td><td><b>${x.qty}</b></td><td>${x.refs.size}</td><td style="white-space:nowrap">${x.type === "ban" ? "" : `${x.qty > 1 ? `<button type="button" class="btn sm" data-whedit="${i}" title="Sửa số lượng (hoàn lại phần dư)" style="padding:3px 9px;font-size:13px;color:#b45309;border-color:#f59e0b">✏️</button> ` : ""}<button type="button" class="btn sm danger" data-whdel="${i}" title="Xóa & hoàn lại kho" style="padding:3px 9px;font-size:13px">✕</button>`}</td></tr>`).join("")}<tr><td><b>TỔNG</b></td><td></td><td><b>${total}</b></td><td>${refs}</td><td></td></tr></table><div class="sub" style="margin-top:4px">Nút ✏️ = sửa số lượng (hoàn lại phần dư vào kho) · Nút ✕ = xóa cả mục xuất kho ghi nhầm và hoàn lại số lượng vào tồn kho (có hỏi xác nhận). Đơn bán xử lý ở Vận chuyển → ↩️ Trả lại.</div>` : `<div class="sub">${E.length ? "Không có hàng xuất thuộc loại đang tick." : "Chưa xuất hàng nào trong ngày."}</div>`}
       ${done.length ? `<h4 style="margin:14px 0 6px;font-size:14px">Chi tiết đơn bán</h4><div class="list" id="whDone">${done.map(o => odCard(o)).join("")}</div>` : ""}
       ${back.length ? `<h4 style="margin:14px 0 6px;font-size:14px;color:var(--bad)">↩️ Đơn hủy – hàng đã trả lại kho (${back.length}) <span class="sub">không tính vào hàng xuất</span></h4><div class="list" id="whBack">${back.map(o => odCard(o)).join("")}</div>` : ""}`;
     $("#whSum").querySelectorAll("[data-xt]").forEach(c => c.onchange = () => { c.checked ? whTypes.add(c.dataset.xt) : whTypes.delete(c.dataset.xt); renderWH(); });
@@ -7019,22 +7034,24 @@ window.APP_BUILD = "2026-12-23.132";
       const it = items[+b.dataset.whdel]; if (!it || it.type === "ban") return;
       if (!confirm(`Xóa mục xuất kho này?\n\n• ${it.name}\n• ${tl(it.type)[1]} ${tl(it.type)[2]}\n• Số lượng: ${it.qty}\n\nApp sẽ HOÀN LẠI ${it.qty} vào tồn kho${it.src.some(s => s.ref) ? " và gỡ khỏi phiếu liên quan" : ""}. Không hoàn tác được.`)) return;
       b.disabled = true;
-      try {
-        for (const s of (it.src || [])) {
-          if (s.mvId) {   // linh kiện / hàng theo số lượng → xóa biến động xuất là tồn kho tự cộng lại
-            await delDoc("mv", s.mvId);
-            if (s.mvKind === "linhkien" && s.ref) {   // KT thay cho khách: gỡ linh kiện khỏi phiếu để phiếu không còn báo đã thay
-              const t = tickets.find(x => x.code === s.ref); if (t) { const key = norm(s.product); let left = s.qty;
-                const used = (t.partsUsed || []).reduce((acc, u) => { if (left > 0 && norm(u.name) === key && (u.src || "kho") === "kho" && !u.fromTest) { const take = Math.min(left, Number(u.qty) || 0); left -= take; const rem = (Number(u.qty) || 0) - take; if (rem > 0) acc.push(Object.assign({}, u, {qty: rem})); } else acc.push(u); return acc; }, []);
-                const sa = JSON.parse(JSON.stringify(t.stockApplied || {kho: {}, thao: []})); sa.kho = sa.kho || {}; if (sa.kho[key]) { sa.kho[key].qty = Math.max(0, (Number(sa.kho[key].qty) || 0) - s.qty); if (!sa.kho[key].qty) delete sa.kho[key]; }
-                await advance(t, t.stage, `🗑️ Kho xóa linh kiện xuất nhầm: ${s.product} ×${s.qty} – đã hoàn lại kho`, {partsUsed: used, parts: used.map(u => `${u.name} x${u.qty}`).join(", "), stockApplied: sa}); }
-            }
-          } else if (s.stId) {   // hàng có seri → trả seri về kho (còn trong kho)
-            const x = stock.find(z => z.id === s.stId); if (x) { const c = Object.assign({}, x, {status: "in", returnedAt: new Date().toISOString()}); delete c.outAt; delete c.orderCode; delete c.outKind; delete c.customer; await put("st", c); }
-          }
-        }
-        toast(`Đã xóa & hoàn lại kho: ${it.name} ×${it.qty}`); renderWH();
-      } catch(e){ b.disabled = false; toast("Xóa thất bại, thử lại"); }
+      try { await whRemoveUnits(it, it.qty); toast(`Đã xóa & hoàn lại kho: ${it.name} ×${it.qty}`); renderWH(); }
+      catch(e){ b.disabled = false; toast("Xóa thất bại, thử lại"); }
+    });
+    // ✏️ Sửa số lượng 1 mục xuất kho ghi nhầm → hoàn lại phần dư vào kho
+    $("#whSum").querySelectorAll("[data-whedit]").forEach(b => b.onclick = () => {
+      const it = items[+b.dataset.whedit]; if (!it || it.type === "ban") return;
+      const F = $("#actForm");
+      F.innerHTML = `<div class="grab"></div><h2>✏️ Sửa số lượng đã xuất</h2>
+        <div class="sub" style="margin-bottom:8px">${esc(it.name)} · ${tl(it.type)[1]} ${tl(it.type)[2]}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="sub">Số lượng đúng:</span><input type="number" id="whEditQ" min="0" max="${it.qty}" value="${it.qty}" inputmode="numeric" style="width:90px;text-align:center;font-weight:700"> <span class="sub">(đã xuất ${it.qty})</span></div>
+        <div class="sub" style="margin-top:6px;color:#b45309">Gõ số nhỏ hơn → app hoàn lại phần dư vào tồn kho${it.src.some(s => s.ref) ? " và gỡ khỏi phiếu liên quan" : ""}. Muốn tăng số thì xuất thêm ở màn hình xuất kho.</div>
+        <div class="btns" style="margin-top:12px"><button type="button" class="btn" id="whEditCancel">Hủy</button><button type="submit" class="btn okb" id="whEditSave">💾 Sửa số lượng</button></div>`;
+      actCtx = {run: async () => { const nv = Math.max(0, Math.min(it.qty, Math.floor(Number($("#whEditQ").value) || 0))); const reduce = it.qty - nv;
+        if (reduce <= 0) { toast("Muốn tăng số thì xuất thêm ở màn hình xuất kho"); throw new Error("x"); }
+        if (!confirm(`Sửa “${it.name}”: ${it.qty} → ${nv}?\nHoàn lại kho ${reduce} cái.`)) throw new Error("x");
+        await whRemoveUnits(it, reduce); toast(`Đã sửa ${it.name}: ${it.qty} → ${nv} · hoàn lại kho ${reduce}`); }, after: renderWH};
+      $("#whEditCancel").onclick = () => close("actBg");
+      open("actBg");
     });
     if ($("#whDone")) bindOd($("#whDone"));
     if ($("#whBack")) bindOd($("#whBack"));
