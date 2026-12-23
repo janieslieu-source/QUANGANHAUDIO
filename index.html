@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.127";
+window.APP_BUILD = "2026-12-23.128";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5230,6 +5230,37 @@ window.APP_BUILD = "2026-12-23.127";
   const oCode = () => "DH" + iso(new Date()).replace(/-/g,"").slice(2) + "-" + Math.random().toString(36).slice(2,5).toUpperCase();
   const SF = $("#saleForm");
   let saleShip = null, lastOrderId = null;
+  // 👤 Danh bạ khách hàng (gộp từ đơn bán / phiếu BH-SC / sổ bảo hành) – để gợi ý khi nhập SĐT / tên khách
+  function custDir(){
+    const m = new Map();
+    const add = (name, phone, address, at) => { name = String(name || "").trim(); phone = String(phone || "").replace(/\s+/g, "").trim(); address = String(address || "").trim();
+      if (!name && !phone) return; const key = phone ? "p:" + phone : "n:" + norm(name); const cur = m.get(key); at = String(at || "");
+      if (!cur) { m.set(key, {name, phone, address, at}); return; }
+      if (at > (cur.at || "")) { if (name) cur.name = name; if (address) cur.address = address; cur.at = at; }
+      else { if (!cur.name && name) cur.name = name; if (!cur.address && address) cur.address = address; }
+      if (!cur.phone && phone) cur.phone = phone; };
+    orders.forEach(o => add(o.customer, o.phone, o.address, o.saleDate || o.createdAt || o.updatedAt));
+    tickets.forEach(t => add(t.customer, t.phone, (t.recv && t.recv.address) || t.address, t.createdAt || t.updatedAt));
+    reg.forEach(r => add(r.customer, r.phone, r.address, r.at || r.soldAt || r.purchaseDate));
+    return [...m.values()].filter(x => x.name || x.phone).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  }
+  function attachCust(inp, mode){   // mode: "phone" | "name" → gợi ý khách cũ, chọn thì điền tên + SĐT + địa chỉ
+    if (!inp || inp._cust) return; inp._cust = 1; inp.setAttribute("autocomplete", "off");
+    const w = document.createElement("div"); w.style.position = "relative"; w.style.minWidth = "0"; inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const sg = document.createElement("div"); sg.className = "sugg hide"; w.appendChild(sg); keepSugg(sg);
+    const fill = c => { SF.customer.value = c.name || ""; SF.phone.value = c.phone || ""; if (c.address && SF.address && !SF.address.value.trim()) SF.address.value = c.address; sg.classList.add("hide"); toast("Đã điền khách: " + (c.name || c.phone)); };
+    const show = () => { const raw = inp.value.trim(); const dir = custDir(); let hits;
+      if (mode === "phone") { const d = raw.replace(/\D/g, ""); if (d.length < 3) { sg.classList.add("hide"); return; } hits = dir.filter(c => c.phone && c.phone.replace(/\D/g, "").includes(d)); }
+      else { const q = norm(raw); if (!q) { sg.classList.add("hide"); return; } hits = dir.filter(c => norm(c.name).includes(q)); }
+      hits = hits.slice(0, 8); if (!hits.length) { sg.classList.add("hide"); return; }
+      sg.innerHTML = `<div class="sgh" style="display:block">👤 Khách đã mua trước đây – chạm để điền</div>` + hits.map((c, i) => `<div class="sg" data-i="${i}" style="display:block"><span class="sgn" style="display:block">👤 <b>${esc(c.name || "(chưa có tên)")}</b>${c.phone ? ` · 📞 ${esc(c.phone)}` : ""}</span>${c.address ? `<span class="sub" style="display:block">📍 ${esc(c.address)}</span>` : ""}</div>`).join("");
+      sg.classList.remove("hide");
+      sg.querySelectorAll(".sg").forEach(b => b.addEventListener("click", () => fill(hits[+b.dataset.i]))); };
+    let t; inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(show, 120); });
+    inp.addEventListener("focus", show);
+    inp.addEventListener("blur", () => setTimeout(() => { if (!suggBusy(sg)) sg.classList.add("hide"); }, 180));
+  }
+  attachCust(SF.phone, "phone"); attachCust(SF.customer, "name");
   const PRICE_TYPES = {si: "Giá sỉ", le: "Giá lẻ", si1: "Giá sỉ cấp 1"};
   const linePrice = el => { const n = Number((el.querySelector(".lprice") ? el.querySelector(".lprice").value : "").replace(/[^\d]/g, "")) || 0; return n ? {price: n, priceType: (el.querySelector(".lpt button.on") || {}).dataset ? el.querySelector(".lpt button.on").dataset.pt : "le"} : {}; };
   // 🧾 VAT từng dòng hàng bán: tick "Có VAT" → line.vat; hiện ô chọn thuế suất chung khi có ≥ 1 dòng tick
