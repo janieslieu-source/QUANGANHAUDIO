@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.129";
+window.APP_BUILD = "2026-12-23.130";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -3028,8 +3028,11 @@ window.APP_BUILD = "2026-12-23.129";
   // 👔 GĐ duyệt sau khi Kỹ thuật kiểm tra: bệnh + giải pháp + linh kiện cần xuất kho
   function drawGdLkAppr(){ const L = tickets.filter(t => t.stage === "cho_gdlk").sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
     $("#gdLkApprBox").classList.toggle("hide", !L.length); $("#gdLkApprCnt").textContent = L.length ? `(${L.length})` : "";
-    $("#gdLkApprList").innerHTML = groupTkHtml(L, t => tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`));
+    const custKey = t => norm(t.customer || "") + "|" + String(t.phone || "").replace(/\s/g, "");
+    const custCnt = {}; L.forEach(t => { const k = custKey(t); custCnt[k] = (custCnt[k] || 0) + 1; });
+    $("#gdLkApprList").innerHTML = groupTkHtml(L, t => tkCard(t, `<div class="cardbtns">${custCnt[custKey(t)] > 1 ? `<button class="btn" data-lkquoteall="${esc(t.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Báo giá cả khách (Excel)</button>` : ""}<button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`));
     bindCards($("#gdLkApprList"));
+    $("#gdLkApprList").querySelectorAll("[data-lkquoteall]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquoteall); if (!t) return; const k = custKey(t); openRepairQuoteCust(L.filter(x => custKey(x) === k)); });
     $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) quoteRepair(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkswap]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkswap); if (t) openGdSwap(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
@@ -5947,6 +5950,36 @@ window.APP_BUILD = "2026-12-23.129";
       sh.rows.forEach((v, i) => put(9 + i, v)); if (sh.foot) put(9 + sh.rows.length, sh.foot, true);
       if (!sh.rows.length) line(9, "(Không có dữ liệu)", {italic: true}); });
     const buf = await wb.xlsx.writeBuffer(); await saveBlob(file, new Blob([buf], {type: XLSX_MIME}), okMsg);
+  }
+  // 📄 Báo giá sửa chữa GỘP nhiều món của 1 khách vào 1 Excel (Tên mặt hàng · Tình trạng bệnh · Giải pháp · Đơn giá · Tổng cộng)
+  const rqBenh = t => String((t.lkAppr && t.lkAppr.diag) || t.issue || (t.ktCheck && [...(t.ktCheck.confirmed || []), ...(t.ktCheck.added || [])].join(", ")) || "").trim();
+  const rqPlan = t => String((t.lkAppr && t.lkAppr.plan) || (t.action && (typeof ACTION !== "undefined" ? ACTION[t.action] : "")) || "").trim();
+  function openRepairQuoteCust(tks){
+    tks = (tks || []).filter(Boolean); if (!tks.length) return;
+    const F = $("#actForm"), f = tks[0], n0 = v => Number(String(v || "").replace(/[^\d]/g, "")) || 0;
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">📄 Báo giá sửa chữa – ${esc(f.customer || "khách")}</h2>
+      <div class="sub">${tks.length} mặt hàng${f.phone ? " · 📞 " + esc(f.phone) : ""} · điền <b>đơn giá</b> từng món → xuất 1 file Excel</div>
+      ${tks.map((t, i) => `<div style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px">
+        <div><b>${esc(t.product || "")}</b>${t.serial ? ` <span class="sub">SN ${esc(t.serial)}</span>` : ""}</div>
+        <div class="sub">🩺 Bệnh: ${esc(rqBenh(t) || "—")}</div>
+        <div class="sub">🔧 Giải pháp: ${esc(rqPlan(t) || "—")}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="sub" style="font-weight:600">💵 Đơn giá (đ):</span><input class="rqp" data-i="${i}" inputmode="numeric" placeholder="VD: 1.500.000" style="flex:1;min-width:0"></div></div>`).join("")}
+      <div class="found" id="rqSum" style="margin-top:10px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn okb">📄 Xuất Excel báo giá</button></div>`;
+    const calc = () => { let s = 0; F.querySelectorAll(".rqp").forEach(el => s += n0(el.value)); $("#rqSum").innerHTML = `TỔNG CỘNG: <b>${money(s)}</b>`; return s; };
+    F.querySelectorAll(".rqp").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : n0(el.value).toLocaleString("vi-VN"); calc(); })); calc();
+    actCtx = {run: async () => {
+      const prices = tks.map((t, i) => n0(F.querySelector(`.rqp[data-i="${i}"]`).value));
+      const sum = prices.reduce((a, b) => a + b, 0);
+      const rows = tks.map((t, i) => [i + 1, t.product || "", rqBenh(t) || "", rqPlan(t) || "", prices[i]]);
+      const sheet = {name: "Báo giá sửa chữa", title: "BÁO GIÁ SỬA CHỮA", sub: `Khách: ${f.customer || ""}${f.phone ? " · ĐT: " + f.phone : ""} · Ngày ${fmt(iso(new Date()))}`,
+        head: ["TT", "TÊN MẶT HÀNG", "TÌNH TRẠNG BỆNH", "GIẢI PHÁP KHÁCH HÀNG", "ĐƠN GIÁ (đ)"], widths: [6, 32, 30, 30, 16], num: [4], autoH: true,
+        rows, foot: ["", "TỔNG CỘNG", "", "", sum]};
+      const safe = s => String(s || "khach").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30);
+      try { await prettyXlsx(`Bao-gia-sua-chua_${safe(f.customer)}.xlsx`, [sheet], `Đã xuất báo giá ${tks.length} món – tổng ${money(sum)}`); }
+      catch(e){ toast("Lỗi xuất Excel – thử lại khi có mạng"); throw e; }
+    }};
+    open("actBg");
   }
   const odDraftDone = async () => { if (!odDraft) return; const id = odDraft.id; odDraft = null; odDraftInfo(); try { await delDoc("ex", id); } catch(e){} drawOdDrafts(); };
   SF.onsubmit = async e => {
