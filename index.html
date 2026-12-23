@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-22.126";
+window.APP_BUILD = "2026-12-23.127";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4344,8 +4344,12 @@ window.APP_BUILD = "2026-12-22.126";
   function lmAddRow(px = "lm"){
     $("#" + px + "Rows").insertAdjacentHTML("beforeend", `<div class="lmrow" style="margin-top:6px"><div style="display:flex;gap:6px"><div style="position:relative;flex:1;min-width:0"><input class="lmn" placeholder="Gõ model, hãng hoặc tên hàng trong kho" autocomplete="off"><div class="sugg hide"></div></div><input class="lmq" type="number" min="1" inputmode="numeric" value="1" style="width:70px"><button type="button" class="btn sm lmrm" style="flex:0 0 auto;width:auto">✕</button></div><div class="sub lmh"></div></div>`);
     const el = $("#" + px + "Rows").lastElementChild, inp = el.querySelector(".lmn"), q = el.querySelector(".lmq");
-    const upd = () => { const n = inp.value.trim(), k = n ? stockOf(n) : null, need = parseInt(q.value) || 1;
-      el.querySelector(".lmh").innerHTML = !n ? "" : k == null ? `<b style="color:var(--bad)">Không có trong kho</b>` : k >= need ? `<b style="color:var(--ok)">Tồn ${k} → còn ${k - need}</b>` : `<b style="color:var(--bad)">Kho chỉ còn ${k}</b>`; };
+    const upd = () => { const n = inp.value.trim(), need = parseInt(q.value) || 1, h = el.querySelector(".lmh");
+      if (!n) { h.innerHTML = ""; return; }
+      const ex = productNames().find(p => norm(p) === norm(n));   // chỉ coi là chọn xong khi gõ ĐÚNG tên 1 sản phẩm
+      if (!ex) { h.innerHTML = `<span class="sub" style="color:var(--brand)">👇 Bấm chọn đúng sản phẩm trong danh sách để xem tồn kho</span>`; return; }
+      const k = stockOf(ex);
+      h.innerHTML = k == null ? `<b style="color:var(--bad)">Không có trong kho</b>` : k >= need ? `<b style="color:var(--ok)">Tồn ${k} → còn ${k - need}</b>` : `<b style="color:var(--bad)">Kho chỉ còn ${k}</b>`; };
     attachPicker(inp, el.querySelector(".sugg"), () => { upd(); el._snSync && el._snSync(); }, true); q.addEventListener("input", upd);
     el.querySelector(".lmrm").onclick = () => { el.remove(); if (!$("#" + px + "Rows").children.length) lmAddRow(px); };
     if (px === "ct" || px === "ctm") {   // công trình: hàng có seri → bấm chọn seri; gõ số seri cũng tìm ra hàng
