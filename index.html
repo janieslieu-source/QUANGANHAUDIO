@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.130";
+window.APP_BUILD = "2026-12-23.131";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4370,7 +4370,7 @@ window.APP_BUILD = "2026-12-23.130";
       const modeBtns = () => el.querySelectorAll(".ctsnmode button").forEach(b => b.classList.toggle("on", b.dataset.m === (el._snMode ? "1" : "0")));
       el.querySelectorAll(".ctsnmode button").forEach(b => b.onclick = () => { el._snMode = b.dataset.m === "1"; el._snT = true; if (!el._snMode) { el._sns = []; q.readOnly = false; } el._snSync(); });
       el._snSync = () => { const n = inp.value.trim(), ex = n && productNames().find(p => norm(p) === norm(n));
-        if (!el._snT) el._snMode = ex ? hasSnOf(ex) : true; modeBtns(); el.querySelector(".cttyw").classList.toggle("hide", !el._snMode || !n); if (!el._snMode) ty.value = "";
+        if (!el._snT) el._snMode = px === "ctm" ? false : (ex ? hasSnOf(ex) : true); modeBtns();   // Xuất thêm (openCtMore): mặc định nhập theo SỐ LƯỢNG (ô số lượng rõ ràng); cần seri thì bấm "🔢 Có seri" el.querySelector(".cttyw").classList.toggle("hide", !el._snMode || !n); if (!el._snMode) ty.value = "";
         const av = ex && el._snMode ? inStock(ex) : [];
         const qd = n.replace(/\s+/g, ""), hits = !ex && el._snMode && /^[0-9A-Z]{4,}$/i.test(qd) ? stock.filter(x => x.status === "in" && keySN(x.serial).includes(qd.toUpperCase())).slice(0, 12) : [];
         el._sns = el._sns.filter(sn => av.some(x => keySN(x.serial) === keySN(sn)));
