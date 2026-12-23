@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.133";
+window.APP_BUILD = "2026-12-23.134";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4791,7 +4791,7 @@ window.APP_BUILD = "2026-12-23.133";
       if (kho && W.length > (drawCt._n || 0) && !$("#app").classList.contains("hide")) { bannerQ.push({id: "ctreq", title: `🏗️ ${W.length} đề nghị tạm xuất công trình – chờ Kho duyệt`, text: W.map(x => `${x.name} (${x.customer})`).join("; "), to: "wh"}); nextBanner(); }
       if (!$("#app").classList.contains("hide")) drawCt._n = W.length; }
     const mine = $("#ctMine"); if (mine) { const LM = L, D = LM.filter(x => x.status === "nhap"), M = LM.filter(x => x.status !== "nhap" && (x.status === "cho" || x.status === "out" || iso(new Date(x.doneAt || x.at)) === iso(new Date()))).slice(0, 10);
-      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctmore="${esc(x.id)}">➕ Xuất thêm / Sửa số lượng</button><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>` : "")).join("") : "";
+      mine.innerHTML = M.length ? `<div class="sub" style="font-weight:600;margin-bottom:4px">Công trình đang theo dõi</div>` + M.map(x => ctCard(x, x.status === "out" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctmore="${esc(x.id)}">➕ Xuất thêm / Sửa số lượng</button><button type="button" class="btn sm" data-ctback="${esc(x.id)}">↩️ Trả về kho</button><button type="button" class="btn okb sm" data-ctdone="${esc(x.id)}">✅ Chốt đã lắp</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>` : x.status === "done" ? `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-ctmore="${esc(x.id)}" style="color:#b45309;border-color:#f59e0b">🔧 Sửa số lượng (đã chốt)</button><button type="button" class="btn sm" data-ctxls="${esc(x.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Excel kê hàng</button></div>` : "")).join("") : "";
       setTimeout(() => { const bar = $("#saCtBar"); if (bar) bar.classList.toggle("hide", mine.parentNode?.id !== "saCtMineHost" || !mine.innerHTML.trim()); }, 0);
       if (D.length) mine.insertAdjacentHTML("afterbegin", `<div class="sub" style="font-weight:600;margin-bottom:4px">📝 Nháp đã lưu (${D.length}) – bấm Làm tiếp để xuất đợt sau</div>` + D.map(x => ctCard(x, `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn pri sm" data-ctedit="${esc(x.id)}">✏️ Làm tiếp</button><button type="button" class="btn sm" data-ctdel="${esc(x.id)}">🗑️ Xóa nháp</button></div>`)).join("") + `<div style="height:8px"></div>`); }
   }
@@ -4964,16 +4964,24 @@ window.APP_BUILD = "2026-12-23.133";
       const cap = newTotal - (Number(z.back) || 0) - (Number(z.loanOut) || 0); if ((Number(z.used) || 0) > cap) z.used = Math.max(0, cap); return z; });
     if (mvs.length) await putMany("mv", mvs);
     const totLeft = rows.reduce((t, r) => t + (r.qty || 0) - (r.back || 0) - (r.used || 0) - (r.loanOut || 0), 0);
-    await put("ex", Object.assign({}, x, {rows}, totLeft ? {} : {status: "done", doneAt: now}, {updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: `🔧 Sửa tổng số đã xuất: ${name} ${old}→${newTotal}` + (delta < 0 ? ` · trả lại kho ${-delta}` : ` · xuất thêm ${delta}`)}])}));
+    const keepDone = x.status === "done";
+    await put("ex", Object.assign({}, x, {rows}, (totLeft && !keepDone) ? {} : {status: "done", doneAt: x.doneAt || now}, {updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: `🔧 Sửa tổng số đã xuất: ${name} ${old}→${newTotal}` + (delta < 0 ? ` · trả lại kho ${-delta}` : ` · xuất thêm ${delta}`)}])}));
+    // Công trình ĐÃ CHỐT → chỉnh luôn đơn công nợ (od) cho khớp số lượng mới
+    if (keepDone) { const o = orders.find(oo => oo.code === x.code && oo.congtrinh && oo.congtrinh.id === x.id); if (o) {
+      const lines = (o.lines || []).map(l => norm(l.product) === norm(name) ? Object.assign({}, l, {qty: newTotal}) : l);
+      const total = lines.reduce((t, l) => t + (Number(l.qty) || 0) * (Number(l.price) || 0), 0);
+      await put("od", Object.assign({}, o, {lines, ctTotal: total, updatedAt: now, history: (o.history || []).concat([{stage: o.stage, at: now, by: actor(), note: `🔧 Sửa số lượng công trình: ${name} ${old}→${newTotal} · công nợ ${money(total)}`}])}));
+      pushTo("ac", "🔧 Sửa công nợ công trình", `${x.name} – ${x.customer}: ${name} ${old}→${newTotal} · ${money(total)}`); } }
     pushTo(role === "wh" ? (x.fromRole || "kt") : "wh", "🔧 Sửa số lượng đã xuất công trình", `${x.name}: ${name} ${old}→${newTotal}`);
     toast(`Đã sửa ${name}: ${old} → ${newTotal} cái` + (delta < 0 ? ` · trả lại kho ${-delta}` : ` · trừ thêm kho ${delta}`));
     return true;
   }
   function openCtMore(id){
-    const x = ctReqs().find(r => r.id === id); if (!x || x.status !== "out") return;
+    const x = ctReqs().find(r => r.id === id); if (!x || !(x.status === "out" || x.status === "done")) return;
     const F = $("#actForm"), L = ctLeft(x), num = v => Math.max(0, parseInt(String(v).replace(/[^\d]/g, "")) || 0);
-    F.innerHTML = `<div class="grab"></div><h2>➕ Xuất thêm / Sửa số lượng</h2>
+    F.innerHTML = `<div class="grab"></div><h2>${x.status === "done" ? "🔧 Sửa số lượng (công trình đã chốt)" : "➕ Xuất thêm / Sửa số lượng"}</h2>
       <div class="sub" style="margin-bottom:8px">🏗️ ${esc(x.name)} · 👤 ${esc(x.customer)} · 📍 ${esc(x.address)}</div>
+      ${x.status === "done" ? `<div class="sub" style="margin-bottom:8px;color:#b45309;background:#fffbeb;border:1px solid #f59e0b;border-radius:10px;padding:8px 10px">Công trình đã chốt. Bấm <b>🔧</b> ở dòng hàng để sửa tổng số đã xuất – app tự hoàn kho phần dư và <b>sửa lại công nợ Kế toán</b> cho khớp.</div>` : ""}
       ${L.length ? `<div class="sub" style="font-weight:700;color:var(--brand);margin:4px 0 2px">📦 Hàng đang ở công trình</div><div class="sub" style="margin-bottom:2px">Sửa số lượng ở ô · bấm <b style="color:#7c3aed">🤝</b> <b>khách mượn</b> (chọn số lượng / seri) · bấm <b style="color:var(--bad)">✕</b> <b>khách không lấy</b> (trả hết về kho).</div>` : ""}
       ${L.map((r, i) => (r.sns && r.sns.length)
         ? `<div class="ctmrow" data-i="${i}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctmRnBtn" data-i="${i}" title="Đổi sang mặt hàng khác (sửa tên chọn sai)" style="flex:0 0 auto;width:auto;color:var(--brand);border-color:var(--brand)">✏️</button><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div><div class="ctmRnDet hide" data-i="${i}" style="margin-top:8px"></div><div class="ctmLoanDet hide" data-i="${i}" style="margin-top:8px"></div></div>`
