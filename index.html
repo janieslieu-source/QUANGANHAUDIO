@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-23.128";
+window.APP_BUILD = "2026-12-23.129";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4927,6 +4927,23 @@ window.APP_BUILD = "2026-12-23.128";
     } catch(err){}
   }, true);
   // ➕ Xuất thêm hàng mới / ✏️ sửa số lượng hàng đang ở công trình (trừ / cộng kho ngay, gộp vào cùng công trình)
+  // ✏️ Đổi tên mặt hàng của 1 dòng công trình (chọn / gõ sai sản phẩm) – đổi tên trong phiếu + sổ kho (mv) + seri (st); kho tự chỉnh lại
+  async function ctRenameLine(id, oldName, newName){
+    const x = ctReqs().find(r => r.id === id); if (!x) return false;
+    newName = String(newName || "").trim(); if (!newName || norm(newName) === norm(oldName)) return false;
+    const ex = productNames().find(p => norm(p) === norm(newName)); if (ex) newName = ex;
+    if (x.rows.some(r => norm(r.name) === norm(newName))) { toast("Công trình đã có mặt hàng này – dùng Sửa số lượng thay vì đổi tên"); return false; }
+    const now = new Date().toISOString();
+    const rows = x.rows.map(r => norm(r.name) === norm(oldName) ? Object.assign({}, r, {name: newName}) : r);
+    const mv2 = moves.filter(m => m.ref === x.code && norm(m.product) === norm(oldName)).map(m => Object.assign({}, m, {product: newName}));
+    const st2 = stock.filter(s => s.orderCode === x.code && norm(s.product) === norm(oldName)).map(s => Object.assign({}, s, {product: newName}));
+    if (mv2.length) await putMany("mv", mv2);
+    if (st2.length) await putMany("st", st2);
+    await put("ex", Object.assign({}, x, {rows, updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: `✏️ Đổi tên mặt hàng: ${oldName} → ${newName}`}])}));
+    pushTo(role === "wh" ? (x.fromRole || "kt") : "wh", "✏️ Đổi tên mặt hàng công trình", `${x.name}: ${oldName} → ${newName}`);
+    toast(`Đã đổi “${oldName}” → “${newName}” – kho tự chỉnh lại`);
+    return true;
+  }
   function openCtMore(id){
     const x = ctReqs().find(r => r.id === id); if (!x || x.status !== "out") return;
     const F = $("#actForm"), L = ctLeft(x), num = v => Math.max(0, parseInt(String(v).replace(/[^\d]/g, "")) || 0);
@@ -4934,8 +4951,8 @@ window.APP_BUILD = "2026-12-23.128";
       <div class="sub" style="margin-bottom:8px">🏗️ ${esc(x.name)} · 👤 ${esc(x.customer)} · 📍 ${esc(x.address)}</div>
       ${L.length ? `<div class="sub" style="font-weight:700;color:var(--brand);margin:4px 0 2px">📦 Hàng đang ở công trình</div><div class="sub" style="margin-bottom:2px">Sửa số lượng ở ô · bấm <b style="color:#7c3aed">🤝</b> <b>khách mượn</b> (chọn số lượng / seri) · bấm <b style="color:var(--bad)">✕</b> <b>khách không lấy</b> (trả hết về kho).</div>` : ""}
       ${L.map((r, i) => (r.sns && r.sns.length)
-        ? `<div class="ctmrow" data-i="${i}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div><div class="ctmLoanDet hide" data-i="${i}" style="margin-top:8px"></div></div>`
-        : `<div class="ctmrow" data-i="${i}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:70px;flex:0 0 auto;text-align:center"><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div><div class="ctmLoanDet hide" data-i="${i}" style="margin-top:8px"></div></div>`).join("")}
+        ? `<div class="ctmrow" data-i="${i}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b> <span class="sub">· có seri</span><div class="sub">đang ở công trình ${r.left} · bớt từng máy dùng <b>↩️ Trả về kho</b></div></div><span class="sub" style="font-weight:700;white-space:nowrap">×${r.left}</span><button type="button" class="btn sm ctmRnBtn" data-i="${i}" title="Đổi sang mặt hàng khác (sửa tên chọn sai)" style="flex:0 0 auto;width:auto;color:var(--brand);border-color:var(--brand)">✏️</button><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div><div class="ctmRnDet hide" data-i="${i}" style="margin-top:8px"></div><div class="ctmLoanDet hide" data-i="${i}" style="margin-top:8px"></div></div>`
+        : `<div class="ctmrow" data-i="${i}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><b class="ctmname">${esc(r.name)}</b><div class="sub">đang ở công trình ${r.left} · tồn kho ${stockOf(r.name) ?? 0}</div></div><input type="number" class="ctmq" data-i="${i}" min="0" value="${r.left}" inputmode="numeric" style="width:70px;flex:0 0 auto;text-align:center"><button type="button" class="btn sm ctmRnBtn" data-i="${i}" title="Đổi sang mặt hàng khác (sửa tên chọn sai)" style="flex:0 0 auto;width:auto;color:var(--brand);border-color:var(--brand)">✏️</button><button type="button" class="btn sm ctml" data-i="${i}" title="Khách đang mượn – theo dõi ở mục Mượn hàng" style="flex:0 0 auto;width:auto;color:#7c3aed;border-color:#7c3aed">🤝</button><button type="button" class="btn sm ctmx" data-i="${i}" title="Khách không lấy – trả hết về kho" style="flex:0 0 auto;width:auto;color:var(--bad);border-color:var(--bad)">✕</button></div><div class="ctmRnDet hide" data-i="${i}" style="margin-top:8px"></div><div class="ctmLoanDet hide" data-i="${i}" style="margin-top:8px"></div></div>`).join("")}
       <div class="sub" style="font-weight:700;color:var(--brand);margin:12px 0 2px">➕ Xuất thêm hàng mới (trừ kho ngay)</div>
       <div id="ctmRows"></div>
       <button type="button" class="btn sm" id="ctmAdd" style="width:auto;margin-top:6px">➕ Thêm mặt hàng khác</button>
@@ -4990,6 +5007,18 @@ window.APP_BUILD = "2026-12-23.128";
       else { loanIdx.delete(i); delete loanQty[i]; delete loanSel[i]; }
       applyRow(i); syncLoanW(); sumF(); }));
     F.querySelectorAll(".ctmq").forEach(el => el.addEventListener("input", () => { const i = +el.dataset.i; if (loanIdx.has(i)) renderLoanDet(i); sumF(); }));
+    // ✏️ đổi tên mặt hàng của 1 dòng (chọn / gõ sai sản phẩm)
+    F.querySelectorAll(".ctmRnBtn").forEach(btn => btn.addEventListener("click", () => { const i = +btn.dataset.i, det = F.querySelector(`.ctmRnDet[data-i="${i}"]`); if (!det) return;
+      const opening = det.classList.contains("hide"); det.classList.toggle("hide", !opening); if (!opening) return;
+      if (!det._init) { det._init = 1;
+        det.innerHTML = `<div class="sub" style="color:var(--brand);font-weight:600;margin-bottom:4px">✏️ Đổi sang mặt hàng khác (sửa tên bị chọn sai) – kho tự chỉnh lại</div><div style="position:relative"><input class="lmn ctmrnI" placeholder="Gõ tên mặt hàng đúng" autocomplete="off"><div class="sugg hide"></div></div><div class="btns" style="margin-top:6px"><button type="button" class="btn sm ctmrnCancel">Hủy</button><button type="button" class="btn okb sm ctmrnSave">💾 Đổi tên</button></div>`;
+        const inp = det.querySelector(".ctmrnI"); inp.value = L[i].name;
+        attachPicker(inp, det.querySelector(".sugg"), null, true);
+        det.querySelector(".ctmrnCancel").onclick = () => det.classList.add("hide");
+        det.querySelector(".ctmrnSave").onclick = async () => { const nn = inp.value.trim(); if (!nn) { toast("Nhập tên mặt hàng đúng"); return; } if (norm(nn) === norm(L[i].name)) { toast("Tên không đổi"); return; }
+          if (!confirm(`Đổi mặt hàng “${L[i].name}” → “${nn}”?\nKho sẽ tự chỉnh lại (trả lại hàng cũ, trừ hàng mới).`)) return;
+          const ok = await ctRenameLine(x.id, L[i].name, nn); if (ok) openCtMore(x.id); };
+      } else det.classList.remove("hide"); }));
     $("#ctmRows").addEventListener("input", sumF); sumF();
     actCtx = {run: async () => {
       const now = new Date().toISOString(), nr = x.rows.map(r => Object.assign({}, r)), outs = [], mvs = [];
