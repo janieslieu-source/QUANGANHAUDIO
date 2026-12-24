@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-24.136";
+window.APP_BUILD = "2026-12-24.137";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5995,13 +5995,14 @@ window.APP_BUILD = "2026-12-24.136";
   // 📄 Báo giá sửa chữa GỘP nhiều món của 1 khách vào 1 Excel (Tên mặt hàng · Tình trạng bệnh · Giải pháp · Đơn giá · Tổng cộng)
   const rqBenh = t => String((t.lkAppr && t.lkAppr.diag) || t.issue || (t.ktCheck && [...(t.ktCheck.confirmed || []), ...(t.ktCheck.added || [])].join(", ")) || "").trim();
   const rqPlan = t => String((t.lkAppr && t.lkAppr.plan) || (t.action && (typeof ACTION !== "undefined" ? ACTION[t.action] : "")) || "").trim();
+  const rqQty = t => Math.max(1, Number(t.qty) || 1);
   function openRepairQuoteCust(tks){
     tks = (tks || []).filter(Boolean); if (!tks.length) return;
     const F = $("#actForm"), f = tks[0], n0 = v => Number(String(v || "").replace(/[^\d]/g, "")) || 0;
     F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">📄 Báo giá sửa chữa – ${esc(f.customer || "khách")}</h2>
       <div class="sub">${tks.length} mặt hàng${f.phone ? " · 📞 " + esc(f.phone) : ""} · điền <b>đơn giá</b> từng món → xuất 1 file Excel</div>
       ${tks.map((t, i) => `<div style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:8px">
-        <div><b>${esc(t.product || "")}</b>${t.serial ? ` <span class="sub">SN ${esc(t.serial)}</span>` : ""}</div>
+        <div><b>${esc(t.product || "")}</b>${rqQty(t) > 1 ? ` <span class="sub">×${rqQty(t)}</span>` : ""}${t.serial ? ` <span class="sub">SN ${esc(t.serial)}</span>` : ""}</div>
         <div class="sub">🩺 Bệnh: ${esc(rqBenh(t) || "—")}</div>
         <div class="sub">🔧 Giải pháp: ${esc(rqPlan(t) || "—")}</div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span class="sub" style="font-weight:600">💵 Đơn giá (đ):</span><input class="rqp" data-i="${i}" inputmode="numeric" placeholder="VD: 1.500.000" style="flex:1;min-width:0"></div></div>`).join("")}
@@ -6012,10 +6013,10 @@ window.APP_BUILD = "2026-12-24.136";
     actCtx = {run: async () => {
       const prices = tks.map((t, i) => n0(F.querySelector(`.rqp[data-i="${i}"]`).value));
       const sum = prices.reduce((a, b) => a + b, 0);
-      const rows = tks.map((t, i) => [i + 1, t.product || "", rqBenh(t) || "", rqPlan(t) || "", prices[i]]);
+      const rows = tks.map((t, i) => [i + 1, t.product || "", rqQty(t), rqBenh(t) || "", rqPlan(t) || "", prices[i]]);
       const sheet = {name: "Báo giá sửa chữa", title: "BÁO GIÁ SỬA CHỮA", sub: `Khách: ${f.customer || ""}${f.phone ? " · ĐT: " + f.phone : ""} · Ngày ${fmt(iso(new Date()))}`,
-        head: ["TT", "TÊN MẶT HÀNG", "TÌNH TRẠNG BỆNH", "GIẢI PHÁP KHÁCH HÀNG", "ĐƠN GIÁ (đ)"], widths: [6, 32, 30, 30, 16], num: [4], autoH: true,
-        rows, foot: ["", "TỔNG CỘNG", "", "", sum]};
+        head: ["TT", "TÊN MẶT HÀNG", "SỐ LƯỢNG", "TÌNH TRẠNG BỆNH", "GIẢI PHÁP KHÁCH HÀNG", "ĐƠN GIÁ (đ)"], widths: [6, 30, 10, 28, 28, 16], num: [2, 5], autoH: true,
+        rows, foot: ["", "TỔNG CỘNG", "", "", "", sum]};
       const safe = s => String(s || "khach").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30);
       try { await prettyXlsx(`Bao-gia-sua-chua_${safe(f.customer)}.xlsx`, [sheet], `Đã xuất báo giá ${tks.length} món – tổng ${money(sum)}`); }
       catch(e){ toast("Lỗi xuất Excel – thử lại khi có mạng"); throw e; }
