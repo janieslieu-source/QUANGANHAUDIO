@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-25.139";
+window.APP_BUILD = "2026-12-25.140";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -7460,7 +7460,7 @@ window.APP_BUILD = "2026-12-25.139";
       // phần không lấy từ kho seri (hàng không seri, đối chiếu bằng ảnh, seri gõ tay lúc xuất) -> trừ theo số lượng
       // (tính TRƯỚC khi đánh dấu seri đã xuất, để không trừ kho 2 lần)
       const mvOut = (o.lines || []).map((l, i) => { if (l.direct) return null; const fromSn = serials[i].filter(sn => { const x = findMach(sn); return x && x.status === "in"; }).length, rest = needOf(i) - fromSn;
-        return rest > 0 ? Object.assign({id: "mv_" + uid(), product: l.product, qty: -rest, at: now, kind: "xuat", ref: o.code}, isTV(l.product) && $("#xkKho") ? {kho: khoV("xkKho")} : {}) : null; }).filter(Boolean);
+        return rest > 0 ? Object.assign({id: "mv_" + uid(), product: l.product, qty: -rest, at: now, kind: "xuat", ref: o.code}, early ? {snLater: true} : {}, isTV(l.product) && $("#xkKho") ? {kho: khoV("xkKho")} : {}) : null; }).filter(Boolean);
       // trừ tồn kho: đánh dấu seri (hoặc máy chỉ-MAC) đã xuất
       const outs = serials.flat().map(findMach).filter(Boolean).map(x => Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: now}));
       if (outs.length) await putMany("st", outs);
@@ -7525,12 +7525,14 @@ window.APP_BUILD = "2026-12-25.139";
         let flipped = 0;
         for (const [k, sn] of mains.entries()) {
           const sub = sets[k].slice(1), x = findStock(sn), ac = acts[k], mc = macs[k];
-          // seri có thật trong kho & đúng sản phẩm → đánh dấu đã xuất + bù mv để tồn không đổi (đã trừ lúc xuất trước)
+          // seri có thật trong kho & đúng sản phẩm → đánh dấu đã xuất (đơn vị này nay tính theo seri thay vì theo số lượng)
           if (x && x.status === "in" && norm(x.product) === norm(l.product)) { await put("st", Object.assign({}, x, {status: "out", orderCode: o.code, customer: o.customer, outAt: now})); flipped++; }
           if (l.months) { const r = findReg(sn); await put("reg", Object.assign({}, r || {id: uid(), createdAt: now}, {serial: sn, customer: o.customer, phone: o.phone, product: l.product, purchaseDate: o.saleDate, months: l.months, orderCode: o.code, updatedAt: now}, ac ? {actCode: ac} : {}, mc ? {mac: mc} : {}, sub.length ? {subSerials: sub} : {}));
           }
         }
-        if (flipped) await put("mv", {id: "mv_" + uid(), product: l.product, qty: flipped, at: now, kind: "gan_seri", ref: o.code, note: `Ghi seri sau đơn ${o.code}: ${l.product} – bù trừ ${flipped} seri (tồn không đổi)`, by: actor()});
+        // GIẢM chính mv "xuất trước" theo số seri vừa đánh dấu (tránh đếm "đã xuất" 2 lần: vừa theo mv vừa theo seri)
+        if (flipped) { const mv = moves.find(m => m.kind === "xuat" && m.snLater && String(m.ref) === String(o.code) && norm(m.product) === norm(l.product) && Number(m.qty) < 0);
+          if (mv) { const left = Number(mv.qty) + flipped; if (left >= 0) await delDoc("mv", mv.id); else await put("mv", Object.assign({}, mv, {qty: left})); } }
         const old = (l.serials || []).slice();
         l.serials = old.concat(mains);
         if (ac0(acts).length) l.actCodes = (l.actCodes || []).concat(acts.filter(Boolean));
