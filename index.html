@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-24.137";
+window.APP_BUILD = "2026-12-25.138";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -7887,7 +7887,7 @@ window.APP_BUILD = "2026-12-24.137";
       ${cur ? `<div style="margin-top:8px;display:flex;gap:8px"><a href="${esc(cur)}" target="_blank" rel="noopener" class="btn sm" style="display:inline-block;text-decoration:none">🔗 Mở link</a><button type="button" class="btn sm" data-copy="${esc(cur)}">📋 Copy link</button></div>` : ""}
       <label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-size:14px;cursor:pointer"><input type="checkbox" id="pNoSn" style="width:auto;margin:0" ${noSerial(name) ? "checked" : ""}> 🔹 Hàng nhỏ – không cần số seri</label>
       <div class="sub">Bật: khi nhập / xuất kho mặt hàng này mặc định “Không seri”, chỉ tính theo số lượng.</div>
-      <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap"><h4 style="margin:0;font-size:14px">Seri còn trong kho</h4>${canSn ? `<button type="button" class="btn sm okb" id="snAddHere" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">➕ Thêm seri</button>` : ""}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap"><h4 style="margin:0;font-size:14px">Seri còn trong kho</h4>${canSn ? `<button type="button" class="btn sm okb" id="snAddHere" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">➕ Thêm seri</button>` : ""}${canSn && list.length ? `<button type="button" class="btn sm danger" id="snDelAll" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">🗑️ Xóa tất cả (${list.length})</button>` : ""}</div>
       ${canSn ? `<div class="sub" style="margin:-2px 0 6px">Bấm <b style="color:var(--bad)">✕</b> ở 1 seri để xóa seri ghi nhầm (tồn kho giữ nguyên) · <b>➕ Thêm seri</b> để gán seri cho hàng chưa có seri.</div>` : ""}
       ${hasAct(name) ? `<div style="display:flex;flex-direction:column;gap:6px">${list.map(x => {
         // lấy mã: ưu tiên kho (st) → nếu kho chưa có thì tra sổ bảo hành (reg) / phiếu / đơn (actOfSn)
@@ -7922,6 +7922,17 @@ window.APP_BUILD = "2026-12-24.137";
         toast(`Đã xóa seri ${x.serial} · tồn kho giữ nguyên`); showStockOf(name); }
       catch(err){ toast("Xóa thất bại, thử lại"); }
     });
+    // 🗑️ Xóa TẤT CẢ seri còn trong kho của mặt hàng – tồn kho GIỮ NGUYÊN (bù mv +n)
+    if ($("#snDelAll")) $("#snDelAll").onclick = async () => {
+      if (!list.length) return;
+      if (!confirm(`Xóa TẤT CẢ ${list.length} seri của “${name}”?\n\nTồn kho GIỮ NGUYÊN (chỉ bỏ hết số seri, hàng về dạng không seri). Dùng khi gán seri sai hàng loạt.`)) return;
+      const b = $("#snDelAll"); b.disabled = true;
+      try { const now = new Date().toISOString(); let cnt = 0;
+        for (const x of list) { if (x.status !== "in") continue; await delDoc("st", x.id); cnt++; }
+        if (cnt) await put("mv", {id: "mv_" + uid(), product: name, qty: cnt, at: now, kind: "gan_seri", ref: "", note: `Xóa tất cả ${cnt} seri – chuyển về hàng không seri`, by: actor()});
+        toast(`Đã xóa ${cnt} seri · tồn kho giữ nguyên`); showStockOf(name); }
+      catch(err){ b.disabled = false; toast("Xóa thất bại, thử lại"); }
+    };
     // ➕ Thêm seri cho hàng chưa có seri (mỗi dòng 1 bộ, nhiều seri trong bộ cách nhau dấu "-")
     if ($("#snAddHere")) $("#snAddHere").onclick = () => {
       const F = $("#actForm"), lot0 = (typeof lotToday === "function" ? lotToday() : "");
