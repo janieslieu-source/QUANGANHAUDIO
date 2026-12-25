@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-25.141";
+window.APP_BUILD = "2026-12-25.142";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6989,7 +6989,7 @@ window.APP_BUILD = "2026-12-25.141";
         <div class="cardbtns"><button class="btn danger" data-snno="${esc(t.id)}">✖ Không duyệt – trả lại khách</button><button class="btn okb" data-snok="${esc(t.id)}">✔ Đã kiểm tra – duyệt</button></div>`
         : `${t.snWarn?.length ? `<div class="sub" style="color:var(--ok)">✔ Kho đã duyệt cảnh báo seri</div>` : ""}<div class="cardbtns"><button class="btn pri" data-khok="${esc(t.id)}">${t.exchange && !t.stockOut ? "📦 Xuất máy mới – báo Vận chuyển" : t.exchange ? "✔ Kho giao máy mới – chuyển Vận chuyển" : t.action ? "✔ Kho bàn giao – chuyển Vận chuyển" : "✔ Kho đã nhận hàng – chuyển Kỹ thuật"}</button></div>`}`)).join("") + cx.map(o => odCard(o, `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Hàng trả lại kho – ${esc(o.cancelReq?.by || "")} yêu cầu: ${esc(o.cancelReq?.reason || "")}</div>
         <div class="cardbtns"><button class="btn pri" data-cxok="${esc(o.id)}">✔ Đồng ý – hàng đã về kho</button><button class="btn danger" data-cxno="${esc(o.id)}">✖ Không duyệt</button></div>`)).join("")
-      + (wait.length ? wait.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-xk="${esc(o.id)}">📦 Xuất kho</button></div>${xkDraftHas(o.id) ? `<div class="sub" style="margin-top:4px;color:#b45309;font-weight:700">💾 Đang có bản lưu tạm – bấm 📦 Xuất kho để gõ tiếp</div>` : ""}`)).join("")
+      + (wait.length ? wait.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-xk="${esc(o.id)}">📦 Xuất kho</button>${(o.lines || []).some(l => !l.direct) ? `<button class="btn" data-xkquick="${esc(o.id)}" style="background:#0e7490;color:#fff;border-color:#0e7490">⏩ Xuất trước (ghi seri sau)</button>` : ""}</div>${xkDraftHas(o.id) ? `<div class="sub" style="margin-top:4px;color:#b45309;font-weight:700">💾 Đang có bản lưu tạm – bấm 📦 Xuất kho để gõ tiếp</div>` : ""}`)).join("")
       : cx.length ? "" : `<div class="empty">Không có đơn chờ xuất.</div>`);
     // 📝 Đơn đã "xuất kho trước" – chưa ghi seri: hiện để Kho ghi seri sau
     const snLater = orders.filter(o => o.stage !== "huy" && (o.lines || []).some(l => l.snLater));
@@ -7003,6 +7003,7 @@ window.APP_BUILD = "2026-12-25.141";
           <div class="cardbtns"><button class="btn pri" data-snlater="${esc(o.id)}" style="background:#0e7490;border-color:#0e7490">📝 Ghi seri</button></div></div>`; }).join("")}
       </div>`);
     $("#whList").querySelectorAll("[data-snlater]").forEach(b => b.onclick = e => { e.stopPropagation(); openSnLater(b.dataset.snlater); });
+    $("#whList").querySelectorAll("[data-xkquick]").forEach(b => b.onclick = async e => { e.stopPropagation(); b.disabled = true; try { await quickEarlyExport(b.dataset.xkquick); } catch(err){ b.disabled = false; if (!/^(x|cf)$/.test(err?.message || "")) { console.error(err); toast("⚠️ Chưa xuất được – thử lại"); } } });
     bindCards($("#whList"));
     $("#whList").querySelectorAll("[data-khok]").forEach(b => b.onclick = async e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.khok); if (!t) return; b.disabled = true;
       try {
@@ -7552,6 +7553,25 @@ window.APP_BUILD = "2026-12-25.141";
     open("actBg");
   }
   const ac0 = a => (a || []).filter(Boolean);
+
+  // ⏩ Xuất kho trước NHANH (từ nút trên thẻ đơn): trừ kho theo số lượng, chuyển Vận chuyển, ghi seri sau
+  async function quickEarlyExport(id){
+    const o = orders.find(x => x.id === id); if (!o || o.stage !== "cho_xk") { toast("Đơn không còn chờ xuất"); return; }
+    const nd = (o.lines || []).filter(l => !l.direct);
+    if (!nd.length) { toast("Đơn này hàng giao thẳng NCC – Kho không xuất"); return; }
+    const short = []; nd.forEach(l => { const need = Number(l.qty) || 0, av = Math.max(inStock(l.product).length, qtyStock(l.product) || 0); if (need > av) short.push(`${l.product} (cần ${need}, còn ${av})`); });
+    if (short.length) { toast("⚠️ Không đủ tồn kho: " + short.join(" · ")); return; }
+    if (!confirm(`Xuất kho TRƯỚC đơn ${o.code} (${o.customer}) – CHƯA ghi seri?\n\nTrừ kho theo số lượng và chuyển Vận chuyển ngay.\nGhi seri sau ở mục “📝 Đơn đã xuất – chưa ghi seri” (tab Kho).`)) return;
+    const now = new Date().toISOString();
+    const lines = (o.lines || []).map(l => l.direct ? Object.assign({}, l) : Object.assign({}, l, {snLater: true, serials: [], snMode: "later"}));
+    const mvOut = nd.map(l => ({id: "mv_" + uid(), product: l.product, qty: -(Number(l.qty) || 0), at: now, kind: "xuat", ref: o.code, snLater: true}));
+    const ded = nd.map(l => `${l.product} −${Number(l.qty) || 0}`);
+    await advanceOrder(o, "cho_vc", `⏩ Xuất kho TRƯỚC (nhanh) – chưa ghi seri (ghi sau): ${ded.join(", ")}`, {lines, exportedAt: now});
+    if (mvOut.length) await putMany("mv", mvOut);
+    const after = nd.map(l => `${l.product} (còn ${stockOf(l.product) ?? 0})`);
+    toast(`⏩ Đã xuất kho trước đơn ${o.code} · 📦 ${after.join(" · ")}`);
+    goTo("vc", `Kho đã xuất đơn ${o.code} (${o.customer}) – chưa ghi seri. Ghi seri sau ở tab Kho → “📝 Đơn đã xuất – chưa ghi seri”.`);
+  }
 
   /* ================= TỒN KHO (nhập từ Excel) ================= */
   const stId = sn => "sn_" + keySN(sn).replace(/[^A-Z0-9_-]/g, "_");
