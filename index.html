@@ -7194,6 +7194,7 @@ window.APP_BUILD = "2026-12-25.143";
         </div></div>` : ""}
       <button type="button" class="btn" id="xkDraftSave" style="width:100%;margin-top:12px;background:#f59e0b;color:#fff;border-color:#f59e0b;font-weight:700">💾 Lưu tạm (gõ tiếp sau – chưa xuất kho)</button>
       ${(o.lines || []).some(l => !l.direct) ? `<button type="button" class="btn" id="xkEarly" style="width:100%;margin-top:8px;background:#0e7490;color:#fff;border-color:#0e7490;font-weight:700">⏩ Xuất kho trước – nhập seri sau</button><div class="sub" style="margin-top:3px">Trừ kho theo số lượng, chuyển Vận chuyển ngay; seri ghi sau ở mục “📝 Đơn đã xuất – chưa ghi seri”.</div>` : ""}
+      <div id="xkErr" class="hide" style="margin-top:10px;padding:10px 12px;border:2px solid var(--bad);border-radius:10px;background:rgba(220,38,38,.07);color:var(--bad);font-weight:700;font-size:14px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">✅ Xác nhận xuất kho</button></div>`;
     const snList = i => F5.querySelector(`.sn[data-i="${i}"]`).value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
     // cách xác nhận seri từng dòng: nhap = gõ/chọn seri · anh = chụp ảnh tem seri (không cần gõ) · khong = hàng nhỏ, không seri
@@ -7379,11 +7380,14 @@ window.APP_BUILD = "2026-12-25.143";
     // tự động lưu khi đang gõ (phòng khi lỡ đóng) – không hiện thông báo
     let xkSaveT = null; F5.addEventListener("input", () => { clearTimeout(xkSaveT); xkSaveT = setTimeout(() => { const d = xkCollect(); if (xkHasC(d)) xkDraftSet(id, d); }, 800); });
     // 🔑 Đầu / box: KHÔNG tự chọn seri khi mở – Kho tự bấm chọn (hoặc dùng nút ⚡ Chọn tự động / ⚡ Lấy N seri trong kho)
+    // báo lỗi RÕ ngay trên form (không chỉ toast thoáng qua) để Kho biết vì sao chưa xuất được
+    const xkToast = m => { const e = $("#xkErr"); if (e) { e.textContent = "⚠️ " + m; e.classList.remove("hide"); e.scrollIntoView({block: "center"}); } toast(m); return m; };
     const doExport = async (early) => {
       clearTimeout(xkSaveT);
+      { const e = $("#xkErr"); if (e) { e.textContent = ""; e.classList.add("hide"); } }
       // seri phụ của hàng bộ → đổi về seri chính của bộ (bỏ trùng)
       const setsAll = (o.lines||[]).map((l,i) => (early || modes[i] === "khong") ? {sets: [], per: 1, rem: 0} : setsOf(i));
-      if (!early) for (let i = 0; i < setsAll.length; i++) if (setsAll[i].rem) { toast(`${o.lines[i].product}: hàng bộ ${setsAll[i].per} seri – bộ cuối mới có ${setsAll[i].rem} seri, nhập thêm cho đủ`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
+      if (!early) for (let i = 0; i < setsAll.length; i++) if (setsAll[i].rem) { xkToast(`${o.lines[i].product}: hàng bộ ${setsAll[i].per} seri – bộ cuối mới có ${setsAll[i].rem} seri, nhập thêm cho đủ`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
       const subOf = new Map(); setsAll.forEach(x => x.sets.forEach(g => { if (g.length > 1) subOf.set(keySN(g[0]), g.slice(1)); }));
       const rawAll = early ? [] : (o.lines||[]).flatMap((l,i) => modes[i] === "khong" ? [] : snList(i));
       // mỗi bộ đại diện bằng seri chính (seri đầu) → số seri = số sản phẩm; xuất trước thì không seri
@@ -7395,29 +7399,29 @@ window.APP_BUILD = "2026-12-25.143";
         const l = o.lines[i], n = serials[i].length, act = hasAct(l.product), q = needOf(i);
         if (modes[i] === "nhap" && act) {
           // đầu karaoke / box: KHÔNG bắt đủ seri – chỉ cần 1 trong 3 (seri / mã kích hoạt / Mã Mac); chỉ chặn nếu vượt quá số lượng hoặc trống cả 3
-          if (n > q) { toast(`${l.product}: chỉ cần ${q} seri (đang có ${n})`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
-          if (l.months && n + acts[i].filter(Boolean).length + macs[i].filter(Boolean).length === 0) { toast(`${l.product}: điền ít nhất 1 thông tin – số seri HOẶC 🔑 mã kích hoạt HOẶC 🖥️ Mã Mac`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
-        } else if (modes[i] === "nhap" && ((l.months && n !== q) || n > q)) { toast(`${l.product}: cần đúng ${q} seri (đang có ${n}) – hoặc chọn “📷 Ảnh seri”`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
-        if (modes[i] === "anh" && !n && !F5.querySelector(`.xkph[data-i="${i}"]`)._photos().length && !(act && (acts[i].filter(Boolean).length || macs[i].filter(Boolean).length))) { toast(`${l.product}: quét / gõ seri hoặc chụp ít nhất 1 ảnh seri để đối chiếu`); throw new Error("x"); }
-        if (modes[i] === "anh" && n > q) { toast(`${l.product}: chỉ cần ${q} seri nhưng đang có ${n} – xóa bớt seri đọc thừa`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
+          if (n > q) { xkToast(`${l.product}: chỉ cần ${q} seri (đang có ${n})`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
+          if (l.months && n + acts[i].filter(Boolean).length + macs[i].filter(Boolean).length === 0) { xkToast(`${l.product}: điền ít nhất 1 thông tin – số seri HOẶC 🔑 mã kích hoạt HOẶC 🖥️ Mã Mac`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
+        } else if (modes[i] === "nhap" && ((l.months && n !== q) || n > q)) { xkToast(`${l.product}: cần đúng ${q} seri (đang có ${n}) – hoặc chọn “📷 Ảnh seri”`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
+        if (modes[i] === "anh" && !n && !F5.querySelector(`.xkph[data-i="${i}"]`)._photos().length && !(act && (acts[i].filter(Boolean).length || macs[i].filter(Boolean).length))) { xkToast(`${l.product}: quét / gõ seri hoặc chụp ít nhất 1 ảnh seri để đối chiếu`); throw new Error("x"); }
+        if (modes[i] === "anh" && n > q) { xkToast(`${l.product}: chỉ cần ${q} seri nhưng đang có ${n} – xóa bớt seri đọc thừa`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
       }
       const badSn = rawAll.filter(x => !okSn(x));
-      if (badSn.length) { toast(`Seri sai định dạng: ${badSn.join(", ")} – phải ${SN_HINT}`); throw new Error("x"); }
+      if (badSn.length) { xkToast(`Seri sai định dạng: ${badSn.join(", ")} – phải ${SN_HINT}`); throw new Error("x"); }
       const all = rawAll.map(keySN), dup = all.find((x, k) => all.indexOf(x) !== k);
-      if (dup) { toast("Seri bị trùng: " + dup); throw new Error("x"); }
+      if (dup) { xkToast("Seri bị trùng: " + dup); throw new Error("x"); }
       const warnSn = serials.flat().filter(sn => exHits(sn).length);
-      if (warnSn.length && !$("#xkApprove").checked) { toast(`⚠️ Seri ${warnSn.join(", ")} từng đổi cho khách – Kho tick “duyệt xuất” hoặc thay seri khác`); $("#xkApproveW").scrollIntoView({block: "center"}); throw new Error("x"); }
-      if (warnSn.length && !$("#xkApproveNote").value.trim()) { toast("Ghi chú kết quả kiểm tra seri cảnh báo"); $("#xkApproveNote").focus(); throw new Error("x"); }
+      if (warnSn.length && !$("#xkApprove").checked) { xkToast(`⚠️ Seri ${warnSn.join(", ")} từng đổi cho khách – Kho tick “duyệt xuất” hoặc thay seri khác`); $("#xkApproveW").scrollIntoView({block: "center"}); throw new Error("x"); }
+      if (warnSn.length && !$("#xkApproveNote").value.trim()) { xkToast("Ghi chú kết quả kiểm tra seri cảnh báo"); $("#xkApproveNote").focus(); throw new Error("x"); }
       const gone = serials.flat().map(findMach).filter(x => x && x.status !== "in");
-      if (gone.length) { toast(`Seri ${gone[0].serial || tokOf(gone[0])} đã xuất ở đơn ${gone[0].orderCode || "khác"}`); throw new Error("x"); }
+      if (gone.length) { xkToast(`Seri ${gone[0].serial || tokOf(gone[0])} đã xuất ở đơn ${gone[0].orderCode || "khác"}`); throw new Error("x"); }
       // 📦 xuất nhiều hơn tồn kho (phần không theo seri) → chặn để không âm kho
       for (let i = 0; i < (o.lines || []).length; i++) { const l = o.lines[i]; if (l.direct) continue;
         const fromSn = serials[i].filter(sn => { const x = findMach(sn); return x && x.status === "in"; }).length, rest = needOf(i) - fromSn;
-        if (rest > 0) { const av = availStk(l.product); if (rest > av) { toast(`${l.product}: kho chỉ còn ${av}, không xuất ${needOf(i)} được`); F5.querySelector(`.xkqty[data-i="${i}"]`)?.focus(); throw new Error("x"); } } }
+        if (rest > 0) { const av = availStk(l.product); if (rest > av) { xkToast(`${l.product}: kho chỉ còn ${av}, không xuất ${needOf(i)} được`); F5.querySelector(`.xkqty[data-i="${i}"]`)?.focus(); throw new Error("x"); } } }
       const now = new Date().toISOString();
       // mã kích hoạt / Mã Mac: giữ đúng thứ tự theo từng dòng seri (KHÔNG bỏ dòng trống giữa chừng) để khớp đúng máy
-      for (let i = 0; i < acts.length; i++) if (acts[i].filter(Boolean).length > (needOf(i) || 1)) { toast(`${o.lines[i].product}: nhiều mã kích hoạt hơn số lượng ${needOf(i)}`); throw new Error("x"); }
-      for (let i = 0; i < macs.length; i++) if (macs[i].filter(Boolean).length > (needOf(i) || 1)) { toast(`${o.lines[i].product}: nhiều Mã Mac hơn số lượng ${needOf(i)}`); throw new Error("x"); }
+      for (let i = 0; i < acts.length; i++) if (acts[i].filter(Boolean).length > (needOf(i) || 1)) { xkToast(`${o.lines[i].product}: nhiều mã kích hoạt hơn số lượng ${needOf(i)}`); throw new Error("x"); }
+      for (let i = 0; i < macs.length; i++) if (macs[i].filter(Boolean).length > (needOf(i) || 1)) { xkToast(`${o.lines[i].product}: nhiều Mã Mac hơn số lượng ${needOf(i)}`); throw new Error("x"); }
       // ghi sổ bảo hành cho từng seri -> sau này tab Bảo hành tra seri là ra hạn bảo hành
       if (!early) for (let i = 0; i < serials.length; i++) {
         const l = o.lines[i], mo = l.months || (giftSelfOf(i) ? giftMoOf(i) : 0); if (!mo) continue;   // 🎁 xuất tặng vẫn ghi sổ BH (mặc định 12 tháng)
