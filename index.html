@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-26.144";
+window.APP_BUILD = "2026-12-26.145";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -7987,7 +7987,7 @@ window.APP_BUILD = "2026-12-26.144";
       ${cur ? `<div style="margin-top:8px;display:flex;gap:8px"><a href="${esc(cur)}" target="_blank" rel="noopener" class="btn sm" style="display:inline-block;text-decoration:none">🔗 Mở link</a><button type="button" class="btn sm" data-copy="${esc(cur)}">📋 Copy link</button></div>` : ""}
       <label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--ink);font-size:14px;cursor:pointer"><input type="checkbox" id="pNoSn" style="width:auto;margin:0" ${noSerial(name) ? "checked" : ""}> 🔹 Hàng nhỏ – không cần số seri</label>
       <div class="sub">Bật: khi nhập / xuất kho mặt hàng này mặc định “Không seri”, chỉ tính theo số lượng.</div>
-      <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap"><h4 style="margin:0;font-size:14px">Seri còn trong kho</h4>${canSn ? `<button type="button" class="btn sm okb" id="snAddHere" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">➕ Thêm seri</button>` : ""}${canSn && list.length ? `<button type="button" class="btn sm danger" id="snDelAll" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">🗑️ Xóa tất cả (${list.length})</button>` : ""}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap"><h4 style="margin:0;font-size:14px">Seri còn trong kho</h4>${canSn ? `<button type="button" class="btn sm okb" id="snAddHere" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">➕ Thêm seri</button>` : ""}${canSn && list.length > 1 ? `<button type="button" class="btn sm" id="snBulkDel" style="width:auto;padding:3px 10px;font-size:13px;min-height:0;background:#fef3c7;border-color:#f59e0b;color:#92400e">🧹 Gỡ nhiều seri</button>` : ""}${canSn && list.length ? `<button type="button" class="btn sm danger" id="snDelAll" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">🗑️ Xóa tất cả (${list.length})</button>` : ""}</div>
       ${canSn ? `<div class="sub" style="margin:-2px 0 6px">Bấm <b style="color:var(--bad)">✕</b> ở 1 seri để xóa seri ghi nhầm (tồn kho giữ nguyên) · <b>➕ Thêm seri</b> để gán seri cho hàng chưa có seri.</div>` : ""}
       ${hasAct(name) ? `<div style="display:flex;flex-direction:column;gap:6px">${list.map(x => {
         // lấy mã: ưu tiên kho (st) → nếu kho chưa có thì tra sổ bảo hành (reg) / phiếu / đơn (actOfSn)
@@ -8032,6 +8032,34 @@ window.APP_BUILD = "2026-12-26.144";
         if (cnt) await put("mv", {id: "mv_" + uid(), product: name, qty: cnt, at: now, kind: "gan_seri", ref: "", note: `Xóa tất cả ${cnt} seri – chuyển về hàng không seri`, by: actor()});
         toast(`Đã xóa ${cnt} seri · tồn kho giữ nguyên`); showStockOf(name); }
       catch(err){ b.disabled = false; toast("Xóa thất bại, thử lại"); }
+    };
+    // 🧹 Gỡ NHIỀU seri cùng lúc (tick chọn) – tồn kho GIỮ NGUYÊN (bù mv +số đã gỡ). Dùng khi seri còn dư hơn số máy thật (máy đã bán chưa gỡ seri).
+    if ($("#snBulkDel")) $("#snBulkDel").onclick = () => {
+      close("detailBg"); const F = $("#actForm"), items = inStock(name);
+      F.innerHTML = `<div class="grab"></div><h2>🧹 Gỡ nhiều seri – ${esc(name)}</h2>
+        <div class="sub" style="margin-bottom:6px">Tồn kho <b>${n ?? 0}</b> · đang có <b>${items.length}</b> seri. Tick những seri <b>KHÔNG còn máy thật</b> (máy đã bán) rồi bấm Gỡ. <b>Tồn kho giữ nguyên.</b></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap"><input id="bdSearch" data-nodirty placeholder="🔍 Tìm seri / mã / MAC…" style="flex:1;min-width:140px"><button type="button" class="btn sm" id="bdAll" style="width:auto;padding:3px 10px">☑️ Chọn tất cả</button></div>
+        <div id="bdList" style="display:flex;flex-direction:column;gap:5px;max-height:48vh;overflow:auto">
+        ${items.map(x => { const ao = actOfSn(x.serial) || {}, reg = findReg(x.serial) || {}; const a = String(x.actCodeNew || x.actCode || ao.a2 || ao.a1 || "").trim(), mac = String(x.mac || reg.mac || "").trim();
+          return `<label class="bdrow" data-txt="${esc((x.serial + " " + a + " " + mac + " " + (lotOf(x) || "")).toLowerCase())}" style="display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" class="bdck" value="${esc(x.id)}" style="width:20px;height:20px;margin:0;flex:0 0 auto"><span style="flex:1">🔢 <b>${esc(x.serial)}</b>${a ? ` · 🔑 ${esc(a)}` : ""}${mac ? ` · 🖥️ ${esc(mac)}` : ""}${lotOf(x) ? ` · 📦 ${esc(lotOf(x))}` : ""}</span></label>`; }).join("")}
+        </div>
+        <div class="found" id="bdSum" style="margin-top:8px"></div>
+        <div class="btns"><button type="button" class="btn" id="bdCancel">Hủy</button><button type="submit" class="btn danger">🗑️ Gỡ seri đã chọn</button></div>`;
+      const cks = () => [...F.querySelectorAll(".bdck")];
+      const upd = () => { const nsel = cks().filter(c => c.checked).length; $("#bdSum").innerHTML = `Đã chọn: <b>${nsel}</b> seri · sẽ còn lại <b>${items.length - nsel}</b> seri`; };
+      F.querySelectorAll(".bdck").forEach(c => c.onchange = upd);
+      $("#bdAll").onclick = () => { const vis = [...F.querySelectorAll(".bdrow")].filter(r => r.style.display !== "none"); const on = !vis.every(r => r.querySelector(".bdck").checked); vis.forEach(r => r.querySelector(".bdck").checked = on); $("#bdAll").textContent = on ? "☐ Bỏ chọn tất cả" : "☑️ Chọn tất cả"; upd(); };
+      $("#bdSearch").oninput = () => { const q = $("#bdSearch").value.trim().toLowerCase().replace(/\s+/g, ""); F.querySelectorAll(".bdrow").forEach(r => { r.style.display = !q || r.dataset.txt.replace(/\s+/g, "").includes(q) ? "" : "none"; }); };
+      $("#bdCancel").onclick = () => { close("actBg"); showStockOf(name); };
+      upd();
+      actCtx = {run: async () => {
+        const ids = cks().filter(c => c.checked).map(c => c.value); if (!ids.length) { toast("Chưa chọn seri nào để gỡ"); throw new Error("x"); }
+        if (!confirm(`Gỡ ${ids.length} seri đã chọn?\n\nTồn kho GIỮ NGUYÊN (${n ?? 0}). Chỉ bớt số seri của máy đã bán.`)) throw new Error("x");
+        let cnt = 0; const now = new Date().toISOString();
+        for (const id of ids) { const x = stock.find(z => z.id === id); if (x && x.status === "in") { await delDoc("st", id); cnt++; } }
+        if (cnt) await put("mv", {id: "mv_" + uid(), product: name, qty: cnt, at: now, kind: "gan_seri", ref: "", note: `Gỡ ${cnt} seri (máy đã bán) – tồn kho giữ nguyên`, by: actor()});
+      }, after: () => { toast("Đã gỡ seri đã chọn · tồn kho giữ nguyên"); showStockOf(name); }};
+      open("actBg");
     };
     // ➕ Thêm seri cho hàng chưa có seri (mỗi dòng 1 bộ, nhiều seri trong bộ cách nhau dấu "-")
     if ($("#snAddHere")) $("#snAddHere").onclick = () => {
