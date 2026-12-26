@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-25.143";
+window.APP_BUILD = "2026-12-26.144";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1828,7 +1828,7 @@ window.APP_BUILD = "2026-12-25.143";
       const box = $("#detail").querySelector(".tl")?.nextElementSibling || null;
       const html = `<div class="btns" id="dLkBtns" style="flex-wrap:wrap"><button type="button" class="btn" id="dLkQuote">📄 Báo giá sửa chữa</button><button type="button" class="btn" id="dLkSwap" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button type="button" class="btn danger" id="dLkRet">↩️ Không sửa – trả khách</button><button type="button" class="btn" id="dLkNo">✖ Kỹ thuật xem lại</button><button type="button" class="btn okb" id="dLkOkA">✓ Duyệt sửa</button></div>`;
       if (box) box.insertAdjacentHTML("beforebegin", html); else $("#detail").insertAdjacentHTML("beforeend", html);
-      $("#dLkQuote").onclick = () => quoteRepair(t);
+      $("#dLkQuote").onclick = () => openRepairQuoteCust(grpOf(t));
       $("#dLkSwap").onclick = () => { close("detailBg"); detailId = null; openGdSwap(t); };
       const fireLk = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdLkApprList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
       $("#dLkOkA").onclick = () => fireLk("lkaok"); $("#dLkNo").onclick = () => fireLk("lkano"); $("#dLkRet").onclick = () => fireLk("lkaret"); }
@@ -3033,7 +3033,7 @@ window.APP_BUILD = "2026-12-25.143";
     $("#gdLkApprList").innerHTML = groupTkHtml(L, t => tkCard(t, `<div class="cardbtns">${custCnt[custKey(t)] > 1 ? `<button class="btn" data-lkquoteall="${esc(t.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Báo giá cả khách (Excel)</button>` : ""}<button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`));
     bindCards($("#gdLkApprList"));
     $("#gdLkApprList").querySelectorAll("[data-lkquoteall]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquoteall); if (!t) return; const k = custKey(t); openRepairQuoteCust(L.filter(x => custKey(x) === k)); });
-    $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) quoteRepair(t); });
+    $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) openRepairQuoteCust(grpOf(t)); });
     $("#gdLkApprList").querySelectorAll("[data-lkswap]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkswap); if (t) openGdSwap(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
       openAct({title: "✓ Duyệt bệnh & giải pháp" + (t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""), t, noteLabel: "Ghi chú cho Kỹ thuật (tùy chọn)", okText: "✓ Duyệt", okCls: "okb",
@@ -5961,18 +5961,6 @@ window.APP_BUILD = "2026-12-25.143";
     lines: (o.lines || []).filter(l => !l.gift).map(l => ({product: l.product, qty: l.qty})),
     gifts: (o.lines || []).filter(l => l.gift).map(l => ({product: l.product, qty: l.qty})),
     services: (o.services || []).map(v => ({name: v.name || "", code: v.code || "", soft: v.soft || "", amount: v.amount || 0}))});
-  // Báo giá sửa chữa cho 1 phiếu BH/SC: liệt kê từng linh kiện (giá gợi ý = giá nhập gần nhất, sửa được) + dòng Công sửa + ghi chú
-  const quoteRepair = t => {
-    let parts = partsOf(t).filter(p => p.name);
-    if (!parts.length && t.lkAppr?.rows) parts = t.lkAppr.rows.map(r => ({name: r.name, qty: r.qty}));
-    const a = t.lkAppr || {}, note = [a.diag && "Bệnh: " + a.diag, a.plan && "Giải pháp: " + a.plan].filter(Boolean).join(" · ");
-    openQuote({customer: t.customer || "", phone: t.phone || "", address: t.address || "",
-      title: "Báo giá sửa chữa", filePrefix: "Bao-gia-sua-chua", note,
-      repair: true, machine: t.product || "",
-      lines: parts.map(p => ({product: p.name, qty: p.qty || 1, price: costOf(p.name) || 0})),
-      gifts: [],
-      services: [{name: "💼 Công sửa chữa", amount: 0}]});
-  };
   // file Excel có định dạng: logo + tên công ty + tiêu đề + bảng kẻ ô (mỗi sheet: {name, title, sub, head, rows, foot, widths, num: [cột số]})
   async function prettyXlsx(file, sheets, okMsg){
     await loadScript(EXCELJS_URL); const wb = new window.ExcelJS.Workbook(), FN = "Times New Roman", thin = {style: "thin"}, box = {top: thin, left: thin, bottom: thin, right: thin};
