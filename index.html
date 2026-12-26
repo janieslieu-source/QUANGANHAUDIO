@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-26.146";
+window.APP_BUILD = "2026-12-26.147";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1079,6 +1079,9 @@ window.APP_BUILD = "2026-12-26.146";
   }
   const WAIT_VC = ["xong","tra_lai","kt_tra","kho_tra"], CLOSED = ["da_giao","da_tra","cho_tt","cong_no","da_tt","huy"];   // CLOSED = đã trả hàng cho khách
   const PAY = {cong_no:"Công nợ", da_tt:"Đã thanh toán"};
+  // KT trả khách: phân biệt "không sửa được" vs "máy test không có lỗi" (t.ktFail.kind). Hiện đúng chữ trên nhãn / thẻ.
+  const ktTraNoFault = t => t && t.ktFail && t.ktFail.kind === "khong_loi";
+  const stLabelOf = t => (t && t.stage === "kt_tra" && ktTraNoFault(t)) ? "Máy test không có lỗi – chờ vận chuyển trả" : (STAGES[t.stage]?.label || t.stage);
   const OSTAGES = {
     cho_xk:  {label:"Chờ xuất kho",                 cls:"b-warn", to:"wh"},
     da_xk:   {label:"Đã xuất kho",                  cls:"b-ok",   to:null},
@@ -1761,7 +1764,7 @@ window.APP_BUILD = "2026-12-26.146";
     return `<div class="item ${isLate(t) ? "lateitem" : ""}" data-id="${esc(t.id)}">
       <div class="row"><div><div class="pname"><span class="tag ${t.type}">${TYPE[t.type]}</span>${t.test ? `<span class="tag" style="background:#ede9fe;color:#6d28d9">🧪 TEST</span>` : ""}${esc(t.product)}${qtyTag(t)}${canEditInfo() && !CLOSED.includes(t.stage) ? ` <button type="button" class="pedit" data-tkeditp="${esc(t.id)}" title="Sửa tên sản phẩm" style="border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px;vertical-align:middle">✏️</button>` : ""}</div>
         <div class="sub">SN ${snShort(t)} · ${esc(t.customer)}${t.phone ? " · " + esc(t.phone) : ""}</div></div>
-        <span class="badge ${st.cls}">${esc(st.label)}</span></div>
+        <span class="badge ${st.cls}">${esc(stLabelOf(t))}</span></div>
       ${accLine(t)}${tkPicLine(t)}${tkNoteLine(t)}${t.issue ? `<div style="margin-top:6px;font-size:14px">⚠️ ${esc(t.issue)}${t.issueBy ? ` <span class="sub">(${esc(t.issueBy)} điền sau khi liên hệ khách)</span>` : ""}</div>` : ""}${t.issueLater ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>📞 Chưa rõ lỗi – chờ Giám đốc liên hệ khách</b></div>` : ""}${t.exPending ? `<div style="margin-top:6px;font-size:14px;color:#b45309"><b>🔄 Hàng đổi chờ Giám đốc duyệt:</b> SN ${esc(t.exchange.oldSerial)} → SN ${esc(t.exchange.newSerial)}${t.exchange.newProduct && t.exchange.newProduct !== t.product ? " (" + esc(t.exchange.newProduct) + ")" : ""}${t.snWarn?.length ? `<br><span style="color:var(--bad)">⚠️ ${t.snWarn.map(esc).join("<br>⚠️ ")}</span>` : ""}</div>` : ""}${ktCheckHtml(t)}${tpLine(t)}${t.tech ? `<div class="sub" style="margin-top:4px">👨‍🔧 KTV sửa: <b style="color:var(--ink)">${esc(t.tech)}</b></div>` : ""}
       ${t.action ? `<div class="sub" style="margin-top:4px">🔧 ${ACTION[t.action]}${t.exchange ? " · " + esc(exText(t)) : ""}${t.partSwap ? ` · 🔁 ${esc(t.partSwap.label || "")}: SN <s>${esc(t.partSwap.oldSerial)}</s> → <b>${esc(t.partSwap.newSerial)}</b>` : ""}${t.parts ? " · Linh kiện: " + esc(t.parts) : ""}${(t.stockApplied?.thao || []).length ? ` · 🔩 ${t.stockApplied.thao.length} tháo từ máy` : ""}</div>` : ""}
       ${t.services?.length ? `<div class="sub" style="margin-top:2px;color:#0e7490">💼 Phí dịch vụ: ${esc(svcText(t))}</div>` : ""}
@@ -1785,7 +1788,7 @@ window.APP_BUILD = "2026-12-26.146";
     const st = STAGES[t.stage] || {label:t.stage, cls:""};
     $("#detail").innerHTML = `<div class="grab"></div>
       <h2><span class="tag ${t.type}">${TYPE[t.type]}</span>${esc(t.product)}${qtyTag(t)}</h2>
-      <span class="badge ${st.cls}">${esc(st.label)}</span>
+      <span class="badge ${st.cls}">${esc(stLabelOf(t))}</span>
       <dl class="kv" style="margin-top:12px">
         <dt>Mã phiếu</dt><dd>${esc(t.code)}</dd>
         <dt>Khách hàng</dt><dd>${esc(t.customer)}</dd>
@@ -3321,14 +3324,21 @@ window.APP_BUILD = "2026-12-26.146";
   }
   function openKtFail(id){
     const t = tickets.find(x => x.id === id); if (!t) return;
-    openAct({title: "↩ Trả lại khách", t, noteLabel: "Lý do trả lại khách (VD: hết linh kiện, hỏng nặng…)", required: true, okText: "↩ Chuyển Vận chuyển trả khách", okCls: "danger",
+    let kind = "khong_sua";   // khong_sua = không sửa được · khong_loi = máy test không có lỗi
+    openAct({title: "↩ Trả lại khách", t, noteLabel: "Ghi chú / lý do trả khách", required: true, okText: "↩ Chuyển Vận chuyển trả khách", okCls: "danger",
       run: async note => {
-        const extra = {ktFail: {at: new Date().toISOString(), by: actor(), reason: note}, tech: t.tech || (() => { try { return localStorage.getItem("bh_tech") || ""; } catch(e){ return ""; } })()};
+        const lbl = kind === "khong_loi" ? "Máy test không có lỗi" : "Không sửa được";
+        const extra = {ktFail: {at: new Date().toISOString(), by: actor(), reason: note, kind}, tech: t.tech || (() => { try { return localStorage.getItem("bh_tech") || ""; } catch(e){ return ""; } })()};
         if ($("#tkBack")?.checked) await revertTkStock(t, extra);
-        await advance(t, "kt_tra", `↩ Trả lại khách – Lý do: ${note}${$("#tkBack")?.checked ? " · đã hoàn linh kiện về kho" : ""}`, extra);
-        toast("Đã chuyển Vận chuyển trả lại khách");
+        await advance(t, "kt_tra", `↩ Trả lại khách (${lbl}) – ${note}${$("#tkBack")?.checked ? " · đã hoàn linh kiện về kho" : ""}`, extra);
+        toast(kind === "khong_loi" ? "Đã chuyển Vận chuyển trả khách (máy test không có lỗi)" : "Đã chuyển Vận chuyển trả lại khách");
       },
       after: () => goTo("vc", `↩ Trả lại khách: ${t.product} (SN ${t.serial}). Vận chuyển nhập mật mã để trả lại khách.`)});
+    // Kết luận của kỹ thuật: không sửa được HAY máy test không có lỗi
+    $("#actForm .btns").insertAdjacentHTML("beforebegin", `<div style="margin:2px 0 10px"><div style="font-weight:600;font-size:14px;margin-bottom:5px">Kết luận của kỹ thuật</div><div id="ktfKind" style="display:flex;gap:6px"><button type="button" class="btn sm" data-ktk="khong_sua" style="flex:1">🔧 Không sửa được</button><button type="button" class="btn sm" data-ktk="khong_loi" style="flex:1">✅ Máy test không có lỗi</button></div></div>`);
+    const paint = () => $("#ktfKind") && $("#ktfKind").querySelectorAll("[data-ktk]").forEach(x => { const on = x.dataset.ktk === kind; x.style.background = on ? "#2563eb" : ""; x.style.color = on ? "#fff" : ""; x.style.borderColor = on ? "#2563eb" : ""; x.style.fontWeight = on ? "700" : ""; });
+    $("#ktfKind").querySelectorAll("[data-ktk]").forEach(b => b.onclick = () => { kind = b.dataset.ktk; paint(); });
+    paint();
     $("#actForm .btns").insertAdjacentHTML("beforebegin", stockNote(t));
   }
 
@@ -5136,7 +5146,7 @@ window.APP_BUILD = "2026-12-26.146";
     $("#vcList").innerHTML = wait.length ? wait.map(t => tkCard(t, t.stage === "kho_tra"
         ? `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Kho không duyệt (seri trùng) – trả nguyên trạng cho khách${t.snReject?.reason ? ". Lý do: " + esc(t.snReject.reason) : ""}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
         : t.stage === "kt_tra"
-        ? `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Kỹ thuật không sửa được – trả lại khách${t.ktFail?.reason ? ". Lý do: " + esc(t.ktFail.reason) : ""}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
+        ? `<div class="sub" style="color:${ktTraNoFault(t) ? "#2563eb" : "var(--bad)"};margin:6px 0">${ktTraNoFault(t) ? "✅ Máy test không có lỗi – trả lại khách" : "↩️ Kỹ thuật không sửa được – trả lại khách"}${t.ktFail?.reason ? ". Lý do: " + esc(t.ktFail.reason) : ""}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
         : t.stage === "tra_lai"
         ? `<div class="sub" style="color:var(--bad);margin:6px 0">↩️ Giám đốc không duyệt sửa – trả nguyên trạng cho khách${(() => { const h = (t.history||[]).filter(h => h.stage === "tra_lai").pop(); return h && h.note ? ". Lý do: " + esc(h.note) : ""; })()}</div><div class="cardbtns"><button class="btn danger" data-ship="${esc(t.id)}">↩️ Trả lại khách</button></div>`
         : `<div class="cardbtns"><button class="btn pri" data-ship="${esc(t.id)}">🚚 Gửi trả khách</button></div>`)).join("")
@@ -10508,7 +10518,7 @@ window.APP_BUILD = "2026-12-26.146";
     R.push([`${COMPANY} – PHIẾU GIAO TRẢ HÀNG ${t.type === "bh" ? "BẢO HÀNH" : "SỬA CHỮA"}`], [`Mã phiếu: ${t.code} · Ngày in: ${fmtTime(new Date().toISOString())}`]);
     sec("KHÁCH HÀNG & SẢN PHẨM", [["Khách hàng", t.customer], ["Số điện thoại", t.phone || ""], ["Sản phẩm", t.product], ["Số seri", t.serial], ["Loại", TYPE[t.type]],
       ["Thời hạn bảo hành", t.type === "bh" && t.purchaseDate ? `Mua ${fmt(t.purchaseDate)}, ${t.months} tháng (lúc nhận: ${t.warrantyText || ""})` : ""], ["Ngày tiếp nhận", fmt(t.createdAt)], ["Lỗi khách báo", t.issue || ""]]);
-    sec("KẾT QUẢ XỬ LÝ", [["Tình trạng", t.ktFail ? "Kỹ thuật không sửa được – trả lại khách" : t.action ? "Đã xử lý" : "Giám đốc không duyệt sửa – trả lại khách"], ["Lý do không sửa được", t.ktFail ? t.ktFail.reason : ""], ["Phương án", t.action ? ACTION[t.action] : ""],
+    sec("KẾT QUẢ XỬ LÝ", [["Tình trạng", t.ktFail ? (ktTraNoFault(t) ? "Máy test không có lỗi – trả lại khách" : "Kỹ thuật không sửa được – trả lại khách") : t.action ? "Đã xử lý" : "Giám đốc không duyệt sửa – trả lại khách"], [ktTraNoFault(t) ? "Ghi chú kiểm tra" : "Lý do không sửa được", t.ktFail ? t.ktFail.reason : ""], ["Phương án", t.action ? ACTION[t.action] : ""],
       ["Số seri cũ", t.exchange ? t.exchange.oldSerial : ""], ["Số seri mới đổi", t.exchange ? t.exchange.newSerial : ""],
       ["Bảo hành tiếp đến", t.exchange ? `${fmt(t.exchange.until)} ${t.exchange.mode === "new" ? `(bảo hành mới ${t.exchange.months} tháng)` : "(tiếp tục hạn cũ)"}` : ""],
       ["Linh kiện thay", t.parts || ""], ["Kỹ thuật viên", t.tech || ""], ["Ghi chú kỹ thuật", t.techNote || ""]]);
