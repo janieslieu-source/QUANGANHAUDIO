@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-26.145";
+window.APP_BUILD = "2026-12-26.146";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5498,9 +5498,11 @@ window.APP_BUILD = "2026-12-26.145";
     if (!name) { box.textContent = ""; return; }
     if (el.querySelector(".ldir")?.checked) { box.innerHTML = `<b style="color:#7c3aed">🚚 Giao thẳng từ NCC – không trừ kho</b>`; return; }
     // tổng số lượng của sản phẩm này trên cả hàng bán và hàng tặng
-    const n = stockOf(name), q = allLineEls().filter(x => norm(x.querySelector(".lp").value) === norm(name) && !x.querySelector(".ldir")?.checked).reduce((a,x) => a + (parseInt(x.querySelector(".lq").value) || 1), 0);
-    if (n == null) { box.innerHTML = `<b style="color:var(--warn)">Chưa có trong kho</b>` + (linkOf(name) ? " · " + linkA(name, "🔗 Xem") + " " + copyBtn(name, "📋 Copy") : ""); return; }
-    box.innerHTML = (n >= q ? `<b style="color:var(--ok)">Tồn kho: ${n}</b>` : `<b style="color:var(--bad)">Tồn kho: ${n} – thiếu ${q - n}${allLineEls().filter(x => norm(x.querySelector(".lp").value) === norm(name)).length > 1 ? " (tính cả bán + tặng)" : ""}</b>`) + (linkOf(name) ? " · " + linkA(name, "🔗 Xem") + " " + copyBtn(name, "📋 Copy") : "");
+    const raw = stockOf(name), q = allLineEls().filter(x => norm(x.querySelector(".lp").value) === norm(name) && !x.querySelector(".ldir")?.checked).reduce((a,x) => a + (parseInt(x.querySelector(".lq").value) || 1), 0);
+    if (raw == null) { box.innerHTML = `<b style="color:var(--warn)">Chưa có trong kho</b>` + (linkOf(name) ? " · " + linkA(name, "🔗 Xem") + " " + copyBtn(name, "📋 Copy") : ""); return; }
+    // 📦 tồn kho THẬT còn bán được = tồn − hàng đang nằm trong đơn khác mà Kho CHƯA xuất
+    const pend = soldPendingMap().get(norm(name)) || 0, n = raw - pend, multi = allLineEls().filter(x => norm(x.querySelector(".lp").value) === norm(name)).length > 1;
+    box.innerHTML = (n >= q ? `<b style="color:var(--ok)">Còn bán được: ${n}</b>` : `<b style="color:var(--bad)">Còn bán được: ${n} – thiếu ${q - n}${multi ? " (tính cả bán + tặng)" : ""}</b>`) + (pend > 0 ? ` <span class="sub">(tồn kho ${raw} − ${pend} đang trong đơn chưa xuất)</span>` : "") + (linkOf(name) ? " · " + linkA(name, "🔗 Xem") + " " + copyBtn(name, "📋 Copy") : "");
   }
   function setOKind(v){ SF.otest.value = v ? "1" : ""; document.querySelectorAll("#oKind button").forEach(b => b.classList.toggle("on", b.dataset.ok === (v ? "1" : ""))); $("#oKindHint").classList.toggle("hide", !v); }
   document.querySelectorAll("#oKind button").forEach(b => b.onclick = () => setOKind(b.dataset.ok));
