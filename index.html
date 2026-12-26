@@ -784,7 +784,7 @@
         <div class="two"><div><label>Từ ngày</label><input type="date" id="lsFrom"></div><div><label>Đến ngày</label><input type="date" id="lsTo"></div></div>
         <div class="row" style="margin-top:8px;gap:8px"><input id="lsQ" type="search" placeholder="Tìm khách hàng, seri, mã đơn, NCC…" autocomplete="off" style="flex:1"><button type="button" class="btn sm" id="lsAll">Toàn bộ thời gian</button></div>
         <div id="lsBody"></div>
-        <div class="btns" style="flex-wrap:wrap;gap:8px"><button class="btn" id="lsFile" type="button">📊 Excel (theo bộ lọc)</button><button class="btn pri" id="lsFileAll" type="button">📦 Excel TẤT CẢ sản phẩm trong kho</button></div></div>
+        <div class="btns" style="flex-wrap:wrap;gap:8px"><button class="btn" id="lsFile" type="button">📊 Excel (theo bộ lọc)</button><button class="btn pri" id="lsFileAll" type="button">📦 Excel TẤT CẢ sản phẩm trong kho</button><button class="btn" id="lsFileReal" type="button" style="background:#ecfccb;border-color:#65a30d;color:#3f6212">📋 Tồn thực tế (Tên – Số lượng)</button></div></div>
       <div class="panel" data-w="muon"><h3>🤝 Mượn hàng</h3>
         <div class="seg" id="muType" style="margin:6px 0"><button type="button" data-t="khach" class="on">👤 Khách mượn</button><button type="button" data-t="cty">🏢 Công ty mượn</button></div>
         <div class="sub" id="muHint"></div>
@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-26.149";
+window.APP_BUILD = "2026-12-26.150";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6588,6 +6588,26 @@ window.APP_BUILD = "2026-12-26.149";
   };
   $("#lsFile").onclick = () => lsExport(ledgerView());                 // theo bộ lọc đang chọn
   if ($("#lsFileAll")) $("#lsFileAll").onclick = () => lsExport(ledgerView(true));   // TẤT CẢ sản phẩm trong kho (bỏ qua ô chọn sản phẩm)
+  // 📋 Tồn kho THỰC TẾ của tất cả mặt hàng (Tên – Số lượng tồn) – tính như bảng Tồn kho (st còn "in" + biến động mv)
+  function realStockRows(){
+    const g = new Map();
+    stock.forEach(x => { const k = norm(x.product); if (!g.has(k)) g.set(k, {name: x.product, inn: 0, sn: 0, code: x.code}); const r = g.get(k); if (x.status === "in") { r.inn++; r.sn++; } });
+    products.forEach(p => { const k = norm(p.name); if (!g.has(k)) g.set(k, {name: p.name, inn: 0, sn: 0, code: p.code}); });
+    moves.forEach(m => { if (m.kind === "seed" || m.ext) return; const k = norm(m.product); if (!g.has(k)) g.set(k, {name: m.product, inn: 0, sn: 0}); g.get(k).inn += Number(m.qty) || 0; });
+    const hid = new Set(products.filter(p => p.hidden).map(p => norm(p.name)));
+    return [...g.values()].filter(r => !(hid.has(norm(r.name)) && r.inn <= 0)).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "vi"));
+  }
+  async function exportRealStock(){
+    const list = realStockRows();
+    const rows = list.map((r, i) => [i + 1, r.name || "", Math.max(0, Math.round(r.inn)), r.sn || 0]);
+    const tong = list.reduce((s, r) => s + Math.max(0, Math.round(r.inn)), 0);
+    const sheet = {name: "Tồn thực tế", title: "TỒN KHO THỰC TẾ – TẤT CẢ MẶT HÀNG", sub: `${list.length} mặt hàng · xuất lúc ${fmtTime(new Date().toISOString())}`,
+      head: ["TT", "TÊN SẢN PHẨM", "TỒN THỰC TẾ", "SỐ SERI CÒN KHO"], widths: [6, 48, 16, 18], num: [2, 3], autoH: true,
+      rows, foot: ["", "TỔNG CỘNG", tong, ""]};
+    try { await prettyXlsx(`Ton-kho-thuc-te_${iso(new Date())}.xlsx`, [sheet], `Đã xuất tồn thực tế ${list.length} mặt hàng`); }
+    catch(e){ toast("Lỗi xuất Excel – thử lại khi có mạng"); }
+  }
+  if ($("#lsFileReal")) $("#lsFileReal").onclick = () => exportRealStock();
 
   /* ================= HÀNG ĐỔI CHO KHÁCH & CẢNH BÁO SERI TRÙNG ================= */
   const exDate = t => t.exchange?.at || t.createdAt;
