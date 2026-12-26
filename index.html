@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-26.147";
+window.APP_BUILD = "2026-12-26.148";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1831,7 +1831,7 @@ window.APP_BUILD = "2026-12-26.147";
       const box = $("#detail").querySelector(".tl")?.nextElementSibling || null;
       const html = `<div class="btns" id="dLkBtns" style="flex-wrap:wrap"><button type="button" class="btn" id="dLkQuote">📄 Báo giá sửa chữa</button><button type="button" class="btn" id="dLkSwap" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button type="button" class="btn danger" id="dLkRet">↩️ Không sửa – trả khách</button><button type="button" class="btn" id="dLkNo">✖ Kỹ thuật xem lại</button><button type="button" class="btn okb" id="dLkOkA">✓ Duyệt sửa</button></div>`;
       if (box) box.insertAdjacentHTML("beforebegin", html); else $("#detail").insertAdjacentHTML("beforeend", html);
-      $("#dLkQuote").onclick = () => openRepairQuoteCust(grpOf(t));
+      $("#dLkQuote").onclick = () => openRepairQuoteCust(custOpenTks(t));
       $("#dLkSwap").onclick = () => { close("detailBg"); detailId = null; openGdSwap(t); };
       const fireLk = k => { close("detailBg"); detailId = null; try { renderGD(); } catch(e){} const bt = $(`#gdLkApprList [data-${k}="${CSS.escape(t.id)}"]`); if (bt) bt.click(); else toast("Mở tab Giám đốc để duyệt phiếu này"); };
       $("#dLkOkA").onclick = () => fireLk("lkaok"); $("#dLkNo").onclick = () => fireLk("lkano"); $("#dLkRet").onclick = () => fireLk("lkaret"); }
@@ -2412,6 +2412,11 @@ window.APP_BUILD = "2026-12-26.147";
   const grpKey = t => t.grp || ("~" + norm(t.customer) + "|" + String(t.phone || "").replace(/\D/g, "") + "|" + iso(new Date(t.createdAt || 0)));
   const grpOf = t => { const k = grpKey(t); return tickets.filter(x => grpKey(x) === k && x.stage !== "huy").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")); };
   const grpCode = L => L[0].grp || L[0].code;
+  // 📄 Báo giá sửa chữa gộp theo KHÁCH: SĐT toàn số 0 / để trống coi như nhau → khớp theo tên (+ SĐT thật nếu có)
+  const phoneReal = p => { const s = String(p || "").replace(/\D/g, ""); return s && !/^0+$/.test(s) ? s : ""; };
+  const custKeyOf = t => norm(t.customer || "") + "|" + phoneReal(t.phone);
+  // mọi món đang CÒN MỞ (chưa đóng/hủy) của cùng khách – để gộp 1 báo giá sửa chữa duy nhất
+  const custOpenTks = t => { const k = custKeyOf(t); return tickets.filter(x => !CLOSED.includes(x.stage) && x.stage !== "huy" && custKeyOf(x) === k).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")); };
   function grpCard(L){ const f = L[0], nDone = L.filter(x => CLOSED.includes(x.stage)).length, open = L.filter(x => !CLOSED.includes(x.stage));
     return `<div class="grpbox" style="border:2px solid #0e7490;border-radius:16px;padding:10px;margin:10px 0;background:rgba(14,116,144,.05)">
       <div class="row" style="align-items:flex-start"><div><div style="font-weight:800;color:#0e7490">🧾 Phiếu ${esc(grpCode(L))} · ${L.length} mặt hàng</div>
@@ -3031,12 +3036,9 @@ window.APP_BUILD = "2026-12-26.147";
   // 👔 GĐ duyệt sau khi Kỹ thuật kiểm tra: bệnh + giải pháp + linh kiện cần xuất kho
   function drawGdLkAppr(){ const L = tickets.filter(t => t.stage === "cho_gdlk").sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || ""));
     $("#gdLkApprBox").classList.toggle("hide", !L.length); $("#gdLkApprCnt").textContent = L.length ? `(${L.length})` : "";
-    const custKey = t => norm(t.customer || "") + "|" + String(t.phone || "").replace(/\s/g, "");
-    const custCnt = {}; L.forEach(t => { const k = custKey(t); custCnt[k] = (custCnt[k] || 0) + 1; });
-    $("#gdLkApprList").innerHTML = groupTkHtml(L, t => tkCard(t, `<div class="cardbtns">${custCnt[custKey(t)] > 1 ? `<button class="btn" data-lkquoteall="${esc(t.id)}" style="background:#ecfeff;border-color:#0e7490;color:#0e7490">📄 Báo giá cả khách (Excel)</button>` : ""}<button class="btn" data-lkquote="${esc(t.id)}">📄 Báo giá sửa chữa</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`));
+    $("#gdLkApprList").innerHTML = groupTkHtml(L, t => { const nc = custOpenTks(t).length; return tkCard(t, `<div class="cardbtns"><button class="btn" data-lkquote="${esc(t.id)}"${nc > 1 ? ` style="background:#ecfeff;border-color:#0e7490;color:#0e7490"` : ""}>📄 Báo giá sửa chữa${nc > 1 ? ` (cả khách · ${nc} món)` : ""}</button><button class="btn" data-lkswap="${esc(t.id)}" style="background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Đổi hàng bù tiền</button><button class="btn danger" data-lkaret="${esc(t.id)}">↩️ Không sửa – trả khách</button><button class="btn" data-lkano="${esc(t.id)}">✖ Kỹ thuật xem lại</button><button class="btn okb" data-lkaok="${esc(t.id)}">✓ Duyệt sửa</button></div>`); });
     bindCards($("#gdLkApprList"));
-    $("#gdLkApprList").querySelectorAll("[data-lkquoteall]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquoteall); if (!t) return; const k = custKey(t); openRepairQuoteCust(L.filter(x => custKey(x) === k)); });
-    $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) openRepairQuoteCust(grpOf(t)); });
+    $("#gdLkApprList").querySelectorAll("[data-lkquote]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkquote); if (t) openRepairQuoteCust(custOpenTks(t)); });
     $("#gdLkApprList").querySelectorAll("[data-lkswap]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkswap); if (t) openGdSwap(t); });
     $("#gdLkApprList").querySelectorAll("[data-lkaok]").forEach(b => b.onclick = e => { e.stopPropagation(); const t = tickets.find(x => x.id === b.dataset.lkaok); if (!t) return;
       openAct({title: "✓ Duyệt bệnh & giải pháp" + (t.lkAppr?.rows?.length ? " – xuất linh kiện" : ""), t, noteLabel: "Ghi chú cho Kỹ thuật (tùy chọn)", okText: "✓ Duyệt", okCls: "okb",
