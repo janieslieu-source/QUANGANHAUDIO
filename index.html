@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-26.148";
+window.APP_BUILD = "2026-12-26.149";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6929,15 +6929,17 @@ window.APP_BUILD = "2026-12-26.148";
         const needs = G.filter(x => x.type === "nhap" && !findStock(x.serial) && !findProduct(x.product)), pr0 = (G.find(x => x.product) || {}).product || "";
         return `<div class="kslot" style="margin-top:8px;border:1px solid rgba(124,58,237,.35);border-radius:12px;padding:8px 10px;background:#fff">
         <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">📦 ${lot ? "Lô " + esc(lot) : "Không ghi lô"} · ${G.length} yêu cầu${pr0 ? ` · <span class="sub">${esc(pr0)}</span>` : ""}</b>${G.length > 1 ? `<button type="button" class="btn sm pri" data-kslot="${esc(lot)}">✓ Duyệt cả lô (${G.length})</button>` : ""}</div>
-        ${needs.length ? `<div style="margin-top:6px;padding:8px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb"><div class="sub" style="color:#b45309;font-weight:700">⚠️ Tên "${esc(pr0 || "(trống)")}" chưa có trong kho – chọn 1 lần cho cả lô (${needs.length} máy):</div><input class="kslp" data-lot="${esc(lot)}" list="prodList" value="${esc(ksLotP[lot] || "")}" placeholder="🔍 Chạm để chọn tên sản phẩm trong kho" style="margin-top:4px;max-width:340px"></div>` : ""}
+        ${needs.length ? `<div style="margin-top:6px;padding:8px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb"><div class="sub" style="color:#b45309;font-weight:700">⚠️ Tên "${esc(pr0 || "(trống)")}" chưa có trong kho – chọn 1 lần cho cả lô (${needs.length} máy):</div><input class="kslp" data-lot="${esc(lot)}" list="prodList" value="${esc(ksLotP[lot] || "")}" placeholder="🔍 Tìm tên sản phẩm có sẵn trong kho" style="margin-top:4px;max-width:340px"><div style="margin-top:6px"><button type="button" class="btn sm" data-ksnew="${esc(lot)}" style="width:auto;background:#ecfccb;border-color:#65a30d;color:#3f6212">➕ Tạo sản phẩm mới theo tên này</button></div><div class="sub" style="margin-top:3px">Chọn tên có sẵn ở ô trên để GỘP vào sản phẩm cũ, hoặc bấm <b>➕ Tạo sản phẩm mới</b> nếu đây là mặt hàng mới (dùng tên app gửi, hoặc tên bạn gõ).</div></div>` : ""}
         ${G.map(x => `<div style="border-top:1px solid rgba(124,58,237,.18);padding:7px 0 2px"><div><span class="tag" style="background:rgba(124,58,237,.12);color:#7c3aed">${KS_LB[x.type] || esc(x.type)}</span> SN <b>${esc(x.serial)}</b>${(x.subs || []).length ? ` + <b>${x.subs.map(esc).join(" + ")}</b> <span class="sub">(bộ ${x.subs.length + 1} seri)</span>` : ""}${x.mac ? ` · 🖥️ MAC <b>${esc(x.mac)}</b>` : ""}${x.act ? ` · 🔑 Mã kích hoạt <b>${esc(x.act)}</b>` : ""}</div>
         <div class="sub">${x.type === "xuat" ? `khách <b>${esc(x.customer || "Khách lẻ")}</b> · ngày bán ${fmt(x.purchaseDate)} · BH ${Number(x.months) || 0} tháng · ` : ""}gửi ${fmtTime(x.at)}</div>
         <div class="btns" style="justify-content:flex-start;margin-top:4px"><button type="button" class="btn sm pri" data-ksok="${esc(x.id)}">✓ Duyệt</button><button type="button" class="btn sm" data-ksno="${esc(x.id)}">✖ Từ chối</button></div></div>`).join("")}</div>`; }).join("")}</div>`; }
-  async function ksApply(x, pName){
-    const sn = x.serial, now = new Date().toISOString(), st = findStock(sn), prod = pName || x.product, p = findProduct(prod);
+  async function ksApply(x, pName, allowNew){
+    const sn = x.serial, now = new Date().toISOString(), st = findStock(sn), prod = pName || x.product; let p = findProduct(prod);
     if (x.type === "nhap") {
       if (st) { const c = Object.assign({}, st, {updatedAt: now}); if (x.mac && (!st.mac || st.by === KS_BY)) c.mac = x.mac; if (x.act && (!st.actCode || st.by === KS_BY)) c.actCode = x.act; if (x.lot && !st.lot) c.lot = x.lot; if ((x.subs || []).length && !(st.subSerials || []).length) c.subSerials = x.subs; await put("st", c); }
-      else { if (!p) { toast(`Seri ${sn}: chọn đúng tên sản phẩm trong kho rồi bấm Duyệt`); throw new Error("x"); }
+      else { if (!p) { const nm = String(prod || "").trim();
+          if (allowNew && nm) { await put("pr", {id: prId(nm), name: nm, months: 12, code: "", noSerial: false, createdAt: now, by: actor()}); p = {name: nm, months: 12, code: ""}; }
+          else { toast(`Seri ${sn}: chọn tên có sẵn, hoặc bấm “➕ Tạo sản phẩm mới”`); throw new Error("x"); } }
         const sold = expenses.some(y => y.kind === "ksreq" && y.type === "xuat" && y.status === "ok" && keySN(y.serial) === keySN(sn));
         await put("st", Object.assign({id: stId(sn), serial: sn, product: p.name, months: p.months ?? 12, code: p.code || "", status: sold ? "out" : "in", importedAt: now, ref: "App Kho seri – lô " + (x.lot || ""), by: KS_BY, src: "khoseri", okBy: actor()},
           x.lot ? {lot: x.lot} : {}, x.mac ? {mac: x.mac} : {}, x.act ? {actCode: x.act} : {}, (x.subs || []).length ? {subSerials: x.subs} : {}, sold ? {outAt: now, outKind: "ban", orderCode: "Kho seri"} : {})); }
@@ -6958,13 +6960,20 @@ window.APP_BUILD = "2026-12-26.148";
     await put("ex", Object.assign({}, x, {status: "ok", doneBy: actor(), doneAt: now}, pName ? {product: pName} : {}));
   }
   document.addEventListener("click", async e => {
-    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"), lotB = e.target.closest("[data-kslot]"); if (!ok && !no && !all && !lotB) return;
+    const ok = e.target.closest("[data-ksok]"), no = e.target.closest("[data-ksno]"), all = e.target.closest("[data-ksall]"), lotB = e.target.closest("[data-kslot]"), newB = e.target.closest("[data-ksnew]"); if (!ok && !no && !all && !lotB && !newB) return;
     e.preventDefault(); e.stopPropagation();
     const pn = id => { const x = expenses.find(y => y.id === id); return (Array.from(document.querySelectorAll(".kslp")).find(i => i.dataset.lot === ((x && x.lot) || ""))?.value || "").trim(); };
     try {
       if (ok) { const x = expenses.find(y => y.id === ok.dataset.ksok); if (!x) return; ok.disabled = true; await ksApply(x, pn(x.id)); toast(`Đã duyệt ${KS_LB[x.type] || ""} SN ${x.serial}`); }
       else if (no) { const x = expenses.find(y => y.id === no.dataset.ksno); if (!x) return; const why = prompt(`Lý do từ chối SN ${x.serial}?`, ""); if (why === null) return;
         await put("ex", Object.assign({}, x, {status: "tu_choi", note: why.trim(), doneBy: actor(), doneAt: new Date().toISOString()})); toast(`Đã từ chối SN ${x.serial}`); }
+      else if (newB) { const lot = newB.dataset.ksnew, L = ksReqs().filter(x => (x.lot || "") === lot);
+        const typed = (Array.from(document.querySelectorAll(".kslp")).find(i => i.dataset.lot === lot)?.value || "").trim();
+        const nm = typed || (L.find(x => x.product) || {}).product || "";
+        if (!nm) { toast("Không có tên sản phẩm để tạo"); return; }
+        if (!L.length || !confirm(`Tạo sản phẩm mới “${nm}” và duyệt ${L.length} yêu cầu của lô này?`)) return; let n = 0; newB.disabled = true;
+        for (const x of L) { try { await ksApply(x, typed || x.product, true); n++; } catch(err){} }
+        toast(n === L.length ? `Đã tạo “${nm}” & duyệt ${n} yêu cầu` : `Đã duyệt ${n}/${L.length}`); if (n < L.length) newB.disabled = false; }
       else if (lotB) { const lot = lotB.dataset.kslot, L = ksReqs().filter(x => (x.lot || "") === lot); if (!L.length || !confirm(`Duyệt cả lô ${lot || ""} (${L.length} yêu cầu)?`)) return; let n = 0; lotB.disabled = true;
         for (const x of L) { try { await ksApply(x, pn(x.id)); n++; } catch(err){} }
         toast(n === L.length ? `Đã duyệt cả lô ${lot} (${n} yêu cầu)` : `Đã duyệt ${n}/${L.length} – chọn tên sản phẩm cho lô rồi bấm lại`); if (n < L.length) lotB.disabled = false; }
