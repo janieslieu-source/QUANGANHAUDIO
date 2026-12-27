@@ -980,7 +980,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-27.153";
+window.APP_BUILD = "2026-12-27.154";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -8022,9 +8022,17 @@ window.APP_BUILD = "2026-12-27.153";
     M.forEach(L => L.sort((a, b) => String(b.at).localeCompare(String(a.at))));
     return M; }
   // 📥 gom lịch sử NHẬP của mọi mặt hàng (ngày nhập + số lượng) – để hiện trên bảng Tồn kho
+  // TRÁNH ĐẾM 2 LẦN: hàng có dòng nhập số lượng (mv "nhap" qty>0) thì seri (st) không cộng thêm nữa;
+  // hàng nhập thẳng theo seri (không có mv qty) thì gộp seri theo ngày + lô thành 1 dòng.
   function inIndex(){ const M = new Map(), add = (k, e) => { if (!M.has(k)) M.set(k, []); M.get(k).push(e); };
-    moves.forEach(m => { if (m.kind === "seed" || m.ext || m.kind === "kiemke" || m.kind === "gan_seri" || m.kind === "chuyenkho" || !(Number(m.qty) > 0)) return; add(norm(m.product), {at: m.at, q: Number(m.qty), kind: m.kind, ref: m.ref || ""}); });
-    stock.forEach(x => { if (!x.importedAt) return; add(norm(x.product), {at: x.importedAt, q: 1, kind: "nhap", ref: lotOf(x) || x.ref || "", sn: x.serial}); });
+    const hasPosNhap = new Set();
+    moves.forEach(m => { if (m.kind === "seed" || m.ext || m.kind === "kiemke" || m.kind === "gan_seri" || m.kind === "chuyenkho" || !(Number(m.qty) > 0)) return;
+      const k = norm(m.product); if (m.kind === "nhap") hasPosNhap.add(k); add(k, {at: m.at, q: Number(m.qty), kind: m.kind, ref: m.ref || ""}); });
+    const grp = new Map();   // gộp seri theo ngày + lô (chỉ với hàng không có dòng nhập số lượng)
+    stock.forEach(x => { if (!x.importedAt) return; const k = norm(x.product); if (hasPosNhap.has(k)) return;
+      const lot = lotOf(x) || x.ref || "", gk = k + "||" + String(x.importedAt).slice(0, 10) + "||" + lot;
+      if (!grp.has(gk)) grp.set(gk, {k, at: x.importedAt, q: 0, kind: "nhap", ref: lot}); grp.get(gk).q++; });
+    grp.forEach(e => add(e.k, {at: e.at, q: e.q, kind: "nhap", ref: e.ref}));
     M.forEach(L => L.sort((a, b) => String(b.at).localeCompare(String(a.at))));
     return M; }
   // dòng gọn "📥 Nhập gần đây" cho 1 mặt hàng (tổng nhập + n lần gần nhất) – dùng trong bảng Tồn kho
