@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-28.159";
+window.APP_BUILD = "2026-12-28.160";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -2081,20 +2081,29 @@ window.APP_BUILD = "2026-12-28.159";
       toast(`Đã lưu mã kích hoạt vào sổ – SN ${sn}`); setTimeout(refreshRecv, 200); }};
     open("actBg"); setTimeout(() => A.ac1.focus(), 150); });
   // 🔑 Ghi / sửa mã kích hoạt + Máy MAC cho seri ĐANG CÒN TRONG KHO (chi tiết tồn kho) → lưu vào kho (st) + sổ bảo hành (reg) để hiện ở cả Tồn kho và Xuất kho
-  document.addEventListener("click", e => { const b = e.target.closest("[data-stact]"); if (!b) return; e.preventDefault();
-    const sn = b.dataset.stact, x = findStock(sn); if (!x) return;
+  function openStAct(sn){
+    const x = findStock(sn); if (!x) return;
     const A = $("#actForm"), a1 = String(x.actCodeNew || x.actCode || "").trim(), mc = String(x.mac || (findReg(sn) || {}).mac || "").trim();
+    // seri kế tiếp cùng sản phẩm còn trong kho (để "Lưu & máy tiếp theo" tự nhảy qua)
+    const list = inStock(x.product), idx = list.findIndex(s => keySN(s.serial) === keySN(x.serial));
+    const nextSn = idx >= 0 && idx < list.length - 1 ? list[idx + 1].serial : null;
+    const pos = idx >= 0 ? `máy ${idx + 1}/${list.length}` : "";
     A.innerHTML = `<div class="grab"></div><h2>🔑 ${a1 || mc ? "Sửa" : "Ghi"} mã kích hoạt / Máy MAC</h2>
-      <div style="margin-bottom:6px"><b>${esc(x.product || "")}</b> <span class="sub">SN ${esc(sn)}</span></div>
+      <div style="margin-bottom:6px"><b>${esc(x.product || "")}</b> <span class="sub">SN ${esc(sn)}${pos ? " · " + pos : ""}</span></div>
       <label>🔑 Mã kích hoạt</label><input name="ac1" inputmode="numeric" autocomplete="off" value="${esc(a1)}" placeholder="VD: 233594">
       <label>🖥️ Máy MAC <span class="sub">(nếu có)</span></label><input name="mc" autocomplete="off" value="${esc(mc)}" placeholder="VD: AA:BB:CC:11:22:33">
-      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu</button></div>`;
+      ${nextSn ? `<div class="sub" style="margin-top:4px">➡️ Còn ${list.length - idx - 1} máy nữa – bấm <b>Lưu & máy tiếp theo</b> để seri tự nhảy qua, khỏi chọn lại.</div>` : `<div class="sub" style="margin-top:4px">Đây là máy cuối cùng.</div>`}
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button>${nextSn ? `<button type="button" class="btn" id="stActNext" style="background:#ecfdf5;border-color:#10b981;color:#047857">💾 Lưu & máy tiếp ➡️</button>` : ""}<button type="submit" class="btn pri">💾 Lưu${nextSn ? " & đóng" : ""}</button></div>`;
+    let goNext = false;
     actCtx = {run: async () => { const v1 = A.ac1.value.trim(), vm = A.mc.value.trim(), now = new Date().toISOString();
       if (!v1 && !vm) { toast("Gõ mã kích hoạt hoặc Máy MAC"); throw new Error("x"); }
       await put("st", Object.assign({}, x, {actCode: v1, mac: vm, actBy: actor(), actAt: now}));
       const r = findReg(sn); if (r && r.id && !r.fromFile) await put("reg", Object.assign({}, r, {actCode: v1, mac: vm, actBy: actor(), actAt: now, updatedAt: now}));
-      toast(`Đã lưu mã kích hoạt – SN ${sn}`); }, after: () => showStockOf(x.product)};
-    close("detailBg"); open("actBg"); setTimeout(() => A.ac1.focus(), 150); });
+      toast(`Đã lưu mã kích hoạt – SN ${sn}`); }, after: () => { if (goNext && nextSn) openStAct(nextSn); else showStockOf(x.product); }};
+    close("detailBg"); open("actBg"); setTimeout(() => (a1 ? A.mc : A.ac1).focus(), 150);
+    const nb = $("#stActNext"); if (nb) nb.onclick = () => { goNext = true; A.requestSubmit(); };
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-stact]"); if (!b) return; e.preventDefault(); openStAct(b.dataset.stact); });
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
