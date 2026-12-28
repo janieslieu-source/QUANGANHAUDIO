@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-28.155";
+window.APP_BUILD = "2026-12-28.156";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -8243,8 +8243,18 @@ window.APP_BUILD = "2026-12-28.155";
     try {
       await loadScript("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
       const wb = window.XLSX.read(await file.arrayBuffer(), {type: "array", raw: false});
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      return window.XLSX.utils.sheet_to_json(ws, {header: 1, raw: false, defval: ""});
+      // chọn SHEET giống bảng tồn kho nhất (file nhiều tab: ưu tiên tab có cột TÊN + số lượng/seri, nhiều dòng nhất) thay vì luôn lấy tab đầu
+      const NK = ["ten", "san pham", "product", "hang", "model"], QK = ["ton", "so luong", "sl", "qty", "quantity", "seri", "serial", "imei", "bao hanh"];
+      let best = [], bestScore = -1;
+      for (const nm of wb.SheetNames) {
+        let rows = window.XLSX.utils.sheet_to_json(wb.Sheets[nm], {header: 1, raw: false, defval: ""});
+        rows = rows.map(r => r.map(c => String(c ?? "").trim())).filter(r => r.some(Boolean));
+        if (!rows.length) continue;
+        const hdr = rows.slice(0, 15).some(r => { const c = r.map(norm); const ni = c.findIndex(x => NK.some(k => x.includes(k))); return ni >= 0 && c.some((x, j) => j !== ni && QK.some(k => x.includes(k))); });
+        const score = (hdr ? 1e6 : 0) + rows.length;
+        if (score > bestScore) { bestScore = score; best = rows; }
+      }
+      return best;
     } catch(e) {
       if (isCsv) return parseCSV(await file.text());
       throw new Error("Không đọc được file Excel. Kiểm tra mạng, hoặc lưu file dạng CSV rồi thử lại.");
@@ -8253,13 +8263,23 @@ window.APP_BUILD = "2026-12-28.155";
   function mapRows(rows){
     rows = rows.map(r => r.map(c => String(c ?? "").trim())).filter(r => r.some(Boolean));
     if (!rows.length) return [];
-    const h = rows[0].map(norm);
+    const NAMEK = ["ten", "san pham", "product", "hang", "model"], QTYK = ["ton thuc te", "ton cuoi", "so luong", "sl", "qty", "quantity", "ton kho", "ton"];
+    const OTHERK = [...QTYK, "seri", "serial", "imei", "bao hanh", "ma hang", "ma sp", "sku"];
+    // tìm ĐÚNG dòng tiêu đề trong 15 dòng đầu (file app xuất ra có mấy dòng tên công ty / tiêu đề ở đầu);
+    // dòng tiêu đề thật phải có cột TÊN và cột số lượng/seri ở 2 ô KHÁC nhau (tránh dính dòng tiêu đề 1 ô như "TỒN KHO THỰC TẾ – TẤT CẢ MẶT HÀNG")
+    let hi = -1;
+    for (let i = 0; i < Math.min(15, rows.length); i++) { const c = rows[i].map(norm);
+      const ni = c.findIndex(x => NAMEK.some(k => x.includes(k)));
+      const qi = c.findIndex((x, j) => j !== ni && OTHERK.some(k => x.includes(k)));
+      if (ni >= 0 && qi >= 0) { hi = i; break; } }
+    const h = (hi >= 0 ? rows[hi] : rows[0]).map(norm);
     const find = (...keys) => h.findIndex(x => keys.some(k => x.includes(k)));
-    let iSn = find("seri", "serial", "imei", "s/n"), iMo = find("bao hanh", "warranty", "bh"), iQty = find("so luong", "sl", "qty", "quantity", "ton"), iLink = find("link", "url", "tham khao", "website");
+    const findPri = keys => { for (const k of keys) { const i = h.findIndex(x => x.includes(k)); if (i >= 0) return i; } return -1; };
+    let iSn = find("seri", "serial", "imei", "s/n"), iMo = find("bao hanh", "warranty", "bh"), iQty = findPri(QTYK), iLink = find("link", "url", "tham khao", "website");
     let iCode = h.findIndex((x, i) => i !== iQty && ["ma hang", "ma sp", "sku", "code", "ma"].some(k => x.includes(k)));
-    let iName = h.findIndex((x, i) => i !== iCode && i !== iSn && i !== iMo && i !== iQty && i !== iLink && ["ten", "san pham", "product", "hang", "model"].some(k => x.includes(k)));
-    let start = 1;
-    if (iSn < 0 && iName < 0 && iQty < 0) {   // không có dòng tiêu đề
+    let iName = h.findIndex((x, i) => i !== iCode && i !== iSn && i !== iMo && i !== iQty && i !== iLink && NAMEK.some(k => x.includes(k)));
+    let start = hi >= 0 ? hi + 1 : 1;
+    if (hi < 0 && iSn < 0 && iName < 0 && iQty < 0) {   // không có dòng tiêu đề
       start = 0; iName = 0;
       const col1 = rows.map(r => r[1] || "").filter(Boolean);
       if (col1.length && col1.every(v => /^\d{1,6}$/.test(v.replace(/[.,\s]/g, "")) && !snOk(v))) { iQty = 1; iSn = -1; iMo = -1; iCode = -1; }   // Tên | Số lượng
@@ -8325,7 +8345,8 @@ window.APP_BUILD = "2026-12-28.155";
     items = items.filter(x => x.name);
     if (!items.length) { toast("File không có tên sản phẩm"); return; }
     const fileMap = new Map();
-    items.forEach(x => { const k = norm(x.name); const c = fileMap.get(k) || {name: x.name, q: 0}; c.q += x.serial ? 1 : (Number(x.qty) || 0); fileMap.set(k, c); });
+    items.forEach(x => { const k = norm(x.name); const c = fileMap.get(k) || {name: x.name, q: 0}; const qn = Number(x.qty) || 0;
+      c.q += qn || (x.serial && snOk(x.serial) ? 1 : 0); fileMap.set(k, c); });   // ưu tiên số lượng; chỉ đếm seri khi là seri thật (không nhầm cột "số seri còn kho")
     const changes = [], zeros = [];
     fileMap.forEach(c => { const ex = findProduct(c.name), nm = ex ? ex.name : c.name, cur = stockOf(nm) || 0; if (c.q !== cur) changes.push({name: nm, cur, to: c.q, d: c.q - cur, isNew: !ex}); });
     productNames().forEach(n => { if (!fileMap.has(norm(n)) && (stockOf(n) || 0) !== 0) zeros.push({name: n, cur: stockOf(n) || 0}); });
@@ -8339,7 +8360,7 @@ window.APP_BUILD = "2026-12-28.155";
         <div class="stat c-ok"><b>${changes.length}</b><span>Sẽ thay đổi tồn</span></div>
         <div class="stat ${zeros.length ? "c-bad" : ""}"><b>${zeros.length}</b><span>Không có trong file</span></div></div>
       ${changes.length ? `<div class="sub" style="font-weight:600;margin-top:6px">Thay đổi tồn (${changes.length}):</div><div class="sub" style="max-height:140px;overflow:auto;margin-top:2px">${changes.slice(0, 60).map(c => `• ${esc(c.name)}: ${c.cur} → <b>${c.to}</b> <span style="color:${c.d < 0 ? "var(--bad)" : "var(--ok)"}">(${c.d > 0 ? "+" : ""}${c.d})</span>${c.isNew ? " 🆕" : ""}`).join("<br>")}${changes.length > 60 ? "<br>… và " + (changes.length - 60) + " mặt hàng khác" : ""}</div>` : `<div class="sub" style="margin-top:6px;color:var(--ok)">Tồn hiện tại đã khớp file – không có thay đổi.</div>`}
-      ${zeros.length ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--badbg);padding:8px;border-radius:8px"><input type="checkbox" id="kkZero" checked style="width:auto"><span style="color:var(--bad);font-size:14px"><b>⚠️ Đưa ${zeros.length} mặt hàng KHÔNG có trong file về 0</b><br><span class="sub" style="color:var(--ink)">${zeros.slice(0, 25).map(z => esc(z.name) + " (" + z.cur + "→0)").join(", ")}${zeros.length > 25 ? "…" : ""}</span></span></label>` : ""}
+      ${zeros.length ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--badbg);padding:8px;border-radius:8px"><input type="checkbox" id="kkZero" style="width:auto"><span style="color:var(--bad);font-size:14px"><b>⚠️ Đưa ${zeros.length} mặt hàng KHÔNG có trong file về 0</b> (mặc định TẮT cho an toàn – chỉ bật khi chú chắc chắn)<br><span class="sub" style="color:var(--ink)">Kiểm tra: nếu mặt hàng dưới đây <b>ĐANG CÓ</b> trong file của chú thì ĐỪNG bật (do khác tên/cách viết). Danh sách: ${zeros.slice(0, 25).map(z => esc(z.name) + " (" + z.cur + "→0)").join(", ")}${zeros.length > 25 ? "…" : ""}</span></span></label>` : ""}
       <div class="sub" id="kkProg" style="margin-top:8px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri" ${changes.length || zeros.length ? "" : "disabled"}>✅ Đặt lại tồn theo file</button></div>`;
     actCtx = {run: async () => {
