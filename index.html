@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-28.158";
+window.APP_BUILD = "2026-12-28.159";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1154,6 +1154,8 @@ window.APP_BUILD = "2026-12-28.158";
   const fmtTime = s => { if(!s) return ""; const d = new Date(s); return d.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}) + " " + fmt(iso(d)); };
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d");
   const keySN = s => String(s||"").trim().toUpperCase().replace(/\s+/g,"");
+  // 📺 Màn hình Tomko: 1 bộ = 2 seri (seri màn hình + seri chân đế). Loại trừ "chân đế màn hình Tomko" bán rời.
+  const isTomkoMon = name => { const n = norm(name || ""); return n.includes("tomko") && n.includes("man hinh") && !n.includes("chan de"); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
   const code = () => { const d = iso(new Date()).replace(/-/g,"").slice(2); return "PN" + d + "-" + Math.random().toString(36).slice(2,5).toUpperCase(); };
   const daysSince = s => Math.max(0, Math.round((today() - new Date(String(s).slice(0,10)+"T00:00:00")) / 86400000));
@@ -4597,7 +4599,7 @@ window.APP_BUILD = "2026-12-28.158";
     const L = () => T.value.split(/\n+/).map(x => x.trim()).filter(Boolean);   // mỗi DÒNG = 1 bộ (có thể nhiều seri cách nhau "-")
     const allSns = () => L().flatMap(line => snParts(line));
     // số seri mỗi bộ theo tên sản phẩm: HDMI không dây 1-1 = 2, 1-2 = 3, còn lại = 1
-    const snPerSet = name => { const n = norm(name || ""); if (/1\s*-\s*2/.test(n)) return 3; if (/1\s*-\s*1/.test(n)) return 2; return 1; };
+    const snPerSet = name => { if (isTomkoMon(name)) return 2; const n = norm(name || ""); if (/1\s*-\s*2/.test(n)) return 3; if (/1\s*-\s*1/.test(n)) return 2; return 1; };
     const rowEls = () => [...document.querySelectorAll("#saRows .sarow")];
     const rowSns = () => rowEls().map(r => r.querySelector(".sasn").value.trim()).filter(Boolean);
     const saMerge = new Map();   // seri (keySN) → bản ghi st đã có mà người dùng chọn GỘP (ghi đè thông tin mới)
@@ -7242,8 +7244,9 @@ window.APP_BUILD = "2026-12-28.158";
       F5.querySelectorAll(`.xksnt[data-i="${i}"] button`).forEach(b => b.classList.toggle("on", (b.dataset.v === "1") === (m !== "khong")));
       F5.querySelector(`.xkmode[data-i="${i}"]`)?.classList.toggle("hide", m === "khong" || !!l.direct);
       F5.querySelector(`.xksn[data-i="${i}"]`).classList.toggle("hide", m === "khong");
-      F5.querySelector(`.xksn[data-i="${i}"] .xklbl`).textContent = m === "anh" ? `Số seri (quét / đọc từ ảnh / gõ – kiểm tra lại, có thể sửa) – tối đa ${needOf(i) * snPerOf(l.product)} seri`
-        : `Số seri ${l.months ? "*" : "(nếu có)"} – mỗi dòng 1 seri, cần ${needOf(i) * snPerOf(l.product)} seri${snPerOf(l.product) > 1 ? ` (${needOf(i)} bộ × ${snPerOf(l.product)} seri)` : ""}${giftOf(i) ? ` (gồm ${eq(i)} bán + ${giftOf(i)} tặng)` : ""} (${SN_HINT})`;
+      const tmk = isTomkoMon(l.product) ? " 📺 Màn hình Tomko: mỗi bộ gồm 2 seri – seri MÀN HÌNH rồi seri CHÂN ĐẾ (mỗi seri 1 dòng)." : "";
+      F5.querySelector(`.xksn[data-i="${i}"] .xklbl`).textContent = (m === "anh" ? `Số seri (quét / đọc từ ảnh / gõ – kiểm tra lại, có thể sửa) – tối đa ${needOf(i) * snPerOf(l.product)} seri`
+        : `Số seri ${l.months ? "*" : "(nếu có)"} – mỗi dòng 1 seri, cần ${needOf(i) * snPerOf(l.product)} seri${snPerOf(l.product) > 1 ? ` (${needOf(i)} bộ × ${snPerOf(l.product)} seri)` : ""}${giftOf(i) ? ` (gồm ${eq(i)} bán + ${giftOf(i)} tặng)` : ""} (${SN_HINT})`) + tmk;
       F5.querySelector(`.xkph[data-i="${i}"]`).classList.toggle("hide", m === "khong");
       if (m === "khong") F5.querySelector(`.xkrowsW[data-i="${i}"]`)?.classList.add("hide");
       F5.querySelector(`.xkhint[data-i="${i}"]`).textContent = l.direct ? "" : XKHINT[m] + (m === "khong" && l.months ? " Seri không được ghi vào sổ bảo hành tự động." : "");
@@ -7619,6 +7622,7 @@ window.APP_BUILD = "2026-12-28.158";
   const findStock = sn => { const k = keySN(sn); return stock.find(x => keySN(x.serial) === k) || stock.find(x => (x.subSerials || []).some(y => keySN(y) === k)); };
   // hàng theo BỘ: 1 sản phẩm có nhiều số seri (VD bộ HDMI không dây 1-2 = 3 seri, 1-4 = 5 seri)
   const snPerOf = name => { const p = findProduct(name); if (p && Number(p.snPer) > 0) return Number(p.snPer);
+    if (isTomkoMon(name)) return 2;   // màn hình Tomko: seri màn + seri chân đế
     const m = String(name || "").match(/(?:^|[^\d])1\s*(?:[-–]|ra)\s*([1-8])(?!\d)/i); return m && /hdmi|không dây|khong day|wireless|bộ|bo /i.test(name) ? 1 + Number(m[1]) : 1; };
   const inStock = name => stock.filter(x => x.status === "in" && norm(x.product) === norm(name)).sort((a,b) => (a.importedAt||"").localeCompare(b.importedAt||"") || String(a.serial).localeCompare(String(b.serial)));
   // 📦 Lô (đợt nhập) – ghi chú gắn cho từng seri lúc nhập / bổ sung seri
