@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-28.156";
+window.APP_BUILD = "2026-12-28.157";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -8344,12 +8344,15 @@ window.APP_BUILD = "2026-12-28.156";
     try { items = mapRows(await readSheet(file)); } catch(err){ toast(err.message || "Không đọc được file"); return; }
     items = items.filter(x => x.name);
     if (!items.length) { toast("File không có tên sản phẩm"); return; }
+    const nk = s => norm(s).replace(/\s+/g, " ").trim();   // khớp tên BỎ QUA dấu cách thừa / đầu-cuối (vd "Bo cảm ứng  màn hình" = "Bo cảm ứng màn hình")
     const fileMap = new Map();
-    items.forEach(x => { const k = norm(x.name); const c = fileMap.get(k) || {name: x.name, q: 0}; const qn = Number(x.qty) || 0;
+    items.forEach(x => { const k = nk(x.name); const c = fileMap.get(k) || {name: x.name.replace(/\s+/g, " ").trim(), q: 0}; const qn = Number(x.qty) || 0;
       c.q += qn || (x.serial && snOk(x.serial) ? 1 : 0); fileMap.set(k, c); });   // ưu tiên số lượng; chỉ đếm seri khi là seri thật (không nhầm cột "số seri còn kho")
+    const prByNk = new Map();   // nk -> tên sản phẩm đang có trong app, để khớp dù khác dấu cách
+    productNames().forEach(n => { const k = nk(n); if (!prByNk.has(k)) prByNk.set(k, n); });
     const changes = [], zeros = [];
-    fileMap.forEach(c => { const ex = findProduct(c.name), nm = ex ? ex.name : c.name, cur = stockOf(nm) || 0; if (c.q !== cur) changes.push({name: nm, cur, to: c.q, d: c.q - cur, isNew: !ex}); });
-    productNames().forEach(n => { if (!fileMap.has(norm(n)) && (stockOf(n) || 0) !== 0) zeros.push({name: n, cur: stockOf(n) || 0}); });
+    fileMap.forEach((c, k) => { const nm = prByNk.get(k) || c.name, cur = stockOf(nm) || 0; if (c.q !== cur) changes.push({name: nm, cur, to: c.q, d: c.q - cur, isNew: !prByNk.has(k)}); });
+    productNames().forEach(n => { if (!fileMap.has(nk(n)) && (stockOf(n) || 0) !== 0) zeros.push({name: n, cur: stockOf(n) || 0}); });
     const totFile = [...fileMap.values()].reduce((a, c) => a + c.q, 0);
     const F = $("#actForm");
     F.innerHTML = `<div class="grab"></div><h2>📋 Đặt lại tồn kho theo file</h2>
