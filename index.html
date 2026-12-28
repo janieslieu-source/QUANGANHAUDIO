@@ -720,7 +720,10 @@
         <div class="btns" style="flex-wrap:wrap;margin-top:10px">
           <label class="btn pri" for="stockFile" style="text-align:center">📥 Nhập hàng từ file Excel</label>
           <button class="btn" id="stockTpl" type="button">📄 Tải file mẫu</button>
+          <label class="btn" for="kkFile" style="text-align:center;background:#fef3c7;border-color:#d97706;color:#92400e">📋 Kiểm kê – đặt lại tồn theo file</label>
         </div>
+        <div class="sub" style="margin:2px 0 6px;color:#92400e">📋 <b>Đặt lại tồn theo file</b>: tồn kho sẽ bằng ĐÚNG số trong file (không cộng dồn, chạy lại không bị double). Mặt hàng có tồn mà KHÔNG có trong file sẽ về 0. Dùng khi muốn làm sạch tồn cũ và đặt lại theo kiểm kê thực tế.</div>
+        <input type="file" id="kkFile" accept=".xlsx,.xls,.csv,text/csv" style="display:none">
         <div class="row" style="align-items:center;gap:8px;margin:6px 0 4px"><input type="date" id="stXlsDay" style="width:auto;padding:7px 9px;font-size:14px"><button class="btn pri" id="stXls" type="button" style="flex:1">📊 Xuất Excel tồn kho cuối ngày</button></div>
         <div class="sub" style="margin-bottom:6px">Tồn kho đã tự trừ hàng xuất bán / linh kiện / đổi bảo hành. File gồm: tồn đầu ngày, nhập, xuất trong ngày, tồn cuối ngày, danh sách seri còn trong kho, chi tiết hàng xuất.</div>
         <input type="file" id="stockFile" accept=".xlsx,.xls,.csv,text/csv" style="display:none">
@@ -980,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-27.154";
+window.APP_BUILD = "2026-12-28.155";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -8309,6 +8312,47 @@ window.APP_BUILD = "2026-12-27.154";
       const mvList = [...names.values()].filter(c => c.q > 0).map(c => ({id: "mv_" + uid(), product: (prList.find(p => norm(p.name) === norm(c.name)) || c).name, qty: c.q, at: now, kind: "nhap", ref: file.name}));
       if (mvList.length) await putMany("mv", mvList);
       toast(`Đã nhập ${stList.length} seri${mvList.length ? `, ${mvList.reduce((a,m) => a + m.qty, 0)} hàng không seri` : ""}, ${prList.length} mặt hàng`);
+    }};
+    open("actBg");
+  });
+
+  // 📋 Kiểm kê – ĐẶT LẠI tồn theo file (không cộng dồn): tồn = đúng số trong file; mặt hàng không có trong file → về 0 (tùy chọn)
+  $("#kkFile") && $("#kkFile").addEventListener("change", async e => {
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    toast("Đang đọc file…");
+    let items;
+    try { items = mapRows(await readSheet(file)); } catch(err){ toast(err.message || "Không đọc được file"); return; }
+    items = items.filter(x => x.name);
+    if (!items.length) { toast("File không có tên sản phẩm"); return; }
+    const fileMap = new Map();
+    items.forEach(x => { const k = norm(x.name); const c = fileMap.get(k) || {name: x.name, q: 0}; c.q += x.serial ? 1 : (Number(x.qty) || 0); fileMap.set(k, c); });
+    const changes = [], zeros = [];
+    fileMap.forEach(c => { const ex = findProduct(c.name), nm = ex ? ex.name : c.name, cur = stockOf(nm) || 0; if (c.q !== cur) changes.push({name: nm, cur, to: c.q, d: c.q - cur, isNew: !ex}); });
+    productNames().forEach(n => { if (!fileMap.has(norm(n)) && (stockOf(n) || 0) !== 0) zeros.push({name: n, cur: stockOf(n) || 0}); });
+    const totFile = [...fileMap.values()].reduce((a, c) => a + c.q, 0);
+    const F = $("#actForm");
+    F.innerHTML = `<div class="grab"></div><h2>📋 Đặt lại tồn kho theo file</h2>
+      <div class="sub">File: <b>${esc(file.name)}</b> · ${fileMap.size} mặt hàng · tổng <b>${totFile.toLocaleString("vi-VN")}</b> cái</div>
+      <div class="reason" style="background:rgba(217,119,6,.1);color:#92400e;margin:8px 0">Tồn kho sẽ <b>bằng ĐÚNG số trong file</b> (không cộng dồn, chạy lại không bị double). Giữ nguyên lịch sử nhập/xuất, bán hàng, công nợ.</div>
+      <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:6px 0">
+        <div class="stat c-info"><b>${fileMap.size}</b><span>Mặt hàng trong file</span></div>
+        <div class="stat c-ok"><b>${changes.length}</b><span>Sẽ thay đổi tồn</span></div>
+        <div class="stat ${zeros.length ? "c-bad" : ""}"><b>${zeros.length}</b><span>Không có trong file</span></div></div>
+      ${changes.length ? `<div class="sub" style="font-weight:600;margin-top:6px">Thay đổi tồn (${changes.length}):</div><div class="sub" style="max-height:140px;overflow:auto;margin-top:2px">${changes.slice(0, 60).map(c => `• ${esc(c.name)}: ${c.cur} → <b>${c.to}</b> <span style="color:${c.d < 0 ? "var(--bad)" : "var(--ok)"}">(${c.d > 0 ? "+" : ""}${c.d})</span>${c.isNew ? " 🆕" : ""}`).join("<br>")}${changes.length > 60 ? "<br>… và " + (changes.length - 60) + " mặt hàng khác" : ""}</div>` : `<div class="sub" style="margin-top:6px;color:var(--ok)">Tồn hiện tại đã khớp file – không có thay đổi.</div>`}
+      ${zeros.length ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--badbg);padding:8px;border-radius:8px"><input type="checkbox" id="kkZero" checked style="width:auto"><span style="color:var(--bad);font-size:14px"><b>⚠️ Đưa ${zeros.length} mặt hàng KHÔNG có trong file về 0</b><br><span class="sub" style="color:var(--ink)">${zeros.slice(0, 25).map(z => esc(z.name) + " (" + z.cur + "→0)").join(", ")}${zeros.length > 25 ? "…" : ""}</span></span></label>` : ""}
+      <div class="sub" id="kkProg" style="margin-top:8px"></div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri" ${changes.length || zeros.length ? "" : "disabled"}>✅ Đặt lại tồn theo file</button></div>`;
+    actCtx = {run: async () => {
+      const doZero = !($("#kkZero") && !$("#kkZero").checked);
+      if (zeros.length && doZero && !confirm(`Đặt lại tồn theo file?\n• ${changes.length} mặt hàng đổi tồn\n• ${zeros.length} mặt hàng KHÔNG có trong file sẽ về 0\nKhông lấy lại được – tiếp tục?`)) throw new Error("x");
+      const now = new Date().toISOString(), ref = "Kiểm kê đặt lại theo file: " + file.name;
+      const newPr = changes.filter(c => c.isNew).map(c => ({id: prId(c.name), name: c.name, months: 12, noSerial: true, createdAt: now, updatedAt: now}));
+      if (newPr.length) await putMany("pr", newPr);
+      const mv = changes.map(c => ({id: "mv_" + uid(), product: c.name, qty: c.d, at: now, kind: "kiemke", ref, by: actor()}))
+        .concat(doZero ? zeros.map(z => ({id: "mv_" + uid(), product: z.name, qty: -z.cur, at: now, kind: "kiemke", ref: ref + " (không có trong file – về 0)", by: actor()})) : []);
+      if (mv.length) await putMany("mv", mv, n => { $("#kkProg").textContent = `Đang cập nhật… ${n}/${mv.length}`; });
+      toast(`Đã đặt lại tồn theo file: ${changes.length} mặt hàng${doZero && zeros.length ? `, ${zeros.length} về 0` : ""}`);
+      try { renderWH(); } catch(err){}
     }};
     open("actBg");
   });
