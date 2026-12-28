@@ -384,7 +384,7 @@
     <div class="top">
       <h1 class="t" id="appTitle">Bảo hành sửa chữa</h1>
       <div class="hright">
-        <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">…</span></div>
+        <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">…</span><span id="verTxt" style="opacity:.55;font-size:10px;margin-left:6px"></span></div>
         <button class="iconbtn" id="bell" aria-label="Thông báo">🔔<span class="cnt hide" id="bellCnt">0</span></button>
         <button class="iconbtn" id="logout">Thoát</button>
       </div>
@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-28.157";
+window.APP_BUILD = "2026-12-28.158";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1484,6 +1484,7 @@ window.APP_BUILD = "2026-12-28.157";
     soon ? renderSoon() : renderAll();
   }
   const setSync = (on, txt) => { $("#dot").classList.toggle("on", on); $("#syncTxt").textContent = txt; };
+  try { const v = $("#verTxt"); if (v) v.textContent = "b" + window.APP_BUILD; } catch(e){}   // hiện số bản để dễ kiểm tra đã lên bản mới chưa
 
   let exLoaded = false, exWaitOff = false, ccLive = null;   // exLoaded: đã nhận dữ liệu chấm công từ máy chủ · ccLive: vẽ lại màn hình chấm công đang mở
   async function initDb(){
