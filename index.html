@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-28.160";
+window.APP_BUILD = "2026-12-29.161";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -7453,6 +7453,13 @@ window.APP_BUILD = "2026-12-28.160";
         if (modes[i] === "anh" && !n && !F5.querySelector(`.xkph[data-i="${i}"]`)._photos().length && !(act && (acts[i].filter(Boolean).length || macs[i].filter(Boolean).length))) { xkToast(`${l.product}: quét / gõ seri hoặc chụp ít nhất 1 ảnh seri để đối chiếu`); throw new Error("x"); }
         if (modes[i] === "anh" && n > q) { xkToast(`${l.product}: chỉ cần ${q} seri nhưng đang có ${n} – xóa bớt seri đọc thừa`); F5.querySelector(`.sn[data-i="${i}"]`).focus(); throw new Error("x"); }
       }
+      // ⚠️ Đầu / box: mới nhập ÍT seri hơn số lượng → HỎI LẠI trước khi xuất (tránh lỡ xuất khi chưa gõ xong seri)
+      if (!early) { const shortAct = [];
+        for (let i = 0; i < serials.length; i++) { const l = o.lines[i];
+          if (l.direct || modes[i] === "khong" || !hasAct(l.product) || !l.months) continue;
+          const entered = Math.max(serials[i].length, acts[i].filter(Boolean).length, macs[i].filter(Boolean).length);
+          if (entered < needOf(i)) shortAct.push(`• ${l.product}: mới nhập ${entered}/${needOf(i)} máy`); }
+        if (shortAct.length && !confirm(`⚠️ CHƯA NHẬP ĐỦ SERI:\n${shortAct.join("\n")}\n\nVẫn XUẤT KHO và chuyển sang Vận chuyển?\n\nBấm Hủy để gõ tiếp seri cho đủ.\n(Nếu xuất, seri còn thiếu bổ sung sau ở Tồn kho → ➕ Ghi mã)`)) { xkToast("Chưa xuất – gõ tiếp seri cho đủ số lượng"); F5.querySelector(`.sn[data-i="${shortAct.length ? (o.lines.findIndex(l => hasAct(l.product))) : 0}"]`)?.focus(); throw new Error("x"); } }
       const badSn = rawAll.filter(x => !okSn(x));
       if (badSn.length) { xkToast(`Seri sai định dạng: ${badSn.join(", ")} – phải ${SN_HINT}`); throw new Error("x"); }
       const all = rawAll.map(keySN), dup = all.find((x, k) => all.indexOf(x) !== k);
