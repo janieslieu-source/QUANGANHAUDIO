@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-29.161";
+window.APP_BUILD = "2026-12-29.162";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5177,11 +5177,13 @@ window.APP_BUILD = "2026-12-29.161";
     let wo = orders.filter(o => o.stage === "cho_vc").sort((a,b) => (isUrgent(b) - isUrgent(a)) || (a.updatedAt||"").localeCompare(b.updatedAt||""));
     $("#vcOdCnt").textContent = wo.length ? `(${wo.length})` : ""; { const e = $("#vcbOd"); if (e) { e.textContent = wo.length; e.classList.toggle("hide", !wo.length); } }
     if (q) wo = wo.filter(o => norm([o.code,o.customer,o.phone,orderSummary(o),(o.lines||[]).flatMap(l=>l.serials||[]).join(" ")].join(" ")).includes(q));
-    $("#vcOdList").innerHTML = wo.length ? wo.map(o => odCard(o, `<div class="cardbtns"><button class="btn pri" data-ship="${esc(o.id)}">🚚 Gửi hàng</button><button class="btn okb" data-vcadd="${esc(o.id)}">🛒 Khách mua thêm</button><button class="btn" data-vcret="${esc(o.id)}" style="color:var(--bad);border-color:var(--bad)">↩️ Trả lại / 🔄 Đổi hàng</button></div>`)).join("")
+    $("#vcOdList").innerHTML = wo.length ? wo.map(o => { const needSn = odNeedSn(o);
+      return odCard(o, `<div class="cardbtns"><button class="btn pri" data-ship="${esc(o.id)}">🚚 Gửi hàng</button><button class="btn okb" data-vcadd="${esc(o.id)}">🛒 Khách mua thêm</button>${needSn ? `<button class="btn" data-vcsn="${esc(o.id)}" style="color:#b45309;border-color:#f59e0b">📝 Ghi thêm seri (thiếu ${needSn})</button>` : ""}<button class="btn" data-vcret="${esc(o.id)}" style="color:var(--bad);border-color:var(--bad)">↩️ Trả lại / 🔄 Đổi hàng</button></div>`); }).join("")
       : `<div class="empty">${q ? "Không tìm thấy." : "Không có đơn chờ gửi."}</div>`;
     bindOd($("#vcOdList"));
     $("#vcOdList").querySelectorAll("[data-ship]").forEach(b => b.onclick = () => openShip(b.dataset.ship));
     $("#vcOdList").querySelectorAll("[data-vcadd]").forEach(b => b.onclick = e => { e.stopPropagation(); openVcAdd(b.dataset.vcadd); });
+    $("#vcOdList").querySelectorAll("[data-vcsn]").forEach(b => b.onclick = e => { e.stopPropagation(); openSnLater(b.dataset.vcsn); });
     $("#vcOdList").querySelectorAll("[data-vcret]").forEach(b => b.onclick = e => { e.stopPropagation(); openVcReturn(b.dataset.vcret); });
   }
   // 📊 Excel lịch sử vận chuyển (phiếu BH/SC trả khách + đơn bán đã gửi)
@@ -7556,16 +7558,21 @@ window.APP_BUILD = "2026-12-29.161";
     open("actBg");
   }
 
-  // 📝 Ghi seri sau cho đơn đã "xuất kho trước": nhập seri cho từng dòng còn snLater
+  // dòng cần ghi thêm seri = đã xuất (xuất trước snLater, HOẶC đầu/box ghi thiếu seri so với số lượng); chỉ hàng có BH
+  const lineNeedSn = l => !l.direct && (l.months || 0) > 0 && (l.snLater || (l.serials || []).length < (l.qty || 1));
+  const odNeedSn = o => (o.lines || []).reduce((s, l) => s + (lineNeedSn(l) ? Math.max(0, (l.qty || 1) - (l.serials || []).length) : 0), 0);
+  // 📝 Ghi seri sau cho đơn đã xuất: nhập seri cho từng dòng còn thiếu (xuất trước, hoặc đầu/box ghi thiếu seri)
   function openSnLater(id){
     const o = orders.find(x => x.id === id); if (!o) return;
-    const idxs = (o.lines || []).map((l, i) => l.snLater ? i : -1).filter(i => i >= 0);
+    const idxs = (o.lines || []).map((l, i) => lineNeedSn(l) ? i : -1).filter(i => i >= 0);
     if (!idxs.length) { toast("Đơn này đã ghi đủ seri"); return; }
     const F = $("#actForm");
     F.innerHTML = `<div class="grab"></div><h2>📝 Ghi seri sau – ${esc(o.code)}</h2>
       <div class="sub">${esc(o.customer)}${o.phone ? " · " + esc(o.phone) : ""} · hàng đã xuất, ghi bổ sung số seri để tra bảo hành.</div>
-      ${idxs.map(i => { const l = o.lines[i], has = hasAct(l.product); return `<div class="oline" style="grid-template-columns:1fr;margin-top:8px">
+      ${idxs.map(i => { const l = o.lines[i], has = hasAct(l.product), hav = (l.serials || []).length, miss = Math.max(0, (l.qty || 1) - hav); return `<div class="oline" style="grid-template-columns:1fr;margin-top:8px">
         <div><b>${esc(l.product)}</b> × ${l.qty || 1} <span class="sub">(${l.months ? l.months + " tháng BH" : "không BH"})</span></div>
+        ${hav ? `<div class="sub" style="color:#16a34a">✓ Đã ghi ${hav} seri: ${(l.serials || []).map(esc).join(", ")}</div>` : ""}
+        <div class="sub" style="color:#b45309;font-weight:700">⬇️ Còn thiếu ${miss} seri – gõ/quét nốt vào đây:</div>
         <label style="margin-top:6px">Số seri <span class="sub">(mỗi dòng 1 seri; bộ nhiều seri cách nhau dấu “-”)</span></label>
         <textarea class="slsn" data-i="${i}" rows="${Math.min(8, Math.max(2, (l.qty || 1)))}" placeholder="525xxxxx"></textarea>
         ${has ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px"><div><div class="sub" style="color:#7c3aed;font-weight:700">🔑 Mã kích hoạt</div><textarea class="slact" data-i="${i}" rows="2" placeholder="mỗi dòng 1 mã"></textarea></div><div><div class="sub" style="color:#7c3aed;font-weight:700">🖥️ Máy MAC</div><textarea class="slmac" data-i="${i}" rows="2" placeholder="mỗi dòng 1 MAC"></textarea></div></div>` : ""}
@@ -7596,7 +7603,7 @@ window.APP_BUILD = "2026-12-29.161";
           }
         }
         // GIẢM chính mv "xuất trước" theo số seri vừa đánh dấu (tránh đếm "đã xuất" 2 lần: vừa theo mv vừa theo seri)
-        if (flipped) { const mv = moves.find(m => m.kind === "xuat" && m.snLater && String(m.ref) === String(o.code) && norm(m.product) === norm(l.product) && Number(m.qty) < 0);
+        if (flipped) { const mv = moves.find(m => m.kind === "xuat" && String(m.ref) === String(o.code) && norm(m.product) === norm(l.product) && Number(m.qty) < 0);
           if (mv) { const left = Number(mv.qty) + flipped; if (left >= 0) await delDoc("mv", mv.id); else await put("mv", Object.assign({}, mv, {qty: left})); } }
         const old = (l.serials || []).slice();
         l.serials = old.concat(mains);
