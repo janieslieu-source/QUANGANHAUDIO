@@ -984,7 +984,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.167";
+window.APP_BUILD = "2026-12-30.168";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1846,6 +1846,11 @@ window.APP_BUILD = "2026-12-30.167";
     if (boss && t.stage !== "huy" && t.stage !== "cho_gdlk" && t.action !== "doimoi") {
       $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dSwap" style="background:#eff6ff;border-color:#2563eb;color:#1d4ed8">🔄 Đổi hàng cho khách (đổi máy khác / bù tiền)</button></div>`);
       $("#dSwap").onclick = () => { close("detailBg"); detailId = null; openGdSwap(t); };
+    }
+    // 🏭 Gửi sửa bên ngoài (tiệm / hãng) – theo dõi riêng, nhận về bấm ở Kỹ thuật → Gửi hãng / SC
+    if ((boss || role === "kt") && t.stage !== "huy" && !["da_giao", "da_tra", "cho_tt", "cong_no", "da_tt"].includes(t.stage) && !(t.vendor && !t.vendor.backAt)) {
+      $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dSendOut" style="background:#fff7ed;border-color:#ea580c;color:#c2410c">🏭 Gửi sửa bên ngoài (tiệm / hãng)</button></div>`);
+      $("#dSendOut").onclick = () => { close("detailBg"); detailId = null; openSendOut(t.id); };
     }
     $("#detail").insertAdjacentHTML("beforeend", `<div class="btns"><button type="button" class="btn" id="dNote" style="background:#fef9c3;border-color:#eab308;color:#854d0e">📝 ${t.note ? "Sửa" : "Thêm"} ghi chú riêng</button></div>`);
     $("#dNote").onclick = () => { close("detailBg"); detailId = null; openEditNote(t.id); };
@@ -3571,6 +3576,36 @@ window.APP_BUILD = "2026-12-30.167";
       await advance(t, stage, note, extra);
       toast(stage === "xong" && vdTemp(v) ? "Đã chuyển Vận chuyển đổi lại máy cho khách" : v.swap ? (nv.stockIn ? "Đã ghi nhận – máy đã tự cộng kho" : "Đã ghi nhận máy về") : stage === "kt_tra" ? "Đã chuyển Vận chuyển trả lại khách" : "Đã chuyển Vận chuyển trả máy cho khách");
     }};
+    open("actBg");
+  }
+  // 🏭 Gửi sửa bên ngoài (tiệm / hãng) ngay từ chi tiết phiếu – theo dõi riêng, nhận về bấm ở Kỹ thuật → 🏭 Gửi hãng / SC
+  function openSendOut(id){
+    const t = tickets.find(x => x.id === id); if (!t) return; const F = $("#actForm");
+    let kind = "sc"; const canHang = inWarranty(t);
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">🏭 Gửi sửa bên ngoài</h2>
+      <div class="sub">${esc(t.product)}${t.serial ? " · SN " + esc(t.serial) : ""} · ${esc(t.customer)} · ${esc(t.code)}</div>
+      ${canHang ? `<label>Gửi đi đâu? *</label><div class="seg" id="soKind"><button type="button" data-k="sc" class="on">🚚 Tiệm sửa ngoài</button><button type="button" data-k="hang">🏭 Gửi hãng</button></div>` : ""}
+      <label id="soNameL">Tên tiệm / nơi sửa bên ngoài *</label><input name="soName" autocomplete="off" list="soNames"><datalist id="soNames">${[...new Set(tickets.map(x => x.vendor?.name).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+      <div class="two"><div><label>Ngày gửi</label><input name="soDate" type="date" value="${iso(new Date())}"></div><div><label>SĐT nơi nhận</label><input name="soPhone" inputmode="tel" autocomplete="off"></div></div>
+      <label>Chi phí dự kiến (đ) <span class="sub">(không bắt buộc)</span></label><input name="soCost" inputmode="numeric" placeholder="VD: 300.000">
+      <label>Ghi chú</label><textarea name="soNote" placeholder="VD: thay main, hẹn 5 ngày"></textarea>
+      <div class="sub" style="margin-top:6px">Phiếu chuyển sang <b>“Đang gửi SC ngoài”</b>. Khi nhận máy về: vào <b>Kỹ thuật → 🏭 Gửi hãng / SC</b> bấm “Đã nhận về”.</div>
+      <div class="btns"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri" id="soGo">🚚 Gửi SC ngoài</button></div>`;
+    const sync = () => { document.querySelectorAll("#soKind button").forEach(b => b.classList.toggle("on", b.dataset.k === kind));
+      $("#soNameL").textContent = kind === "hang" ? "Gửi hãng nào / nơi nhận *" : "Tên tiệm / nơi sửa bên ngoài *";
+      $("#soGo").textContent = kind === "hang" ? "🏭 Gửi hãng" : "🚚 Gửi SC ngoài"; };
+    document.querySelectorAll("#soKind button").forEach(b => b.onclick = () => { kind = b.dataset.k; sync(); });
+    F.soCost.addEventListener("input", () => { const n = Number(F.soCost.value.replace(/[^\d]/g, "")) || 0; F.soCost.value = F.soCost.value.trim() === "" ? "" : n.toLocaleString("vi-VN"); });
+    sync();
+    actCtx = {run: async () => {
+      const name = F.soName.value.trim(); if (!name) { toast(kind === "hang" ? "Nhập tên hãng / nơi nhận" : "Nhập tên tiệm / nơi sửa"); F.soName.focus(); throw new Error("x"); }
+      const now = new Date().toISOString(), cost = Number(F.soCost.value.replace(/[^\d]/g, "")) || 0;
+      const vendor = {kind, name, sentDate: F.soDate.value || iso(new Date()), phone: F.soPhone.value.trim(), cost, note: F.soNote.value.trim(), at: now, by: actor()};
+      const stage = kind === "hang" ? "gui_hang" : "gui_sc";
+      const note = `${kind === "hang" ? "🏭 Gửi hãng" : "🚚 Gửi SC ngoài"}: ${name} – ngày ${fmt(vendor.sentDate)}${vendor.phone ? " · ☎ " + vendor.phone : ""}${cost ? " · chi phí dự kiến " + money(cost) : ""}${vendor.note ? " – " + vendor.note : ""}`;
+      await advance(t, stage, note, {vendor});
+      toast(kind === "hang" ? `Đã gửi hãng: ${name}` : `Đã gửi SC ngoài: ${name}`);
+    }, after: () => { try { renderAll(); } catch(e){} }};
     open("actBg");
   }
   let jobAction = null;
