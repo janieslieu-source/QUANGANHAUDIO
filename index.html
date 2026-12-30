@@ -791,6 +791,7 @@
       <div class="panel" data-w="muon"><h3>🤝 Mượn hàng</h3>
         <div class="seg" id="muType" style="margin:6px 0"><button type="button" data-t="khach" class="on">👤 Khách mượn</button><button type="button" data-t="cty">🏢 Công ty mượn</button></div>
         <div class="sub" id="muHint"></div>
+        <div id="muStockW" style="display:none;margin:8px 0"><label style="margin-top:0">Hàng công ty mượn này có nhập kho không?</label><div class="seg" id="muStock"><button type="button" data-s="no" class="on">🚫 Không nhập kho (chỉ theo dõi)</button><button type="button" data-s="yes">📦 Nhập kho (bán lại được)</button></div><div class="sub" id="muStockHint" style="margin-top:4px"></div></div>
         <label id="muWhoL">Tên khách mượn *</label><input id="muWho" autocomplete="off" list="muWhoList"><datalist id="muWhoList"></datalist>
         <label>Số điện thoại</label><input id="muPhone" inputmode="tel" autocomplete="off">
         <div id="muLines"></div><button type="button" class="btn sm" id="muAdd" style="margin-top:6px">+ Thêm sản phẩm</button>
@@ -983,7 +984,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.165";
+window.APP_BUILD = "2026-12-30.166";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6652,7 +6653,7 @@ window.APP_BUILD = "2026-12-30.165";
   const LOAN_DAYS = 5;
   const loans = () => expenses.filter(x => x.kind === "muon");
   const loanLeft = x => Math.round((new Date(x.due + "T00:00:00") - today()) / 864e5);
-  let muType = "khach";
+  let muType = "khach", muToStock = false;
   function muLine(v = {}){ $("#muLines").insertAdjacentHTML("beforeend", `<div class="oline mul" style="grid-template-columns:1fr 70px 34px;margin-top:6px">
       <input class="mup" list="prodList" placeholder="Sản phẩm" autocomplete="off" value="${esc(v.product || "")}"><input class="muq" type="number" min="1" inputmode="numeric" value="${v.qty || 1}"><button type="button" class="rm" title="Xóa">✕</button>
       <input class="mus full" placeholder="Seri (nếu có – cách nhau dấu phẩy)" autocomplete="off" style="grid-column:1/-1" value="${esc((v.serials || []).join(", "))}"><div class="sub mustk full" style="grid-column:1/-1"></div></div>`);
@@ -6660,14 +6661,20 @@ window.APP_BUILD = "2026-12-30.165";
     const upd = () => { const p = el.querySelector(".mup").value.trim(); el.querySelector(".mustk").innerHTML = p && muType === "khach" ? `Tồn kho: <b>${stockOf(p) ?? 0}</b>` : ""; };
     el.querySelector(".mup").addEventListener("input", upd); upd(); }
   function muReset(){ $("#muWho").value = ""; $("#muPhone").value = ""; $("#muNote").value = ""; $("#muLines").innerHTML = ""; muLine();
+    muToStock = false; if ($("#muStock")) muSyncType();
     $("#muDate").value = iso(new Date()); $("#muDue").value = iso(new Date(Date.now() + LOAN_DAYS * 864e5)); }
   function muSyncType(){ document.querySelectorAll("#muType button").forEach(b => b.classList.toggle("on", b.dataset.t === muType));
     $("#muWhoL").textContent = muType === "khach" ? "Tên khách mượn *" : "Công ty mượn của ai * (người / NCC)";
     $("#muDueL").textContent = muType === "khach" ? `Hạn trả (mặc định ${LOAN_DAYS} ngày)` : `Hạn phải trả (mặc định ${LOAN_DAYS} ngày)`;
-    $("#muHint").innerHTML = muType === "khach" ? `👤 Khách mượn hàng của công ty → <b>tạm trừ tồn kho</b>. Quá hạn ${LOAN_DAYS} ngày app nhắc lại và hiện nút <b>🛒 Khách mua luôn</b> (gọi hỏi khách mua hay trả). Khách trả → bấm “✅ Khách đã trả”, kho tự cộng lại.` : `🏢 Công ty mượn hàng của người / NCC khác → <b>theo dõi riêng, KHÔNG nhập kho</b>. Hạn trả mặc định ${LOAN_DAYS} ngày, gần hạn / quá hạn app nhắc. Trả xong bấm “✅ Công ty đã trả”.`;
+    $("#muHint").innerHTML = muType === "khach" ? `👤 Khách mượn hàng của công ty → <b>tạm trừ tồn kho</b>. Quá hạn ${LOAN_DAYS} ngày app nhắc lại và hiện nút <b>🛒 Khách mua luôn</b> (gọi hỏi khách mua hay trả). Khách trả → bấm “✅ Khách đã trả”, kho tự cộng lại.` : `🏢 Công ty mượn hàng của người / NCC khác. Hạn trả mặc định ${LOAN_DAYS} ngày, gần hạn / quá hạn app nhắc. Trả xong bấm “✅ Công ty đã trả”.`;
+    $("#muStockW").style.display = muType === "cty" ? "" : "none";
+    if (muType !== "cty") muToStock = false;
+    document.querySelectorAll("#muStock button").forEach(b => b.classList.toggle("on", (b.dataset.s === "yes") === muToStock));
+    $("#muStockHint").innerHTML = muToStock ? "📦 Hàng sẽ <b>cộng vào tồn kho</b> (bán lại được). Khi bấm “Công ty đã trả” → tự <b>xuất khỏi kho</b>." : "🚫 Chỉ <b>theo dõi riêng</b>, không đụng tồn kho.";
     $("#muWhoList").innerHTML = [...new Set((muType === "khach" ? [...orders, ...tickets].map(x => x.customer) : loans().filter(x => x.type === "cty").map(x => x.who)).filter(Boolean))].slice(0, 300).map(n => `<option value="${esc(n)}">`).join("");
     $("#muLines").querySelectorAll(".mup").forEach(i => i.dispatchEvent(new Event("input"))); }
   document.querySelectorAll("#muType button").forEach(b => b.onclick = () => { muType = b.dataset.t; muSyncType(); });
+  document.querySelectorAll("#muStock button").forEach(b => b.onclick = () => { muToStock = b.dataset.s === "yes"; muSyncType(); });
   $("#muAdd").onclick = () => muLine();
   $("#muGo").onclick = async () => {
     const who = $("#muWho").value.trim(), lines = [...$("#muLines").children].map(el => ({product: el.querySelector(".mup").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".muq").value) || 1), serials: el.querySelector(".mus").value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean)})).filter(l => l.product);
@@ -6679,7 +6686,8 @@ window.APP_BUILD = "2026-12-30.165";
         if (bad) { const x = findStock(bad); toast(`Seri ${bad} ${!x ? "không có trong kho" : "không còn trong kho (" + (x.status === "muon" ? "đang cho mượn" : "đã xuất") + ")"}`); return; } }
     }
     const now = new Date().toISOString(), code = "MU" + iso(new Date()).replace(/-/g, "").slice(2) + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
-    const rec = {id: "mu_" + uid(), kind: "muon", code, type: muType, who, phone: $("#muPhone").value.trim(), lines, date: $("#muDate").value || iso(new Date()), due: $("#muDue").value, note: $("#muNote").value.trim(), status: "dang", amount: 0, createdAt: now, by: actor()};
+    const toStock = muType === "cty" && muToStock;
+    const rec = {id: "mu_" + uid(), kind: "muon", code, type: muType, who, phone: $("#muPhone").value.trim(), lines, date: $("#muDate").value || iso(new Date()), due: $("#muDue").value, note: $("#muNote").value.trim(), status: "dang", amount: 0, toStock, createdAt: now, by: actor()};
     const b = $("#muGo"); b.disabled = true;
     try {
       if (muType === "khach") {   // tạm trừ kho
@@ -6687,9 +6695,15 @@ window.APP_BUILD = "2026-12-30.165";
         if (st.length) await putMany("st", st);
         const mv = lines.map(l => ({l, n: l.qty - l.serials.length})).filter(x => x.n > 0).map(({l, n}) => ({id: "mv_" + uid(), product: l.product, qty: -n, at: now, kind: "muon", ref: code, note: `Khách mượn: ${who}`, by: actor()}));
         if (mv.length) await putMany("mv", mv);
-      }   // công ty mượn: chỉ theo dõi, KHÔNG nhập kho
+      } else if (toStock) {   // công ty mượn + CHỌN nhập kho → cộng tồn (trả thì tự xuất khỏi kho)
+        const p0 = l => findProduct(l.product);
+        const st = lines.flatMap(l => l.serials.map(sn => { const old = findStock(sn), c = Object.assign({}, old || {}, {id: old ? old.id : stId(sn), serial: sn, product: l.product, months: p0(l)?.months ?? 12, code: p0(l)?.code || "", status: "in", importedAt: now, borrowCode: code, ref: `Công ty mượn: ${who}`, by: actor()}); ["loanCode", "loanAt", "outAt", "orderCode", "customer", "outKind"].forEach(k => delete c[k]); return c; }));
+        if (st.length) await putMany("st", st);
+        const mv = lines.map(l => ({l, n: l.qty - l.serials.length})).filter(x => x.n > 0).map(({l, n}) => ({id: "mv_" + uid(), product: l.product, qty: n, at: now, kind: "muon_cty", ref: code, note: `Công ty mượn (nhập kho): ${who}`, by: actor()}));
+        if (mv.length) await putMany("mv", mv);
+      }   // công ty mượn + không nhập kho: chỉ theo dõi
       await put("ex", rec);
-      toast(muType === "khach" ? `Đã lưu phiếu mượn ${code} – đã tạm trừ kho, hạn trả ${fmt(rec.due)}` : `Đã lưu: công ty mượn của ${who} (không nhập kho), hạn trả ${fmt(rec.due)}`); muReset(); drawLoans();
+      toast(muType === "khach" ? `Đã lưu phiếu mượn ${code} – đã tạm trừ kho, hạn trả ${fmt(rec.due)}` : toStock ? `Đã lưu: công ty mượn của ${who} – đã NHẬP kho, hạn trả ${fmt(rec.due)}` : `Đã lưu: công ty mượn của ${who} (không nhập kho), hạn trả ${fmt(rec.due)}`); muReset(); drawLoans();
     } catch(e){} finally { b.disabled = false; }
   };
   async function loanRestock(x, now){   // khách trả / chuyển mua: hoàn lại phần tạm trừ kho
@@ -6733,11 +6747,12 @@ window.APP_BUILD = "2026-12-30.165";
   }
   async function loanReturn(id){
     const x = loans().find(y => y.id === id); if (!x || x.status !== "dang") return;
-    if (!confirm(`${x.type === "khach" ? (x.exch ? `Khách ${x.who} đã trả lại đầu đổi` : `Khách ${x.who} đã trả hàng mượn`) : `Công ty đã trả hàng cho ${x.who}`}?\n${x.lines.map(l => `• ${l.product} × ${l.qty}`).join("\n")}${x.type === "khach" && !x.noStock ? "\n\nKho sẽ tự cộng lại." : ""}`)) return;
+    const toStock = x.type === "cty" && x.toStock;   // công ty mượn ĐÃ nhập kho lúc mượn → trả thì xuất khỏi kho
+    if (!confirm(`${x.type === "khach" ? (x.exch ? `Khách ${x.who} đã trả lại đầu đổi` : `Khách ${x.who} đã trả hàng mượn`) : `Công ty đã trả hàng cho ${x.who}`}?\n${x.lines.map(l => `• ${l.product} × ${l.qty}`).join("\n")}${x.type === "khach" && !x.noStock ? "\n\nKho sẽ tự cộng lại." : toStock ? "\n\n📦 Hàng này đã nhập kho lúc mượn → trả sẽ XUẤT khỏi kho." : ""}`)) return;
     const now = new Date().toISOString();
     if (x.type === "khach") await loanRestock(x, now);
-    else {   // công ty trả hàng đã mượn: trừ kho
-      const legacy = stock.some(z => z.borrowCode === x.code) || moves.some(m => m.kind === "muon_cty" && m.ref === x.code);   // phiếu cũ đã lỡ cộng kho
+    else {   // công ty trả hàng đã mượn: nếu lúc mượn có nhập kho (toStock) hoặc phiếu cũ đã lỡ cộng kho → xuất khỏi kho
+      const legacy = toStock || stock.some(z => z.borrowCode === x.code) || moves.some(m => m.kind === "muon_cty" && m.ref === x.code);
       if (legacy) {
       const sold = stock.filter(z => z.borrowCode === x.code && z.status !== "in");
       if (sold.length && !confirm(`Seri ${sold.map(z => z.serial).join(", ")} đã xuất / cho mượn – không còn trong kho. Vẫn ghi đã trả?`)) return;
@@ -6747,7 +6762,7 @@ window.APP_BUILD = "2026-12-30.165";
       if (mv.length) await putMany("mv", mv); }
     }
     await put("ex", Object.assign({}, x, {status: "tra", returnedAt: now, returnBy: actor()}));
-    toast(x.type === "khach" ? `Đã nhận lại hàng – kho đã cộng lại (${x.code})` : `Đã ghi: công ty đã trả hàng cho ${x.who} (${x.code})`);
+    toast(x.type === "khach" ? `Đã nhận lại hàng – kho đã cộng lại (${x.code})` : toStock ? `Đã ghi: công ty trả hàng – đã xuất khỏi kho (${x.code})` : `Đã ghi: công ty đã trả hàng cho ${x.who} (${x.code})`);
   }
   // ☑️ Khách trả MỘT SỐ món (trả một phần) – chọn seri / số lượng từng món, phần còn lại vẫn đang mượn
   function loanReturnPart(id){
@@ -6798,7 +6813,7 @@ window.APP_BUILD = "2026-12-30.165";
       <div style="font-size:14px;margin-top:4px">${x.lines.map(l => `• <b>${esc(l.product)}</b> × ${l.qty}${(l.serials || []).length ? ` <span class="sub">SN ${l.serials.map(esc).join(", ")}</span>` : ""}`).join("<br>")}</div>
       ${x.note ? `<div class="sub">📝 ${esc(x.note)}</div>` : ""}</div>
       <span class="badge ${!open ? "b-ok" : d < 0 ? "b-bad" : d <= 1 ? "b-warn" : "b-info"}">${!open ? (x.status === "ban" ? "Đã mua" : "Đã trả") : d < 0 ? `Quá hạn ${-d} ngày` : d === 0 ? "Hạn hôm nay" : `Còn ${d} ngày`}</span></div>
-      <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : x.fromCt ? " · 🏗️ hàng từ công trình – khách giữ" : " · đang tạm trừ kho") : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
+      <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : x.fromCt ? " · 🏗️ hàng từ công trình – khách giữ" : " · đang tạm trừ kho") : x.toStock ? " · 📦 đã nhập kho – trả sẽ xuất khỏi kho" : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
       ${open && x.type === "khach" && !x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn trả – gọi hỏi khách: <b>mua luôn</b> hay <b>trả hàng</b>?</div>` : ""}
       ${open && x.type === "khach" && x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn – gọi nhắc khách trả lại đầu đổi.</div>` : ""}
       ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}${x.type === "khach" && !x.exch && x.lines.reduce((a, l) => a + ((l.serials || []).length || Number(l.qty) || 0), 0) > 1 ? `<button type="button" class="btn" data-mupart="${esc(x.id)}" style="border-color:#0e7490;color:#0e7490">☑️ Trả một số món</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả hết") : "Công ty đã trả"}</button></div>` : ""}</div>`; }
