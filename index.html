@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-29.163";
+window.APP_BUILD = "2026-12-30.164";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -9721,20 +9721,41 @@ window.APP_BUILD = "2026-12-29.163";
       // chưa vào ca: chỉ hiện ▶ Vào ca · đã vào ca: ẩn Vào ca, chỉ hiện ⏹ Tan ca · đã tan ca: ẩn cả 2, chốt giờ làm (đã ghi vào Ngày công)
       q(".ccIn").classList.toggle("hide", wait || !!lg?.in); q(".ccOut").classList.toggle("hide", wait || !lg?.in || !!lg?.out);
       q(".ccDone").innerHTML = lg?.in && lg.out ? `<div class="ccok" style="margin-top:10px"><b style="font-size:17px">🔒 Đã chốt giờ làm hôm nay</b><div style="font-size:16px;margin-top:4px">Vào ca <b>${tm(lg.in)}</b> → tan ca <b>${tm(lg.out)}</b> = <b>${hm(ccMin(lg))}</b> (${hDec(ccMin(lg)).toLocaleString("vi-VN")} giờ)</div><div class="sub" style="color:#166534;margin-top:4px">✅ Đã ghi vào Ngày công – ngày ${fmt(lg.date)}</div></div>` : ""; };
+    // 📅 Nhân viên tự xem bảng chấm công của riêng mình trong tháng này (chỉ xem, không sửa)
+    const drawMine = () => { const box = q(".ccMineBox"); if (!box) return;
+      const id = F.ccnv?.value || ""; if (!id) { box.innerHTML = `<div class="sub" style="margin-top:8px">Bấm chọn tên của bạn ở trên rồi xem lại.</div>`; return; }
+      const ym = d.slice(0, 7), n = ccDays(ym), today = Number(d.slice(8, 10)), e = emps.find(x => x.id === id) || {}, rows = [];
+      for (let dd = n; dd >= 1; dd--) { const ds = `${ym}-${String(dd).padStart(2, "0")}`, r = ccCode(ym, id, dd), lg = r.lg; let status, color;
+        if (lg && lg.in) { const o = ccOT(lg); color = "#166534";
+          status = lg.out ? `✅ Vào ${tm(lg.in)} → ra ${tm(lg.out)} · <b>${hDec(ccMin(lg))} giờ</b>${r.c === "X" ? " · 1 công" : r.c === "F" ? ` · ${r.frac} công` : ""}${o ? ` · ⏰ tăng ca ${hDec(o)}h` : ""}` : `✅ Vào ${tm(lg.in)} · <b>chưa tan ca</b>`; }
+        else if (r.c) { status = `📝 ${CC_LABEL[r.c] || r.c}`; color = ("PLR".includes(r.c) || r.c === "X" || r.c === "H") ? "#166534" : "#b45309"; }
+        else continue;   // chỉ hiện ngày CÓ chấm công / có mã nghỉ – bỏ qua ngày trống cho gọn
+        const dow = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][new Date(ds + "T12:00:00").getDay()];
+        rows.push(`<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px"><div style="min-width:70px;font-weight:600">${dd}/${ym.slice(5)} <span class="sub">${dow}</span></div><div style="flex:1;color:${color}">${status}</div></div>`); }
+      const s = ccSummary(ym, id);
+      box.innerHTML = `<div class="card" style="margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px">
+        <div style="font-weight:700;margin-bottom:4px">📅 Chấm công của ${esc(ccShort(e.name))} – tháng ${ym.slice(5)}</div>
+        <div class="found" style="margin-bottom:6px">Tổng: <b>${s.work}</b> công · <b>${hDec(s.mins)}</b> giờ làm${s.ot ? ` · ⏰ ${hDec(s.ot)}h tăng ca` : ""}${s.leave ? ` · ${s.leave} ngày nghỉ có lương` : ""}${s.unpaid ? ` · ${s.unpaid} ngày không lương` : ""}</div>
+        ${rows.join("") || `<div class="sub">Chưa có ngày nào chấm công trong tháng này.</div>`}
+        <div class="btns" style="margin-top:8px"><button type="button" class="btn ccMineHide">Ẩn bảng</button></div></div>`;
+      const hb = q(".ccMineHide"); if (hb) hb.onclick = () => { box.innerHTML = ""; }; };
     F.innerHTML = `${sheet ? `<div class="grab"></div>` : ""}<h2 style="margin:0 0 4px">🕘 Chấm công</h2><div class="sub">${fmt(d)} · ${tm(new Date())} · giờ làm tính theo phút, 60 phút = 1 giờ</div>
       ${emps.length ? `<label>Bấm vào đúng tên của bạn</label><input type="hidden" name="ccnv" value="${esc(me)}">
         <div class="ccppl">${emps.map(e => `<button type="button" class="ccp ${e.id === me ? "sel" : ""}" data-ccp="${esc(e.id)}">${esc(ccShort(e.name))}${norm(e.name) !== norm(ccShort(e.name)) ? `<small>${esc(e.name)}</small>` : ""}${myLog(e.id)?.in ? `<span class="tk">✔</span>` : ""}</button>`).join("")}</div>
         ${ccCfg()?.lat ? `<div class="sub" style="margin-top:10px">📍 Cần bật định vị – chỉ chấm được khi bạn ở trong phạm vi <b>${ccRadius()} m</b> quanh công ty.</div>`
           : `<div class="reason" style="background:var(--badbg);color:var(--bad);margin-top:10px">⚠️ Công ty <b>chưa đặt vị trí chấm công</b> nên chưa chấm được. Báo Kế toán / Giám đốc đứng tại công ty bấm “📍 Đặt vị trí công ty”.</div>`}<input type="checkbox" name="ccgps" checked hidden>
         <div class="ccOkBox"></div><div class="found ccStat" style="margin-top:10px"></div>
-        <div class="btns"><button type="button" class="btn okb ccIn">▶ Vào ca</button><button type="button" class="btn pri ccOut">⏹ Tan ca</button></div><div class="ccDone"></div>`
+        <div class="btns"><button type="button" class="btn okb ccIn">▶ Vào ca</button><button type="button" class="btn pri ccOut">⏹ Tan ca</button></div><div class="ccDone"></div>
+        <div class="btns"><button type="button" class="btn ccMine" style="background:#eff6ff;border-color:#2563eb;color:#1d4ed8">📅 Xem chấm công của tôi (tháng này)</button></div><div class="ccMineBox"></div>`
       : `<div class="empty">Chưa có danh sách nhân viên.</div>`}
       ${sheet ? `<div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button></div>` : ""}`;
     if (sheet) { actCtx = null; open("actBg"); }
     if (!emps.length) return;
-    ccLive = () => { if (F.isConnected && F.querySelector(".ccStat") && (!sheet || $("#actBg").classList.contains("show"))) { F.querySelectorAll("[data-ccp]").forEach(b => { if (myLog(b.dataset.ccp)?.in && !b.querySelector(".tk")) b.insertAdjacentHTML("beforeend", `<span class="tk">✔</span>`); }); draw(); } };
+    const mineOpen = () => q(".ccMineBox") && q(".ccMineBox").innerHTML.trim();
+    ccLive = () => { if (F.isConnected && F.querySelector(".ccStat") && (!sheet || $("#actBg").classList.contains("show"))) { F.querySelectorAll("[data-ccp]").forEach(b => { if (myLog(b.dataset.ccp)?.in && !b.querySelector(".tk")) b.insertAdjacentHTML("beforeend", `<span class="tk">✔</span>`); }); draw(); if (mineOpen()) drawMine(); } };
+    const mb = q(".ccMine"); if (mb) mb.onclick = () => { const box = q(".ccMineBox"); if (box.innerHTML.trim()) box.innerHTML = ""; else drawMine(); };
     F.querySelectorAll("[data-ccp]").forEach(b => b.onclick = () => { F.ccnv.value = b.dataset.ccp; try { localStorage.setItem("bh_ccme", b.dataset.ccp); } catch(e){}
-      F.querySelectorAll("[data-ccp]").forEach(x => x.classList.toggle("sel", x === b)); q(".ccOkBox").innerHTML = ""; draw(); }); draw();
+      F.querySelectorAll("[data-ccp]").forEach(x => x.classList.toggle("sel", x === b)); q(".ccOkBox").innerHTML = ""; draw(); if (mineOpen()) drawMine(); }); draw();
     const getLoc = () => new Promise(ok => { if (!navigator.geolocation) return ok(ccCfg()?.lat ? {err: "máy không hỗ trợ định vị"} : null); if (!F.ccgps.checked) return ok(null);
       navigator.geolocation.getCurrentPosition(p => { const loc = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy)}, cfg = ccCfg();
         if (cfg?.lat) loc.dist = distM(loc, cfg); ok(loc); }, () => ok({err: "không lấy được vị trí"}), {enableHighAccuracy: true, timeout: 15000, maximumAge: 0}); });
