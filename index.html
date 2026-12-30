@@ -701,7 +701,7 @@
         <label>Ghi chú</label><input id="tgNote" placeholder="Tùy chọn" autocomplete="off">
         <div class="btns"><button type="button" class="btn pri" id="tgGo">🎁 Xuất kho tặng</button></div>
         <div id="tgHist" style="margin-top:8px"></div></div>
-      <div class="panel" data-w="xuat"><div class="row" style="align-items:center;flex-wrap:wrap;gap:6px"><h3 style="margin:0">📊 Tổng hợp xuất kho</h3>
+      <div class="panel" data-w="xuat ls"><div class="row" style="align-items:center;flex-wrap:wrap;gap:6px"><h3 style="margin:0">📊 Tổng hợp xuất kho theo ngày</h3>
         <button type="button" class="btn sm" id="whPrev" title="Ngày trước" style="padding:6px 10px">◀</button>
         <input type="date" id="whDay" style="width:auto;padding:7px 9px;font-size:14px">
         <button type="button" class="btn sm" id="whNext" title="Ngày sau" style="padding:6px 10px">▶</button>
@@ -987,7 +987,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.169";
+window.APP_BUILD = "2026-12-30.170";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
