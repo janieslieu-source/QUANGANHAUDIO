@@ -701,8 +701,11 @@
         <label>Ghi chú</label><input id="tgNote" placeholder="Tùy chọn" autocomplete="off">
         <div class="btns"><button type="button" class="btn pri" id="tgGo">🎁 Xuất kho tặng</button></div>
         <div id="tgHist" style="margin-top:8px"></div></div>
-      <div class="panel" data-w="xuat"><div class="row" style="align-items:center"><h3 style="margin:0">📊 Tổng hợp xuất kho</h3>
-        <input type="date" id="whDay" style="width:auto;padding:7px 9px;font-size:14px"></div>
+      <div class="panel" data-w="xuat"><div class="row" style="align-items:center;flex-wrap:wrap;gap:6px"><h3 style="margin:0">📊 Tổng hợp xuất kho</h3>
+        <button type="button" class="btn sm" id="whPrev" title="Ngày trước" style="padding:6px 10px">◀</button>
+        <input type="date" id="whDay" style="width:auto;padding:7px 9px;font-size:14px">
+        <button type="button" class="btn sm" id="whNext" title="Ngày sau" style="padding:6px 10px">▶</button>
+        <button type="button" class="btn sm" id="whToday" style="padding:6px 10px">Hôm nay</button></div>
         <div id="whSum" style="margin-top:10px"></div>
         <div class="btns" style="flex-wrap:wrap"><button class="btn okb" id="xlsWh">📊 Excel xuất kho trong ngày</button><button class="btn pri" id="xlsTon" type="button">📦 Excel tồn kho cuối ngày</button></div>
         <div class="sub" style="margin-top:6px">File Excel: mỗi số seri 1 dòng – ngày giờ xuất, mã đơn, khách hàng, SĐT, sản phẩm, số seri, số tháng bảo hành, <b>hạn bảo hành đến ngày</b>, cách gửi hàng.<br>📦 <b>Tồn kho cuối ngày</b> (theo ngày chọn ở trên): tồn đầu ngày, nhập, xuất trong ngày, tồn cuối ngày từng sản phẩm + seri còn trong kho + chi tiết hàng xuất.</div></div>
@@ -984,7 +987,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.168";
+window.APP_BUILD = "2026-12-30.169";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -7163,7 +7166,7 @@ window.APP_BUILD = "2026-12-30.168";
         <div class="stat c-ok"><b>${total}</b><span>Tổng số lượng</span></div>
         <div class="stat"><b>${items.length}</b><span>Mặt hàng</span></div></div>
       <h4 style="margin:14px 0 6px;font-size:14px">Hàng xuất ngày ${d}/${m}/${y}</h4>
-      ${items.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Loại</th><th>SL</th><th>Đơn / phiếu</th><th></th></tr>${items.map((x, i) => `<tr><td>${esc(x.name)}</td><td style="white-space:nowrap;font-size:12px">${tl(x.type)[1]} ${tl(x.type)[2]}</td><td><b>${x.qty}</b></td><td>${x.refs.size}</td><td style="white-space:nowrap">${x.type === "ban" ? "" : `${x.qty > 1 ? `<button type="button" class="btn sm" data-whedit="${i}" title="Sửa số lượng (hoàn lại phần dư)" style="padding:3px 9px;font-size:13px;color:#b45309;border-color:#f59e0b">✏️</button> ` : ""}<button type="button" class="btn sm danger" data-whdel="${i}" title="Xóa & hoàn lại kho" style="padding:3px 9px;font-size:13px">✕</button>`}</td></tr>`).join("")}<tr><td><b>TỔNG</b></td><td></td><td><b>${total}</b></td><td>${refs}</td><td></td></tr></table><div class="sub" style="margin-top:4px">Nút ✏️ = sửa số lượng (hoàn lại phần dư vào kho) · Nút ✕ = xóa cả mục xuất kho ghi nhầm và hoàn lại số lượng vào tồn kho (có hỏi xác nhận). Đơn bán xử lý ở Vận chuyển → ↩️ Trả lại.</div>` : `<div class="sub">${E.length ? "Không có hàng xuất thuộc loại đang tick." : "Chưa xuất hàng nào trong ngày."}</div>`}
+      ${items.length ? `<table class="ptable"><tr><th style="text-align:left;width:auto">Sản phẩm</th><th>Loại</th><th>SL xuất</th><th>Tồn kho<br><span class="sub" style="font-weight:400">hiện tại</span></th><th>Đơn / phiếu</th><th></th></tr>${items.map((x, i) => { const ton = stockOf(x.name) ?? 0; return `<tr><td>${esc(x.name)}</td><td style="white-space:nowrap;font-size:12px">${tl(x.type)[1]} ${tl(x.type)[2]}</td><td><b>${x.qty}</b></td><td style="color:${ton <= 0 ? "var(--bad)" : ton < 10 ? "#b45309" : "inherit"}"><b>${ton}</b></td><td>${x.refs.size}</td><td style="white-space:nowrap">${x.type === "ban" ? "" : `${x.qty > 1 ? `<button type="button" class="btn sm" data-whedit="${i}" title="Sửa số lượng (hoàn lại phần dư)" style="padding:3px 9px;font-size:13px;color:#b45309;border-color:#f59e0b">✏️</button> ` : ""}<button type="button" class="btn sm danger" data-whdel="${i}" title="Xóa & hoàn lại kho" style="padding:3px 9px;font-size:13px">✕</button>`}</td></tr>`; }).join("")}<tr><td><b>TỔNG</b></td><td></td><td><b>${total}</b></td><td></td><td>${refs}</td><td></td></tr></table><div class="sub" style="margin-top:4px">Nút ✏️ = sửa số lượng (hoàn lại phần dư vào kho) · Nút ✕ = xóa cả mục xuất kho ghi nhầm và hoàn lại số lượng vào tồn kho (có hỏi xác nhận). Đơn bán xử lý ở Vận chuyển → ↩️ Trả lại.</div>` : `<div class="sub">${E.length ? "Không có hàng xuất thuộc loại đang tick." : "Chưa xuất hàng nào trong ngày."}</div>`}
       ${done.length ? `<h4 style="margin:14px 0 6px;font-size:14px">Chi tiết đơn bán</h4><div class="list" id="whDone">${done.map(o => odCard(o)).join("")}</div>` : ""}
       ${back.length ? `<h4 style="margin:14px 0 6px;font-size:14px;color:var(--bad)">↩️ Đơn hủy – hàng đã trả lại kho (${back.length}) <span class="sub">không tính vào hàng xuất</span></h4><div class="list" id="whBack">${back.map(o => odCard(o)).join("")}</div>` : ""}`;
     $("#whSum").querySelectorAll("[data-xt]").forEach(c => c.onchange = () => { c.checked ? whTypes.add(c.dataset.xt) : whTypes.delete(c.dataset.xt); renderWH(); });
@@ -7195,6 +7198,10 @@ window.APP_BUILD = "2026-12-30.168";
     if ($("#whBack")) bindOd($("#whBack"));
   }
   $("#whDay").addEventListener("change", e => { whDay = e.target.value || iso(new Date()); renderWH(); });
+  const whShift = n => { whDay = iso(new Date(new Date(whDay + "T00:00:00").getTime() + n * 864e5)); renderWH(); };
+  $("#whPrev").onclick = () => whShift(-1);
+  $("#whNext").onclick = () => whShift(1);
+  $("#whToday").onclick = () => { whDay = iso(new Date()); renderWH(); };
   // File Excel hàng xuất kho trong ngày: mỗi seri 1 dòng, có hạn bảo hành
   $("#xlsWh").onclick = async () => {
     const SEL = whOutEntries(whDay).filter(x => whTypes.has(x.type)), done = [...new Map(SEL.filter(x => x.order).map(x => [x.order.id, x.order])).values()];
