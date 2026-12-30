@@ -870,7 +870,7 @@
         <div class="two"><div><label style="margin-top:0">Tên khách hàng *</label><input name="customer"></div><div><label style="margin-top:0">Số điện thoại</label><input name="phone" type="tel" inputmode="tel"></div></div>
         <label>Tên phần mềm *</label><input name="name" list="pmNames" placeholder="VD: Phần mềm karaoke VietKTV Online"><datalist id="pmNames"></datalist>
         <label>Thời hạn * <span class="sub">(bắt buộc chọn)</span></label>
-        <div class="seg" id="pmTerm"><button type="button" data-t="1y">📅 Thời hạn 1 năm</button><button type="button" data-t="vv">♾️ Vĩnh viễn</button></div>
+        <div class="seg" id="pmTerm"><button type="button" data-t="1y">📅 Thời hạn 1 năm</button><button type="button" data-t="demo2">🧪 Demo 2 tháng</button><button type="button" data-t="vv">♾️ Vĩnh viễn</button></div>
         <label>Mã kích hoạt * <span class="sub">(bắt buộc – dùng để gia hạn / tái gói)</span></label><input name="key" placeholder="VD: VKT-2026-0001">
         <div class="two"><div><label>Số lượng</label><input name="qty" type="number" min="1" inputmode="numeric" value="1"></div><div><label>Giá bán (đ)</label><input name="price" inputmode="numeric" placeholder="VD: 1.500.000"></div></div>
         <div class="two"><div><label>Ngày bán</label><input name="date" type="date"></div><div><label>Hết hạn</label><input name="until" readonly style="opacity:.75" placeholder="—"></div></div>
@@ -983,7 +983,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.164";
+window.APP_BUILD = "2026-12-30.165";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -4039,7 +4039,7 @@ window.APP_BUILD = "2026-12-30.164";
   const PM_WARN = 30;   // còn ≤ 30 ngày: báo sắp hết hạn
   let pmTerm = "", pmFilter = "all";
   const pmDays = until => until ? Math.round((new Date(until + "T00:00:00") - today()) / 864e5) : null;
-  const pmUntil = (start, term) => term === "1y" ? iso(addMonths(new Date((start || iso(new Date())) + "T00:00:00"), 12)) : "";
+  const pmUntil = (start, term) => { const base = new Date((start || iso(new Date())) + "T00:00:00"); return term === "1y" ? iso(addMonths(base, 12)) : term === "demo2" ? iso(addMonths(base, 2)) : ""; };
   function pmLicenses(){
     const L = expenses.filter(x => x.kind === "swsale").map(x => ({src: "sw", id: x.id, idx: -1, customer: x.customer, phone: x.phone || "", name: x.name, qty: x.qty || 1, term: x.term, key: x.key, start: x.start, until: x.until, price: x.price, renewals: x.renewals || [], note: x.note || "", ref: ""}));
     // mua đầu karaoke mới: phần mềm kích hoạt vĩnh viễn sẵn – tự ghi theo từng seri đã xuất kho
@@ -4057,8 +4057,8 @@ window.APP_BUILD = "2026-12-30.164";
     orders.forEach(o => (o.software || []).forEach((w, i) => L.push({src: "od", id: o.id, idx: i, customer: o.customer, phone: o.phone || "", name: w.name, qty: w.qty || 1, term: w.term, key: w.key, start: w.start, until: w.until, price: null, renewals: w.renewals || [], note: "", ref: o.code})));
     return L.sort((a,b) => (a.term === "vv") - (b.term === "vv") || (a.until || "").localeCompare(b.until || "") || (b.start || "").localeCompare(a.start || ""));
   }
-  const pmState = x => { if (x.term === "vv") return {k: "vv", t: "♾️ Vĩnh viễn", c: "var(--ok)"}; const d = pmDays(x.until);
-    return d < 0 ? {k: "het", t: `⛔ Hết hạn ${fmt(x.until)} (quá ${-d} ngày)`, c: "var(--bad)"} : d <= PM_WARN ? {k: "sap", t: `⏰ Sắp hết hạn ${fmt(x.until)} (còn ${d} ngày)`, c: "#b45309"} : {k: "con", t: `✅ Còn hạn đến ${fmt(x.until)}`, c: "var(--ok)"}; };
+  const pmState = x => { if (x.term === "vv") return {k: "vv", t: "♾️ Vĩnh viễn", c: "var(--ok)"}; const d = pmDays(x.until), tag = x.term === "demo2" ? "🧪 Demo · " : "";
+    return d < 0 ? {k: "het", t: `${tag}⛔ Hết hạn ${fmt(x.until)} (quá ${-d} ngày)`, c: "var(--bad)"} : d <= PM_WARN ? {k: "sap", t: `${tag}⏰ Sắp hết hạn ${fmt(x.until)} (còn ${d} ngày)`, c: "#b45309"} : {k: "con", t: `${tag}✅ Còn hạn đến ${fmt(x.until)}`, c: "var(--ok)"}; };
   function drawPM(){
     if (!$("#pmList")) return;
     const all = pmLicenses(), q = norm($("#pmQ").value);
@@ -4084,7 +4084,7 @@ window.APP_BUILD = "2026-12-30.164";
   if ($("#pmForm")) {
     const PF = $("#pmForm"), mnyP = v => Number(String(v || "").replace(/[^\d]/g, "")) || 0;
     PF.date.value = iso(new Date());
-    const syncU = () => { PF.until.value = pmTerm === "1y" ? fmt(pmUntil(PF.date.value, "1y")) : pmTerm === "vv" ? "♾️ Vĩnh viễn" : ""; $("#pmTerm").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === pmTerm)); };
+    const syncU = () => { PF.until.value = (pmTerm === "1y" || pmTerm === "demo2") ? fmt(pmUntil(PF.date.value, pmTerm)) : pmTerm === "vv" ? "♾️ Vĩnh viễn" : ""; $("#pmTerm").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === pmTerm)); };
     $("#pmTerm").querySelectorAll("button").forEach(b => b.onclick = () => { pmTerm = b.dataset.t; syncU(); });
     PF.date.addEventListener("change", syncU);
     PF.price.addEventListener("blur", () => { const v = mnyP(PF.price.value); PF.price.value = v ? v.toLocaleString("vi-VN") : ""; });
@@ -4093,7 +4093,7 @@ window.APP_BUILD = "2026-12-30.164";
       const v = n => PF[n].value.trim();
       if (!v("customer")) { toast("Nhập tên khách hàng"); PF.customer.focus(); return; }
       if (!v("name")) { toast("Nhập tên phần mềm"); PF.name.focus(); return; }
-      if (!pmTerm) { toast("Bắt buộc chọn thời hạn – 📅 1 năm hoặc ♾️ Vĩnh viễn"); return; }
+      if (!pmTerm) { toast("Bắt buộc chọn thời hạn – 📅 1 năm, 🧪 Demo 2 tháng hoặc ♾️ Vĩnh viễn"); return; }
       if (!v("key")) { toast("Bắt buộc nhập mã kích hoạt (để gia hạn / tái gói)"); PF.key.focus(); return; }
       const start = v("date") || iso(new Date()), now = new Date().toISOString();
       const rec = {id: "sw_" + uid(), kind: "swsale", customer: v("customer"), phone: v("phone"), name: v("name"), qty: Math.max(1, parseInt(v("qty")) || 1), term: pmTerm, key: v("key"), price: mnyP(v("price")),
