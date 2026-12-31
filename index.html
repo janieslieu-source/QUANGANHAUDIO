@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.172";
+window.APP_BUILD = "2026-12-30.173";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6884,15 +6884,23 @@ window.APP_BUILD = "2026-12-30.172";
     const rowH = (l = {}) => `<div class="oline ler" style="grid-template-columns:1fr 70px 34px;margin-top:6px">
       <input class="lep" list="prodList" placeholder="Sản phẩm" autocomplete="off" value="${esc(l.product || "")}"><input class="leq" type="number" min="1" inputmode="numeric" value="${l.qty || 1}"><button type="button" class="rm" title="Xóa">✕</button>
       <input class="les full" placeholder="Seri (nếu có – cách nhau dấu phẩy)" autocomplete="off" style="grid-column:1/-1" value="${esc((l.serials || []).join(", "))}"></div>`;
+    // Lấy các món đã trả trước đó từ lịch sử phiếu để gợi ý thêm lại nhanh
+    const retHist = []; (x.history || []).forEach(h => { const n = h.note || ""; if (!/trả (một phần|hết)/i.test(n)) return;
+      const part = n.split("·")[0].replace(/^[^:]*:\s*/, "");
+      part.split(",").forEach(seg => { seg = seg.trim(); if (!seg) return;
+        const m = seg.match(/^(.*?)\s*\((\d+)\s*seri\)\s*$/i) || seg.match(/^(.*?)\s*[×x]\s*(\d+)\s*$/i);
+        if (m && m[1].trim()) retHist.push({product: m[1].trim(), qty: Number(m[2]) || 1}); }); });
     F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">✏️ Sửa phiếu mượn – ${esc(x.who)}</h2>
       <div class="sub">${esc(x.code)} · mượn ${fmt(x.date)}</div>
       <div class="reason" style="margin-top:8px">Thêm lại món đã trả nhầm, hoặc sửa số lượng / seri. ${affectStock ? "Thêm món → <b>trừ kho</b>, bớt món → <b>cộng kho lại</b> tự động." : "Hàng này không tính tồn kho (khách giữ / công trình)."}</div>
+      ${retHist.length ? `<div class="sub" style="margin-top:8px;color:#1d4ed8"><b>↩️ Món đã trả trước đó – bấm để thêm lại:</b></div><div class="chips" id="leSug" style="flex-wrap:wrap;gap:6px;margin-top:4px">${retHist.map((r, i) => `<button type="button" class="chip" data-sug="${i}" style="border-color:#2563eb;color:#1d4ed8">➕ ${esc(r.product)} ×${r.qty}</button>`).join("")}</div>` : ""}
       <div id="leRows">${(x.lines || []).map(rowH).join("")}</div>
       <button type="button" class="btn sm" id="leAdd" style="margin-top:6px">+ Thêm món</button>
       <div class="btns" style="margin-top:12px"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu phiếu mượn</button></div>`;
     $("#leAdd").onclick = () => { $("#leRows").insertAdjacentHTML("beforeend", rowH()); bindRm(); };
     const bindRm = () => F.querySelectorAll("#leRows .rm").forEach(b => b.onclick = () => { b.closest(".ler").remove(); });
     bindRm();
+    F.querySelectorAll("#leSug [data-sug]").forEach(b => b.onclick = () => { const r = retHist[+b.dataset.sug]; $("#leRows").insertAdjacentHTML("beforeend", rowH({product: r.product, qty: r.qty})); bindRm(); b.disabled = true; b.style.opacity = ".5"; const le = $("#leRows").lastElementChild; le.scrollIntoView({block: "center"}); le.querySelector(".les").focus(); });
     actCtx = {run: async () => {
       const newLines = [...F.querySelectorAll("#leRows .ler")].map(el => { const serials = el.querySelector(".les").value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean); return {product: el.querySelector(".lep").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".leq").value) || 1), serials}; }).filter(l => l.product);
       newLines.forEach(l => { if (l.serials.length > l.qty) l.qty = l.serials.length; });
