@@ -801,8 +801,10 @@
         <div class="two"><div><label>Ngày mượn</label><input id="muDate" type="date"></div><div><label id="muDueL">Hạn trả (mặc định 5 ngày)</label><input id="muDue" type="date"></div></div>
         <label>Ghi chú</label><input id="muNote" autocomplete="off" placeholder="VD: mượn dùng thử, mượn trưng bày…">
         <div class="btns"><button type="button" class="btn pri" id="muGo">💾 Lưu phiếu mượn</button></div>
+        <input id="muSearch" type="search" placeholder="🔍 Tìm phiếu mượn (tên khách / công ty, mã, SĐT…)" autocomplete="off" data-nodirty style="margin-top:16px">
+        <div id="muFound" class="list" style="margin-top:6px"></div>
         <h3 style="margin-top:16px">📋 Đang mượn <span class="sub" id="muOpenCnt"></span></h3><div class="list" id="muOpen"></div>
-        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:650">✅ Đã trả gần đây</summary><div class="list" id="muDone" style="margin-top:6px"></div></details></div>
+        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:650">✅ Đã trả / đã mua gần đây</summary><div class="list" id="muDone" style="margin-top:6px"></div></details></div>
       <div class="panel" data-w="doi"><h3>🔄 Hàng đổi cho khách <span class="sub" id="dxCnt"></span></h3>
         <div class="sub" style="margin-bottom:8px">Máy đổi mới bảo hành: <b>seri cũ</b> (máy thu hồi) → <b>seri mới</b> (máy giao khách). Nhập trùng các seri này ở bất kỳ đâu, hệ thống sẽ cảnh báo và chuyển Kho duyệt.</div>
         <input id="dxQ" type="search" placeholder="Tìm seri cũ / mới, khách hàng, sản phẩm, mã phiếu…" autocomplete="off">
@@ -987,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.171";
+window.APP_BUILD = "2026-12-30.172";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6854,7 +6856,7 @@ window.APP_BUILD = "2026-12-30.171";
       <div class="sub" style="margin-top:4px">${open ? `⏰ Hạn trả <b>${fmt(x.due)}</b>${x.type === "khach" ? (x.exch ? " · khách còn giữ đầu đổi – chờ trả lại" : x.fromCt ? " · 🏗️ hàng từ công trình – khách giữ" : " · đang tạm trừ kho") : x.toStock ? " · 📦 đã nhập kho – trả sẽ xuất khỏi kho" : " · không nhập kho – nhớ trả đúng hạn"}` : x.status === "ban" ? `🛒 Khách mua luôn ${fmtTime(x.returnedAt)} → đơn <b>${esc(x.orderCode || "")}</b> · ${money(x.total || 0)}` : `✅ Đã trả ${fmtTime(x.returnedAt)}${x.returnBy ? " · " + esc(x.returnBy) : ""}`}</div>
       ${open && x.type === "khach" && !x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn trả – gọi hỏi khách: <b>mua luôn</b> hay <b>trả hàng</b>?</div>` : ""}
       ${open && x.type === "khach" && x.exch && d < 0 ? `<div class="reason" style="margin-top:6px;background:var(--badbg);color:var(--bad)">📞 Quá hạn – gọi nhắc khách trả lại đầu đổi.</div>` : ""}
-      ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}${x.type === "khach" && !x.exch && x.lines.reduce((a, l) => a + ((l.serials || []).length || Number(l.qty) || 0), 0) > 1 ? `<button type="button" class="btn" data-mupart="${esc(x.id)}" style="border-color:#0e7490;color:#0e7490">☑️ Trả một số món</button>` : ""}${x.type === "cty" && !x.toStock ? `<button type="button" class="btn" data-mustock="${esc(x.id)}" style="border-color:#15803d;color:#15803d">📦 Nhập kho để bán</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả hết") : "Công ty đã trả"}</button></div>` : ""}${!open && x.status === "tra" && (boss || ["wh", "sa"].includes(role)) ? `<div class="cardbtns"><button type="button" class="btn" data-murestore="${esc(x.id)}" style="border-color:#2563eb;color:#1d4ed8">↩️ Phục hồi (mượn lại)</button></div>` : ""}</div>`; }
+      ${open ? `<div class="cardbtns">${x.type === "khach" && !x.exch && d < 0 ? `<button type="button" class="btn pri" data-mubuy="${esc(x.id)}">🛒 Khách mua luôn</button>` : ""}${x.type === "khach" && !x.exch && x.lines.reduce((a, l) => a + ((l.serials || []).length || Number(l.qty) || 0), 0) > 1 ? `<button type="button" class="btn" data-mupart="${esc(x.id)}" style="border-color:#0e7490;color:#0e7490">☑️ Trả một số món</button>` : ""}${x.type === "cty" && !x.toStock ? `<button type="button" class="btn" data-mustock="${esc(x.id)}" style="border-color:#15803d;color:#15803d">📦 Nhập kho để bán</button>` : ""}${(boss || ["wh", "sa"].includes(role)) && !x.exch ? `<button type="button" class="btn" data-muedit="${esc(x.id)}" style="border-color:#7c3aed;color:#7c3aed">✏️ Sửa phiếu (thêm/bớt món)</button>` : ""}<button type="button" class="btn okb" data-muret="${esc(x.id)}">✅ ${x.type === "khach" ? (x.exch ? "Khách đã trả lại đầu" : "Khách đã trả hết") : "Công ty đã trả"}</button></div>` : ""}${!open && x.status === "tra" && (boss || ["wh", "sa"].includes(role)) ? `<div class="cardbtns"><button type="button" class="btn" data-murestore="${esc(x.id)}" style="border-color:#2563eb;color:#1d4ed8">↩️ Phục hồi (mượn lại)</button></div>` : ""}</div>`; }
   function drawLoans(){
     if (!$("#muLines")) return; if (!$("#muLines").children.length) { muReset(); muSyncType(); }
     const L = loans(), op = L.filter(x => x.status === "dang").sort((a, b) => a.due.localeCompare(b.due)), late = op.filter(x => loanLeft(x) < 0).length;
@@ -6862,11 +6864,62 @@ window.APP_BUILD = "2026-12-30.171";
     $("#muonCnt").textContent = late || ""; $("#muonCnt").classList.toggle("hide", !late);
     $("#muOpen").innerHTML = op.length ? op.map(loanCard).join("") : `<div class="empty">Không có hàng đang mượn.</div>`;
     $("#muDone").innerHTML = L.filter(x => x.status === "tra" || x.status === "ban").sort((a, b) => String(b.returnedAt).localeCompare(String(a.returnedAt))).slice(0, 20).map(loanCard).join("") || `<div class="empty">Chưa có.</div>`;
+    // 🔍 Tìm phiếu mượn (mọi trạng thái) – giúp tìm phiếu cũ / đã trả / đã mua không nằm trong 20 phiếu gần nhất
+    const sEl = $("#muSearch"); if (sEl) { const q = norm(sEl.value);
+      if (q) { const F = L.filter(x => norm([x.who, x.code, x.phone, x.note, (x.lines || []).map(l => l.product).join(" ")].join(" ")).includes(q)).sort((a, b) => String(b.createdAt || b.date).localeCompare(String(a.createdAt || a.date)));
+        $("#muFound").innerHTML = `<div class="sub" style="margin:2px 0 4px">🔍 Tìm thấy <b>${F.length}</b> phiếu${F.length ? "" : " – thử gõ ít chữ hơn"}</div>` + F.slice(0, 40).map(loanCard).join("");
+      } else $("#muFound").innerHTML = ""; }
     document.querySelectorAll("[data-muret]").forEach(b => b.onclick = () => loanReturn(b.dataset.muret));
     document.querySelectorAll("[data-mupart]").forEach(b => b.onclick = () => loanReturnPart(b.dataset.mupart));
     document.querySelectorAll("[data-mubuy]").forEach(b => b.onclick = () => loanBuy(b.dataset.mubuy));
     document.querySelectorAll("[data-mustock]").forEach(b => b.onclick = () => loanToStock(b.dataset.mustock));
     document.querySelectorAll("[data-murestore]").forEach(b => b.onclick = () => loanRestore(b.dataset.murestore));
+    document.querySelectorAll("[data-muedit]").forEach(b => b.onclick = () => openLoanEdit(b.dataset.muedit));
+  }
+  if ($("#muSearch")) $("#muSearch").addEventListener("input", () => { try { drawLoans(); } catch(e){} });
+  // ✏️ Sửa phiếu mượn đang mượn: thêm / bớt món, số lượng, seri – dùng khi trả nhầm một phần, muốn thêm lại món
+  function openLoanEdit(id){
+    const x = loans().find(y => y.id === id); if (!x || x.status !== "dang") return; const F = $("#actForm");
+    const isKhach = x.type === "khach", affectStock = isKhach && !x.noStock;
+    const rowH = (l = {}) => `<div class="oline ler" style="grid-template-columns:1fr 70px 34px;margin-top:6px">
+      <input class="lep" list="prodList" placeholder="Sản phẩm" autocomplete="off" value="${esc(l.product || "")}"><input class="leq" type="number" min="1" inputmode="numeric" value="${l.qty || 1}"><button type="button" class="rm" title="Xóa">✕</button>
+      <input class="les full" placeholder="Seri (nếu có – cách nhau dấu phẩy)" autocomplete="off" style="grid-column:1/-1" value="${esc((l.serials || []).join(", "))}"></div>`;
+    F.innerHTML = `<div class="grab"></div><h2 style="margin:0 0 4px">✏️ Sửa phiếu mượn – ${esc(x.who)}</h2>
+      <div class="sub">${esc(x.code)} · mượn ${fmt(x.date)}</div>
+      <div class="reason" style="margin-top:8px">Thêm lại món đã trả nhầm, hoặc sửa số lượng / seri. ${affectStock ? "Thêm món → <b>trừ kho</b>, bớt món → <b>cộng kho lại</b> tự động." : "Hàng này không tính tồn kho (khách giữ / công trình)."}</div>
+      <div id="leRows">${(x.lines || []).map(rowH).join("")}</div>
+      <button type="button" class="btn sm" id="leAdd" style="margin-top:6px">+ Thêm món</button>
+      <div class="btns" style="margin-top:12px"><button type="button" class="btn" data-close="actBg">Hủy</button><button type="submit" class="btn pri">💾 Lưu phiếu mượn</button></div>`;
+    $("#leAdd").onclick = () => { $("#leRows").insertAdjacentHTML("beforeend", rowH()); bindRm(); };
+    const bindRm = () => F.querySelectorAll("#leRows .rm").forEach(b => b.onclick = () => { b.closest(".ler").remove(); });
+    bindRm();
+    actCtx = {run: async () => {
+      const newLines = [...F.querySelectorAll("#leRows .ler")].map(el => { const serials = el.querySelector(".les").value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean); return {product: el.querySelector(".lep").value.trim(), qty: Math.max(1, parseInt(el.querySelector(".leq").value) || 1), serials}; }).filter(l => l.product);
+      newLines.forEach(l => { if (l.serials.length > l.qty) l.qty = l.serials.length; });
+      if (!newLines.length) { toast("Phiếu phải còn ít nhất 1 món"); throw new Error("x"); }
+      const now = new Date().toISOString();
+      if (affectStock) {   // tính chênh lệch seri + số lượng để trừ/cộng kho đúng
+        const oldSn = new Set(), newSn = new Set();
+        (x.lines || []).forEach(l => (l.serials || []).forEach(s => oldSn.add(keySN(s))));
+        newLines.forEach(l => (l.serials || []).forEach(s => newSn.add(keySN(s))));
+        const addSn = [], delSn = [];
+        newLines.forEach(l => (l.serials || []).forEach(s => { if (!oldSn.has(keySN(s))) addSn.push(s); }));
+        (x.lines || []).forEach(l => (l.serials || []).forEach(s => { if (!newSn.has(keySN(s))) delSn.push(s); }));
+        const st = [];
+        addSn.forEach(sn => { const cur = findStock(sn); if (cur && cur.status === "in") { const c = Object.assign({}, cur, {status: "muon", loanCode: x.code, loanAt: now, customer: x.who}); delete c.loanReturnedAt; st.push(c); } });
+        delSn.forEach(sn => { const cur = stock.find(z => keySN(z.serial) === keySN(sn) && z.loanCode === x.code && z.status === "muon"); if (cur) { const c = Object.assign({}, cur, {status: "in", loanReturnedAt: now}); delete c.loanCode; delete c.loanAt; delete c.customer; st.push(c); } });
+        if (st.length) await putMany("st", st);
+        const qOld = {}, qNew = {};
+        (x.lines || []).forEach(l => { const k = norm(l.product), n = (Number(l.qty) || 0) - (l.serials || []).length; if (n > 0) qOld[k] = (qOld[k] || 0) + n; });
+        newLines.forEach(l => { const k = norm(l.product), n = (Number(l.qty) || 0) - (l.serials || []).length; if (n > 0) qNew[k] = (qNew[k] || 0) + n; });
+        const mv = []; new Set([...Object.keys(qOld), ...Object.keys(qNew)]).forEach(k => { const d = (qNew[k] || 0) - (qOld[k] || 0); if (!d) return; const name = (newLines.find(l => norm(l.product) === k) || (x.lines || []).find(l => norm(l.product) === k)).product;
+          mv.push({id: "mv_" + uid(), product: name, qty: -d, at: now, kind: d > 0 ? "muon" : "muon_tra", ref: x.code, note: `Sửa phiếu mượn: ${x.who}`, by: actor()}); });
+        if (mv.length) await putMany("mv", mv);
+      }
+      await put("ex", Object.assign({}, x, {lines: newLines, updatedAt: now, history: (x.history || []).concat([{at: now, by: actor(), note: `✏️ Sửa phiếu mượn – còn: ${newLines.map(l => l.product + " ×" + l.qty).join(", ")}`}])}));
+      toast(`Đã sửa phiếu mượn của ${x.who}`);
+    }, after: () => { try { drawLoans(); } catch(e){} try { renderAll(); } catch(e){} }};
+    open("actBg");
   }
   // ↩️ Phục hồi phiếu mượn đã trả nhầm → về "Đang mượn" (trả lại hiệu lực kho như lúc mượn)
   async function loanRestore(id){
