@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.174";
+window.APP_BUILD = "2026-12-30.175";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -5749,25 +5749,22 @@ window.APP_BUILD = "2026-12-30.174";
     const F = $("#actForm"), num = el => Number(String(el.value).replace(/[^\d]/g, "")) || 0;
     F.innerHTML = `<div class="grab"></div><h2>📄 ${esc(QT)}</h2>
       <label style="margin-top:0">Tên khách hàng *</label><input name="qCus" value="${esc(d.customer)}" autocomplete="off">
-      <div class="two"><div><label>Điện thoại</label><input name="qPhone" value="${esc(d.phone)}" inputmode="tel"></div><div><label>Địa chỉ</label><input name="qAddr" value="${esc(d.address)}" autocomplete="off"></div></div>
-      <div class="two"><div><label>Người báo giá</label><input name="qBy" value="${esc(QUOTE_CO.boss)}"></div><div><label>Điện thoại người báo giá</label><input name="qByTel" value="${esc(QUOTE_CO.tels)}"></div></div>
-      <div class="two"><div><label>Thuế suất VAT</label><select name="qVat"><option value="10">10%</option><option value="8">8%</option><option value="5">5%</option></select></div><div><label>&nbsp;</label><button type="button" class="btn sm" id="qVatAll" style="width:100%">☑️ Tick VAT tất cả</button></div></div>
-      <div class="sub" style="margin-top:8px">Mỗi dòng: hãng, thông số kỹ thuật, ĐVT, <b>giá</b> (app gợi ý giá bán gần nhất), <b>giảm %</b>, có VAT. Sản phẩm có ảnh trong Tồn kho → ảnh tự vào cột ẢNH.</div>
+      <div class="two"><div><label>Mã số thuế khách</label><input name="qMst" value="" autocomplete="off" inputmode="numeric" placeholder="Tùy chọn"></div><div><label>Địa chỉ</label><input name="qAddr" value="${esc(d.address)}" autocomplete="off"></div></div>
+      <label>Người báo giá</label><input name="qBy" value="${esc(QUOTE_CO.boss)}">
+      <div class="sub" style="margin-top:8px">Mỗi dòng: thông số kỹ thuật, ĐVT, <b>đơn giá</b> (app gợi ý giá bán gần nhất). Sản phẩm có ảnh trong Tồn kho → ảnh tự vào cột HÌNH ẢNH. Đơn giá là giá <b>CHƯA gồm VAT</b>.</div>
       ${items.map((it, i) => `<div style="padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${prThumb(it.name, 34)}${i + 1}. ${it.svc ? "💼 " : ""}${esc(it.name)}</b><span>× <b>${it.qty}</b></span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;margin-top:6px"><input class="qhg" data-i="${i}" placeholder="Hãng"><input class="qds" data-i="${i}" placeholder="Thông số kỹ thuật"><input class="qun" data-i="${i}" value="${esc(it.unit)}" placeholder="ĐVT"></div>
-        <div style="display:grid;grid-template-columns:1fr 80px;gap:6px;margin-top:6px"><input class="qpu" data-i="${i}" inputmode="numeric" placeholder="Giá" value="${it.price ? it.price.toLocaleString("vi-VN") : ""}"><input class="qdc" data-i="${i}" type="number" min="0" max="100" inputmode="numeric" placeholder="Giảm %"></div>
+        <div style="display:grid;grid-template-columns:1fr 70px;gap:6px;margin-top:6px"><input class="qds" data-i="${i}" placeholder="Thông số kỹ thuật"><input class="qun" data-i="${i}" value="${esc(it.unit)}" placeholder="ĐVT"></div>
+        <div style="margin-top:6px"><input class="qpu" data-i="${i}" inputmode="numeric" placeholder="Đơn giá (chưa VAT)" value="${it.price ? it.price.toLocaleString("vi-VN") : ""}" style="width:100%"></div>
         ${d.repair && !it.gift ? `<button type="button" class="btn sm qsug" data-i="${i}" style="margin-top:6px;width:auto;background:#fef9c3;border-color:#eab308;color:#854d0e">💡 Gợi ý giá sửa</button><div class="qsugbox" data-sb="${i}" style="display:none;margin-top:6px"></div>` : ""}
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)"><input type="checkbox" class="qvt" data-i="${i}" style="width:20px;height:20px;margin:0"> Có VAT</label><b class="qpt" data-i="${i}"></b></div></div>`).join("")}
+        <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:6px"><b class="qpt" data-i="${i}"></b></div></div>`).join("")}
       <div class="two"><div><label>Báo giá có hiệu lực (ngày)</label><input name="qDays" type="number" min="1" value="30" inputmode="numeric"></div><div><label>Ghi chú thêm</label><input name="qNote" value="${esc(d.note || "")}" placeholder="Tùy chọn"></div></div>
       <div class="found" id="qSum" style="margin-top:8px"></div>
       <div class="btns"><button type="button" class="btn" data-close="actBg">Đóng</button><button type="submit" class="btn pri">📄 Xuất file Excel</button></div>`;
-    const rate = () => Number(F.qVat.value) || 0, val = (c, i) => F.querySelector(`.${c}[data-i="${i}"]`);
-    const line = i => { const pu = num(val("qpu", i)), q = items[i].qty, dc = Math.min(100, Math.max(0, Number(val("qdc", i).value) || 0)), tt = pu * q, after = Math.round(tt * (100 - dc) / 100), vat = val("qvt", i).checked ? Math.round(after * rate() / 100) : 0; return {pu, q, dc, tt, after, vat}; };
-    const calc = () => { let sub = 0, vat = 0; items.forEach((_, i) => { const L = line(i); sub += L.after; vat += L.vat; val("qpt", i).innerHTML = L.tt ? `${L.dc ? `<s class="sub">${money(L.tt)}</s> ` : ""}${money(L.after)}${L.vat ? ` <span class="sub">+VAT ${money(L.vat)}</span>` : ""}` : ""; });
-      $("#qSum").innerHTML = `Tổng cộng: <b>${money(sub)}</b>${vat ? `<br>Thuế VAT ${rate()}%: <b>${money(vat)}</b>` : ""}<br>🧮 <b>Giá trị thực của đơn hàng: ${money(sub + vat)}</b>`; return {sub, vat, tot: sub + vat}; };
-    F.querySelectorAll(".qpu").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); }));
-    F.querySelectorAll(".qdc").forEach(el => el.addEventListener("input", calc)); F.querySelectorAll(".qvt").forEach(c => c.onchange = calc); F.qVat.onchange = calc;
-    $("#qVatAll").onclick = () => { const all = [...F.querySelectorAll(".qvt")], on = !all.every(c => c.checked); all.forEach(c => c.checked = on); $("#qVatAll").textContent = on ? "☐ Bỏ VAT tất cả" : "☑️ Tick VAT tất cả"; calc(); }; calc();
+    const val = (c, i) => F.querySelector(`.${c}[data-i="${i}"]`);
+    const line = i => { const pu = num(val("qpu", i)), q = items[i].qty; return {pu, q, tt: pu * q}; };
+    const calc = () => { let sub = 0; items.forEach((_, i) => { const L = line(i); sub += L.tt; val("qpt", i).innerHTML = L.tt ? money(L.tt) : ""; });
+      $("#qSum").innerHTML = `🧮 <b>Tổng đơn giá (chưa VAT): ${money(sub)}</b>`; return {sub, tot: sub}; };
+    F.querySelectorAll(".qpu").forEach(el => el.addEventListener("input", () => { el.value = el.value.trim() === "" ? "" : num(el).toLocaleString("vi-VN"); calc(); })); calc();
     // 💡 Gợi ý giá sửa theo bảng giá tham khảo (dùng chung bảng REPAIR_PRICES với hóa đơn sửa) – chỉ với báo giá sửa chữa
     if (d.repair) {
       const fillQ = (i, v) => { const el = val("qpu", i); el.value = v ? Number(v).toLocaleString("vi-VN") : ""; calc(); };
@@ -5785,47 +5782,46 @@ window.APP_BUILD = "2026-12-30.174";
     actCtx = {run: async () => { const cus = F.qCus.value.trim(); if (!cus) { toast("Nhập tên khách hàng"); F.qCus.focus(); throw new Error("x"); }
       const t = calc(), today = new Date(), until = new Date(today.getTime() + Math.max(1, parseInt(F.qDays.value) || 30) * 864e5);
       const code = String(today.getDate()).padStart(2, "0") + String(today.getMonth() + 1).padStart(2, "0") + String(today.getFullYear()).slice(2) + uid().slice(-2).toUpperCase();
-      const rows = items.map((it, i) => Object.assign({name: it.name, hg: val("qhg", i).value.trim(), ds: val("qds", i).value.trim(), unit: val("qun", i).value.trim(), img: it.gift ? prImgs(it.name.replace(/ \(tặng\)$/, ""))[0] : prImgs(it.name)[0]}, line(i)));
+      const mst = F.qMst.value.trim(), by = F.qBy.value.trim();
+      const rows = items.map((it, i) => Object.assign({name: it.name, ds: val("qds", i).value.trim(), unit: val("qun", i).value.trim(), img: it.gift ? prImgs(it.name.replace(/ \(tặng\)$/, ""))[0] : prImgs(it.name)[0]}, line(i)));
       if (pdfBusy) throw new Error("x"); pdfBusy = true;
       try { toast("Đang tạo file báo giá…"); await loadScript(EXCELJS_URL);
         const wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Báo giá", {pageSetup: {paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: {left: .3, right: .3, top: .4, bottom: .4, header: .2, footer: .2}}, views: [{showGridLines: false}]});
         const FN = "Arial", YL = "FFD4AF37", GR = "FF0B5A1E", DG = "FF003D14", WH = "FFFFFFFF", thin = {style: "thin", color: {argb: "FF9AA5B8"}}, box = {top: thin, left: thin, bottom: thin, right: thin};
-        ws.columns = [{width: 5}, {width: 10}, {width: 30}, {width: 9}, {width: 16}, {width: 12}, {width: 6}, {width: 5}, {width: 13}, {width: 14}];
+        // 7 cột: TT | SẢN PHẨM | HÌNH ẢNH | THÔNG SỐ KỸ THUẬT | ĐVT | SL | ĐƠN GIÁ
+        ws.columns = [{width: 5}, {width: 30}, {width: 16}, {width: 26}, {width: 8}, {width: 6}, {width: 16}];
         const GOLD = {type: "gradient", gradient: "angle", degree: 90, stops: [{position: 0, color: {argb: "FFCFA12B"}}, {position: 0.35, color: {argb: "FFF4DE6B"}}, {position: 0.5, color: {argb: "FFFEEE73"}}, {position: 0.65, color: {argb: "FFF4DE6B"}}, {position: 1, color: {argb: "FFB8860B"}}]};
-        const NC = 10, fill = c => c === YL ? GOLD : {type: "pattern", pattern: "solid", fgColor: {argb: c}};
+        const NC = 7, fill = c => c === YL ? GOLD : {type: "pattern", pattern: "solid", fgColor: {argb: c}};
         const cell = (r, c, v, o = {}) => { const x = ws.getCell(r, c); x.value = v; x.font = {name: FN, size: o.size || 10, bold: !!o.bold, italic: !!o.italic, color: {argb: o.color || "FF111111"}}; x.alignment = {horizontal: o.align || "left", vertical: "middle", wrapText: true, indent: o.indent || 0}; if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; if (o.fmt) x.numFmt = o.fmt; return x; };
         const merge = (r1, c1, r2, c2, v, o) => { ws.mergeCells(r1, c1, r2, c2); cell(r1, c1, v, o); if (o && (o.fill || o.box)) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); if (o.fill) x.fill = fill(o.fill); if (o.box) x.border = box; } };
-        // khung đầu trang màu xanh
+        // khung đầu trang màu vàng kim
         for (let r = 1; r <= 5; r++) { ws.getRow(r).height = r === 1 ? 8 : 17; for (let c = 1; c <= NC; c++) ws.getCell(r, c).fill = fill(YL); }
         merge(2, 3, 2, NC, QUOTE_CO.short, {bold: true, size: 13, color: DG, fill: YL}); merge(3, 3, 3, NC, "Mã số thuế: " + QUOTE_CO.mst, {size: 9, color: DG, fill: YL});
         merge(4, 3, 4, NC, "📍" + QUOTE_CO.addrFull, {size: 9, color: DG, fill: YL}); merge(5, 3, 5, NC, `📞${QUOTE_CO.tels}     🌐${QUOTE_CO.web}`, {size: 9, color: DG, fill: YL});
         try { const lg = wb.addImage({base64: QUOTE_LOGO, extension: "png"}); ws.addImage(lg, {tl: {col: 0.4, row: 1.1}, ext: {width: 92, height: 70}}); } catch(e){}
         ws.getRow(6).height = 10; ws.getRow(7).height = 30; merge(7, 1, 7, NC, QTU, {bold: true, size: 16, color: GR, align: "center"}); ws.getRow(8).height = 8;
         // thông tin khách hàng (trái) + báo giá số (phải)
-        merge(9, 1, 9, 5, "THÔNG TIN KHÁCH HÀNG", {bold: true, color: WH, fill: GR, align: "center", box: true}); merge(9, 7, 9, NC, `BÁO GIÁ SỐ ${code}`, {bold: true, color: WH, fill: GR, align: "center", box: true});
-        const L = [["Tên khách hàng", cus, true], ["Điện thoại", F.qPhone.value.trim()], ["Địa chỉ", F.qAddr.value.trim()]], R = [["Ngày báo giá", fmt(iso(today))], ["Thời hạn đến", fmt(iso(until))], ["Người báo giá", F.qBy.value.trim()], ["Điện thoại", F.qByTel.value.trim()]];
-        for (let k = 0; k < 4; k++) { const r = 10 + k; ws.getRow(r).height = 18;
-          if (L[k]) { merge(r, 1, r, 2, L[k][0], {box: true, size: 9}); merge(r, 3, r, 5, L[k][1], {box: true, bold: !!L[k][2]}); }
-          merge(r, 7, r, 8, R[k][0], {box: true, size: 9}); merge(r, 9, r, NC, R[k][1], {box: true, bold: true}); }
+        merge(9, 1, 9, 4, "THÔNG TIN KHÁCH HÀNG", {bold: true, color: WH, fill: GR, align: "center", box: true}); merge(9, 5, 9, NC, `BÁO GIÁ SỐ ${code}`, {bold: true, color: WH, fill: GR, align: "center", box: true});
+        const sellTel = QUOTE_CO.tels.split("/")[0].trim();
+        const L = [["Tên khách hàng", cus, true], ["Mã số thuế", mst], ["Địa chỉ", F.qAddr.value.trim()]], R = [["Thời hạn đến", fmt(iso(until))], ["SDT", sellTel], ["Người báo giá", by]];
+        for (let k = 0; k < 3; k++) { const r = 10 + k; ws.getRow(r).height = 18;
+          merge(r, 1, r, 2, L[k][0], {box: true, size: 9}); merge(r, 3, r, 4, L[k][1], {box: true, bold: !!L[k][2]});
+          merge(r, 5, r, 6, R[k][0], {box: true, size: 9}); cell(r, 7, R[k][1], {box: true, bold: true}); }
         // bảng hàng
-        const H = 15; ws.getRow(14).height = 8; ws.getRow(H).height = 30;
-        ["TT", "ẢNH", "SẢN PHẨM", "HÃNG", "THÔNG SỐ KỸ THUẬT", "GIÁ", "ĐVT", "SL", "THÀNH TIỀN", "TỔNG SAU GIẢM"].forEach((h, k) => cell(H, k + 1, h, {bold: true, color: DG, fill: YL, align: "center", box: true, size: 9}));
+        const H = 14; ws.getRow(13).height = 8; ws.getRow(H).height = 30;
+        ["TT", "SẢN PHẨM", "HÌNH ẢNH", "THÔNG SỐ KỸ THUẬT", "ĐVT", "SL", "ĐƠN GIÁ"].forEach((h, k) => cell(H, k + 1, h, {bold: true, color: DG, fill: YL, align: "center", box: true, size: 9}));
         for (const [i, x] of rows.entries()) { const r = H + 1 + i; ws.getRow(r).height = x.img ? 46 : 32;
-          cell(r, 1, i + 1, {align: "center", box: true}); cell(r, 2, "", {box: true}); cell(r, 3, x.name, {box: true, size: 9}); cell(r, 4, x.hg, {box: true, size: 9, align: "center"}); cell(r, 5, x.ds, {box: true, size: 9});
-          cell(r, 6, x.pu || "", {box: true, align: "right", fmt: "#,##0"}); cell(r, 7, x.unit, {box: true, align: "center"}); cell(r, 8, x.q, {box: true, align: "center"});
-          const tc = ws.getCell(r, 9); tc.value = {richText: [{text: (x.tt || 0).toLocaleString("vi-VN") + "\n", font: {name: FN, size: 9}}, {text: `Giảm ${x.dc}%`, font: {name: FN, size: 8, color: {argb: "FF6B7280"}}}]}; tc.alignment = {horizontal: "right", vertical: "middle", wrapText: true}; tc.border = box;
-          cell(r, 10, x.after || "", {box: true, align: "right", bold: true, fmt: "#,##0"});
-          if (x.img) { try { const im = wb.addImage({base64: x.img, extension: "jpeg"}); ws.addImage(im, {tl: {col: 1.08, row: r - 1 + 0.08}, ext: {width: 62, height: 54}}); } catch(e){} } }
+          cell(r, 1, i + 1, {align: "center", box: true}); cell(r, 2, x.name, {box: true, size: 9, bold: true}); cell(r, 3, "", {box: true}); cell(r, 4, x.ds, {box: true, size: 9});
+          cell(r, 5, x.unit, {box: true, align: "center"}); cell(r, 6, x.q, {box: true, align: "center"}); cell(r, 7, x.pu || "", {box: true, align: "right", bold: true, fmt: "#,##0"});
+          if (x.img) { try { const im = wb.addImage({base64: x.img, extension: "jpeg"}); ws.addImage(im, {tl: {col: 2.08, row: r - 1 + 0.08}, ext: {width: 62, height: 54}}); } catch(e){} } }
         let r = H + 1 + rows.length;
-        if (t.vat) { merge(r, 1, r, 9, "Cộng tiền hàng (chưa VAT)", {align: "right", box: true}); cell(r, 10, t.sub, {box: true, align: "right", fmt: "#,##0"}); r++; merge(r, 1, r, 9, `Thuế VAT ${rate()}%`, {align: "right", box: true, bold: true}); cell(r, 10, t.vat, {box: true, align: "right", bold: true, fmt: "#,##0"}); r++; }
-        merge(r, 1, r, 9, "TỔNG CỘNG", {align: "right", box: true, bold: true}); cell(r, 10, t.tot, {box: true, align: "right", bold: true, fmt: "#,##0"}); ws.getRow(r).height = 20; r++;
-        merge(r, 1, r, 9, "GIÁ TRỊ THỰC CỦA ĐƠN HÀNG", {align: "right", bold: true, color: WH, fill: GR, box: true}); cell(r, 10, t.tot, {box: true, align: "right", bold: true, fmt: "#,##0", color: WH, fill: GR}); ws.getRow(r).height = 20; r += 2;
+        merge(r, 1, r, 6, "ĐƠN GIÁ CHƯA BAO GỒM VAT", {align: "right", box: true, bold: true}); cell(r, 7, t.tot, {box: true, align: "right", bold: true, fmt: "#,##0"}); ws.getRow(r).height = 20; r += 2;
         const nt = F.qNote.value.trim(); if (nt) { merge(r, 1, r, NC, "Ghi chú: " + nt, {italic: true}); r += 2; }
         // chân trang
-        merge(r, 8, r, NC, "GIÁM ĐỐC", {bold: true, align: "center"}); r++;
-        merge(r, 1, r + 1, 6, `STK: ${QUOTE_CO.bank}`, {bold: true}); r += 3;
-        merge(r, 1, r, 6, "Rất mong được sự hợp tác của Quý khách hàng.", {italic: true}); merge(r, 8, r, NC, QUOTE_CO.boss.toUpperCase(), {bold: true, align: "center"}); r++;
-        merge(r, 1, r, 6, "Trân trọng!", {bold: true, italic: true});
+        merge(r, 5, r, NC, "GIÁM ĐỐC", {bold: true, align: "center"}); r++;
+        merge(r, 1, r + 1, 4, `STK: ${QUOTE_CO.bank}`, {bold: true}); r += 3;
+        merge(r, 1, r, 4, "Rất mong được sự hợp tác của Quý khách hàng.", {italic: true}); merge(r, 5, r, NC, QUOTE_CO.boss.toUpperCase(), {bold: true, align: "center"}); r++;
+        merge(r, 1, r, 4, "Trân trọng!", {bold: true, italic: true});
         const buf = await wb.xlsx.writeBuffer();
         const fnPre = (d.filePrefix || "Bao-gia");
         await saveBlob(`${fnPre}_${code}_${cus.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9]+/g, "-").slice(0, 30)}.xlsx`, new Blob([buf], {type: XLSX_MIME}), `Đã xuất báo giá số ${code} – ${money(t.tot)}`);
