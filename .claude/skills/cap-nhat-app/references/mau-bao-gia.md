@@ -20,14 +20,15 @@ hàm `openQuote(d)` trong `index.html` sinh ra (file Excel, ExcelJS); dùng chun
 1. **Đầu trang**: logo góc trái + tên công ty, MST, địa chỉ, ĐT, web — nền **vàng kim
    ánh kim** (biến `YL` → gradient `GOLD`), chữ xanh lá đậm (`DG`).
 2. Tiêu đề giữa trang: **"BÁO GIÁ SẢN PHẨM"** (xanh lá, in đậm, canh giữa).
-3. Hai khung: **THÔNG TIN KHÁCH HÀNG** (trái: Tên khách, Điện thoại, Địa chỉ) và
-   **BÁO GIÁ SỐ …** (phải: Ngày báo giá, Thời hạn đến, Người báo giá, Điện thoại) —
-   tiêu đề ô nền xanh lá, chữ trắng.
-4. **Bảng hàng** – tiêu đề nền vàng kim, chữ xanh đậm, đúng 10 cột theo thứ tự:
-   `TT | ẢNH | SẢN PHẨM | HÃNG | THÔNG SỐ KỸ THUẬT | GIÁ | ĐVT | SL | THÀNH TIỀN | TỔNG SAU GIẢM`
-   - Ảnh sản phẩm lấy từ `pr.imgs`; THÀNH TIỀN kèm dòng "Giảm x%"; TỔNG SAU GIẢM in đậm.
-5. Dưới bảng: **Cộng tiền hàng (chưa VAT)** → **Thuế VAT …%** (nếu có) → **TỔNG CỘNG**
-   → **GIÁ TRỊ THỰC CỦA ĐƠN HÀNG** (nền xanh lá, chữ trắng). Rồi dòng **Ghi chú** (nếu có).
+3. Hai khung: **THÔNG TIN KHÁCH HÀNG** (trái: Tên khách, **Mã số thuế** khách, Địa chỉ) và
+   **BÁO GIÁ SỐ …** (phải: **Thời hạn đến, SDT** (ĐT công ty 0365 498 768), **Người báo giá**) —
+   tiêu đề ô nền xanh lá, chữ trắng. Form có ô nhập Mã số thuế khách (`qMst`).
+4. **Bảng hàng** – tiêu đề nền vàng kim, chữ xanh đậm, đúng **7 cột** theo thứ tự:
+   `TT | SẢN PHẨM | HÌNH ẢNH | THÔNG SỐ KỸ THUẬT | ĐVT | SL | ĐƠN GIÁ`
+   - Tên sản phẩm đứng TRƯỚC ảnh; ảnh lấy từ `pr.imgs`; ĐƠN GIÁ in đậm, canh phải.
+   - KHÔNG có cột Hãng / Thành tiền / Tổng sau giảm (mẫu gọn, không giảm giá / VAT từng dòng).
+5. Dưới bảng: 1 dòng **"ĐƠN GIÁ CHƯA BAO GỒM VAT"** (gộp cột 1–6, canh phải) + **tổng** (= Σ đơn giá × SL)
+   ở cột ĐƠN GIÁ. Rồi dòng **Ghi chú** (nếu có). Đơn giá là giá CHƯA gồm VAT.
 6. **Chân trang**: **GIÁM ĐỐC** (phải) + **STK** (trái), câu "Rất mong được sự hợp tác
    của Quý khách hàng." + tên giám đốc in hoa ký tên + "Trân trọng!". **KHÔNG** lặp lại
    tên/địa chỉ/ĐT công ty ở chân trang (đã có ở đầu trang).
