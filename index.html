@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.175";
+window.APP_BUILD = "2026-12-30.176";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -2120,6 +2120,23 @@ window.APP_BUILD = "2026-12-30.175";
     const nb = $("#stActNext"); if (nb) nb.onclick = () => { goNext = true; A.requestSubmit(); };
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-stact]"); if (!b) return; e.preventDefault(); openStAct(b.dataset.stact); });
+  // 🧾 Hiện CẢ ĐƠN khách đã mua (mọi seri), không chỉ seri vừa quét – vd mua 5 cái → hiện 5 seri
+  function recvBatchHtml(r, curSn){
+    if (!r) return "";
+    const code = r.orderCode || ""; let items = [];
+    const o = code && orders.find(x => x.code === code);
+    if (o && (o.lines || []).length) items = o.lines.map(l => ({product: l.product, sns: (l.serials || []).filter(Boolean)}));
+    else { const recs = reg.filter(x => code ? x.orderCode === code : (norm(x.customer) === norm(r.customer) && x.purchaseDate === r.purchaseDate));
+      items = recs.map(x => ({product: x.product, sns: [x.serial, ...(x.subSerials || [])].filter(Boolean)})); }
+    const totalSns = items.reduce((a, it) => a + (it.sns.length || 1), 0);
+    if (items.length <= 1 && totalSns <= 1) return "";   // chỉ 1 món thì khỏi hiện (đã có ở trên)
+    const snHtml = (s, has) => { let S = null; try { S = has ? wStatus(s) : null; } catch(e){}
+      const cur = keySN(s) === keySN(curSn), wh = S && S.w ? (S.w.ok ? `🛡️ còn ${S.days}n` : "⛔ hết BH") : "";
+      return `<span style="${cur ? "background:#fde68a;padding:1px 5px;border-radius:5px;font-weight:700" : ""}">${esc(s)}</span>${wh ? ` <span class="sub">${wh}</span>` : ""}`; };
+    const rowHtml = it => { const sns = it.sns.length ? it.sns : ["(chưa ghi seri)"];
+      return `<div style="margin-top:3px">• <b>${esc(it.product || "—")}</b>${it.sns.length > 1 ? ` <span class="sub">×${it.sns.length}</span>` : ""}<br><span style="font-size:13px">${sns.map(s => snHtml(s, !!it.sns.length)).join(" · ")}</span></div>`; };
+    return `<div style="margin-top:8px;border-top:1px dashed rgba(0,0,0,.18);padding-top:6px"><b>🧾 Cả đơn${code ? " " + esc(code) : ""} – khách đã mua ${items.length} món (${totalSns} seri):</b>${items.map(rowHtml).join("")}</div>`;
+  }
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
     // ① seri → phân loại khách cũ / khách mới; ② mới hiện ô thông tin khách
@@ -2135,7 +2152,7 @@ window.APP_BUILD = "2026-12-30.175";
     if (!hasSn) $("#custKind").innerHTML = "";
     else if (r) { const S = wStatus(findReg(sn) ? sn : r.serial), m = Number(r.months);
       $("#custKind").innerHTML = `<div class="wbox ${S.w ? (S.w.ok ? "b-ok" : "b-bad") : ""}" style="margin-top:8px;text-align:left;font-size:14px"><b style="font-size:17px">👤 KHÁCH CŨ – seri đã có trong ${r.fromFile ? "sổ bảo hành (file thống kê)" : "hệ thống"}</b>
-        <div style="margin-top:4px">Khách: <strong>${esc(r.customer || "—")}</strong>${r.phone ? ` · ${esc(r.phone)}` : ""}<br>Sản phẩm: <strong>${esc(r.product || "—")}</strong>${r.purchaseDate ? `<br>Mua ngày <strong>${fmt(r.purchaseDate)}</strong>${r.orderCode ? ` · đơn ${esc(r.orderCode)}` : ""}` : ""}</div>${regSnActHtml(sn, r)}
+        <div style="margin-top:4px">Khách: <strong>${esc(r.customer || "—")}</strong>${r.phone ? ` · ${esc(r.phone)}` : ""}<br>Sản phẩm: <strong>${esc(r.product || "—")}</strong>${r.purchaseDate ? `<br>Mua ngày <strong>${fmt(r.purchaseDate)}</strong>${r.orderCode ? ` · đơn ${esc(r.orderCode)}` : ""}` : ""}</div>${regSnActHtml(sn, r)}${recvBatchHtml(r, sn)}
         <div style="margin-top:4px;font-weight:700">${S.noDate ? "⚠️ Không ghi ngày bán – kiểm tra phiếu mua" : S.w.ok ? `🛡️ CÒN BẢO HÀNH${m >= 1200 ? " vĩnh viễn" : ` – còn ${S.days} ngày (hết hạn ${fmt(iso(S.exp))})`}` : `⛔ HẾT BẢO HÀNH từ ${fmt(iso(S.exp))}`}</div></div>`;
       { const a1 = String(r.actCode || r.codes || "").trim(), a2 = String(r.actCodeNew || "").trim(), mine = el => !el.value.trim() || el.value === el.dataset.auto;   // điền sẵn mã kích hoạt từ sổ (không đè mã người dùng tự gõ)
         if (head && mine(F.actCode) && mine(F.actCode2)) { F.actCode.value = F.actCode.dataset.auto = a1; F.actCode2.value = F.actCode2.dataset.auto = a2; }
