@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.179";
+window.APP_BUILD = "2026-12-30.180";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -1818,6 +1818,7 @@ window.APP_BUILD = "2026-12-30.179";
         ${t.pay && !hidePrice() ? `<dt>Thanh toán</dt><dd><b>${PAY[t.pay.status]}</b> – ${money(t.pay.amount)}${t.pay.paidDate ? ` (ngày ${fmt(t.pay.paidDate)})` : ""}${t.pay.method ? " · " + esc(t.pay.method) : ""}</dd>${t.pay.note ? `<dt>Ghi chú KT</dt><dd>${esc(t.pay.note)}</dd>` : ""}` : ""}
         ${t.ship ? `<dt>Vận chuyển</dt><dd>${shipText(t)}</dd><dt>Ngày trả khách</dt><dd>${fmt(t.ship.date)}</dd>${t.ship.note ? `<dt>Ghi chú VC</dt><dd>${esc(t.ship.note)}</dd>` : ""}` : ""}
       </dl>
+      ${tkRegInfo(t)}
       ${t.note ? `<div style="margin-top:10px;background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:9px 12px;color:#713f12;white-space:pre-wrap">📝 <b>Ghi chú riêng:</b> ${esc(t.note)}</div>` : ""}
       ${tkPhotos(t).length ? `<div style="margin-top:10px"><div class="sub" style="margin-bottom:4px">📷 Ảnh lúc nhận (${tkPhotos(t).length})</div><div style="display:flex;gap:8px;flex-wrap:wrap">${tkPhotos(t).map((u, i) => `<img src="${u}" data-tkpv="${esc(t.id)}" data-i="${i}" alt="" style="width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in">`).join("")}</div></div>` : ""}
       <h3 style="font-size:15px;margin:10px 0 4px">Quá trình xử lý</h3>
@@ -2121,13 +2122,17 @@ window.APP_BUILD = "2026-12-30.179";
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-stact]"); if (!b) return; e.preventDefault(); openStAct(b.dataset.stact); });
   // 🧾 Hiện CẢ ĐƠN khách đã mua (mọi seri), không chỉ seri vừa quét – vd mua 5 cái → hiện 5 seri
+  // Gom mọi món + seri khách đã mua trong đơn (dùng chung cho khung tiếp nhận và chi tiết phiếu)
+  function orderBatchItems(r){
+    if (!r) return [];
+    const code = r.orderCode || "", o = code && orders.find(x => x.code === code);
+    if (o && (o.lines || []).length) return o.lines.map(l => ({product: l.product, sns: (l.serials || []).filter(Boolean)}));
+    const recs = reg.filter(x => code ? x.orderCode === code : (norm(x.customer) === norm(r.customer) && x.purchaseDate === r.purchaseDate));
+    return recs.map(x => ({product: x.product, sns: [x.serial, ...(x.subSerials || [])].filter(Boolean)}));
+  }
   function recvBatchHtml(r, curSn){
     if (!r) return "";
-    const code = r.orderCode || ""; let items = [];
-    const o = code && orders.find(x => x.code === code);
-    if (o && (o.lines || []).length) items = o.lines.map(l => ({product: l.product, sns: (l.serials || []).filter(Boolean)}));
-    else { const recs = reg.filter(x => code ? x.orderCode === code : (norm(x.customer) === norm(r.customer) && x.purchaseDate === r.purchaseDate));
-      items = recs.map(x => ({product: x.product, sns: [x.serial, ...(x.subSerials || [])].filter(Boolean)})); }
+    const code = r.orderCode || "", items = orderBatchItems(r);
     const totalSns = items.reduce((a, it) => a + (it.sns.length || 1), 0);
     if (items.length <= 1 && totalSns <= 1) return "";   // chỉ 1 món thì khỏi hiện (đã có ở trên)
     const snHtml = (s, has, product) => { let S = null; try { S = has ? wStatus(s) : null; } catch(e){}
@@ -2139,6 +2144,20 @@ window.APP_BUILD = "2026-12-30.179";
     return `<div style="margin-top:8px;border-top:1px dashed rgba(0,0,0,.18);padding-top:6px"><b>🧾 Cả đơn${code ? " " + esc(code) : ""} – khách đã mua ${items.length} món (${totalSns} seri):</b>${items.map(rowHtml).join("")}
       <div class="sub" style="margin-top:6px">↩️ Khách trả nhiều seri? Tích các seri khách mang tới rồi bấm nút dưới để thêm hết vào phiếu.</div>
       <button type="button" class="btn sm" data-recvaddsel style="margin-top:4px;width:auto;border-color:#0e7490;color:#0e7490">➕ Thêm seri đã chọn vào phiếu</button></div>`;
+  }
+  // 👤 Khối KHÁCH CŨ (chỉ xem) để đính vào chi tiết phiếu – mọi bộ phận mở phiếu đều thấy thông tin mua / bảo hành / cả đơn
+  function tkRegInfo(t){
+    if (!t || !t.serial) return "";
+    const sn = snParts(t.serial)[0] || t.serial, r = regOfSn(t.serial); if (!r) return "";
+    let S = {}; try { S = wStatus(findReg(sn) ? sn : r.serial) || {}; } catch(e){}
+    const m = Number(r.months), items = orderBatchItems(r), totalSns = items.reduce((a, it) => a + (it.sns.length || 1), 0);
+    const batch = (items.length > 1 || totalSns > 1) ? `<div style="margin-top:8px;border-top:1px dashed rgba(0,0,0,.18);padding-top:6px"><b>🧾 Cả đơn${r.orderCode ? " " + esc(r.orderCode) : ""} – khách đã mua ${items.length} món (${totalSns} seri):</b>${items.map(it => { const sns = it.sns.length ? it.sns : ["(chưa ghi seri)"];
+      return `<div style="margin-top:3px">• <b>${esc(it.product || "—")}</b>${it.sns.length > 1 ? ` <span class="sub">×${it.sns.length}</span>` : ""}<br><span style="font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px">${sns.map(s => { const cur = keySN(s) === keySN(sn); let SS = null; try { SS = it.sns.length ? wStatus(s) : null; } catch(e){} const wh = SS && SS.w ? (SS.w.ok ? `🛡️ còn ${SS.days}n` : "⛔ hết BH") : "";
+        return `<span style="${cur ? "background:#fde68a;padding:1px 5px;border-radius:5px;font-weight:700" : ""}">${esc(s)}</span>${wh ? ` <span class="sub">${wh}</span>` : ""}`; }).join("")}</span></div>`; }).join("")}</div>` : "";
+    return `<div class="wbox ${S.w ? (S.w.ok ? "b-ok" : "b-bad") : ""}" style="margin-top:10px;text-align:left;font-size:14px">
+      <b style="font-size:16px">👤 KHÁCH CŨ – seri đã có trong ${r.fromFile ? "sổ bảo hành (file thống kê)" : "hệ thống"}</b>
+      <div style="margin-top:4px">Khách: <strong>${esc(r.customer || "—")}</strong>${r.phone ? ` · ${esc(r.phone)}` : ""}<br>Sản phẩm: <strong>${esc(r.product || "—")}</strong>${r.purchaseDate ? `<br>Mua ngày <strong>${fmt(r.purchaseDate)}</strong>${r.orderCode ? ` · đơn ${esc(r.orderCode)}` : ""}` : ""}</div>${regSnActHtml(sn, r)}${batch}
+      <div style="margin-top:4px;font-weight:700">${S.noDate ? "⚠️ Không ghi ngày bán – kiểm tra phiếu mua" : S.w ? (S.w.ok ? `🛡️ CÒN BẢO HÀNH${m >= 1200 ? " vĩnh viễn" : ` – còn ${S.days} ngày (hết hạn ${fmt(iso(S.exp))})`}` : `⛔ HẾT BẢO HÀNH từ ${fmt(iso(S.exp))}`) : ""}</div></div>`;
   }
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
