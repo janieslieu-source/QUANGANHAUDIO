@@ -108,6 +108,12 @@ Chỉ thao tác trong repo `janieslieu-source/QUANGANHAUDIO`.
 - Nhắc chú **đóng/mở lại app** đến khi thấy số build mới thì tính năng mới hiện.
 - Gửi kèm hình chụp minh hoạ.
 
+## Mẫu cố định cần giữ nguyên
+
+- **Báo giá (BÁO GIÁ SẢN PHẨM)**: form chuẩn của công ty, chủ app đã duyệt – xem
+  `references/mau-bao-gia.md`. Do hàm `openQuote` sinh ra. **Không đổi bố cục / màu /
+  thứ tự cột / chân trang** trừ khi chủ app yêu cầu rõ.
+
 ## Quy tắc vàng (đừng quên)
 
 - Mỗi lần sửa index.html → **tăng APP_BUILD** + **kiểm cú pháp** + **test Playwright có hình**.
