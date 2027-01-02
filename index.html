@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.176";
+window.APP_BUILD = "2026-12-30.177";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -2130,12 +2130,15 @@ window.APP_BUILD = "2026-12-30.176";
       items = recs.map(x => ({product: x.product, sns: [x.serial, ...(x.subSerials || [])].filter(Boolean)})); }
     const totalSns = items.reduce((a, it) => a + (it.sns.length || 1), 0);
     if (items.length <= 1 && totalSns <= 1) return "";   // chỉ 1 món thì khỏi hiện (đã có ở trên)
-    const snHtml = (s, has) => { let S = null; try { S = has ? wStatus(s) : null; } catch(e){}
+    const snHtml = (s, has, product) => { let S = null; try { S = has ? wStatus(s) : null; } catch(e){}
       const cur = keySN(s) === keySN(curSn), wh = S && S.w ? (S.w.ok ? `🛡️ còn ${S.days}n` : "⛔ hết BH") : "";
-      return `<span style="${cur ? "background:#fde68a;padding:1px 5px;border-radius:5px;font-weight:700" : ""}">${esc(s)}</span>${wh ? ` <span class="sub">${wh}</span>` : ""}`; };
+      if (cur || !has) return `<span style="${cur ? "background:#fde68a;padding:1px 5px;border-radius:5px;font-weight:700" : ""}">${esc(s)}${cur ? " (đang nhận)" : ""}</span>${wh ? ` <span class="sub">${wh}</span>` : ""}`;
+      return `<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 0"><input type="checkbox" class="rbsel" data-sn="${esc(s)}" data-product="${esc(product || "")}" style="width:18px;height:18px;margin:0"> <b>${esc(s)}</b>${wh ? ` <span class="sub">${wh}</span>` : ""}</label>`; };
     const rowHtml = it => { const sns = it.sns.length ? it.sns : ["(chưa ghi seri)"];
-      return `<div style="margin-top:3px">• <b>${esc(it.product || "—")}</b>${it.sns.length > 1 ? ` <span class="sub">×${it.sns.length}</span>` : ""}<br><span style="font-size:13px">${sns.map(s => snHtml(s, !!it.sns.length)).join(" · ")}</span></div>`; };
-    return `<div style="margin-top:8px;border-top:1px dashed rgba(0,0,0,.18);padding-top:6px"><b>🧾 Cả đơn${code ? " " + esc(code) : ""} – khách đã mua ${items.length} món (${totalSns} seri):</b>${items.map(rowHtml).join("")}</div>`;
+      return `<div style="margin-top:3px">• <b>${esc(it.product || "—")}</b>${it.sns.length > 1 ? ` <span class="sub">×${it.sns.length}</span>` : ""}<br><span style="font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px">${sns.map(s => snHtml(s, !!it.sns.length, it.product)).join("")}</span></div>`; };
+    return `<div style="margin-top:8px;border-top:1px dashed rgba(0,0,0,.18);padding-top:6px"><b>🧾 Cả đơn${code ? " " + esc(code) : ""} – khách đã mua ${items.length} món (${totalSns} seri):</b>${items.map(rowHtml).join("")}
+      <div class="sub" style="margin-top:6px">↩️ Khách trả nhiều seri? Tích các seri khách mang tới rồi bấm nút dưới để thêm hết vào phiếu.</div>
+      <button type="button" class="btn sm" data-recvaddsel style="margin-top:4px;width:auto;border-color:#0e7490;color:#0e7490">➕ Thêm seri đã chọn vào phiếu</button></div>`;
   }
   function refreshRecv(){
     const sn = F.serial.value.trim(), r = regOfSn(sn);
@@ -2293,8 +2296,24 @@ window.APP_BUILD = "2026-12-30.176";
       sn.addEventListener("input", () => { sn.dataset.auto = ""; xrInfo(el); });   // gõ seri tay thì bỏ tự điền
       pn.addEventListener("input", () => { if (!sn.value.trim() || sn.value === sn.dataset.auto) { sn.value = pn.value.trim(); sn.dataset.auto = sn.value; xrInfo(el); } }); }   // gõ tên trước → seri tự điền (món nhỏ/tên trùng seri)
     el.querySelectorAll(".xrty button").forEach(b => b.onclick = () => { el._ty = b.dataset.ty; el._tyTouched = true; xrInfo(el); });
-    xrNum(); setTimeout(() => { el.scrollIntoView({behavior: "smooth", block: "center"}); el.querySelector(".xrsn").focus(); }, 50); }
+    xrNum(); setTimeout(() => { el.scrollIntoView({behavior: "smooth", block: "center"}); el.querySelector(".xrsn").focus(); }, 50); return el; }
   $("#xrAdd").onclick = xrAdd;
+  // ↩️ Khách trả nhiều seri trong 1 đơn: tích các seri ở khung "Cả đơn" → thêm hết vào phiếu
+  document.addEventListener("click", e => { const b = e.target.closest("[data-recvaddsel]"); if (!b) return; e.preventDefault();
+    const boxes = [...document.querySelectorAll("#custKind .rbsel:checked")];
+    if (!boxes.length) { toast("Tích chọn seri khách trả trước đã"); return; }
+    let added = 0, dup = 0;
+    boxes.forEach(cb => { const sn = cb.dataset.sn, product = cb.dataset.product || "";
+      if (keySN(sn) === keySN(F.serial.value.trim())) { dup++; return; }   // đã là seri chính
+      if (xrRows().some(el => keySN(el.querySelector(".xrsn").value.trim()) === keySN(sn))) { dup++; return; }   // đã có trong phiếu
+      const el = xrAdd(); el.querySelector(".xrsn").value = sn; el.querySelector(".xrsn").dataset.auto = "";
+      if (product) el.querySelector(".xrp").value = product;
+      let bh = false; try { const S = wStatus(sn); bh = !!(S && S.w && S.w.ok); } catch(x){}   // còn BH → tự chọn Bảo hành
+      el._ty = bh ? "bh" : "sc"; el._tyTouched = true;
+      el.querySelectorAll(".xrty button").forEach(x => x.classList.toggle("on", x.dataset.ty === el._ty));
+      xrInfo(el); added++; });
+    if (added) { toast(`Đã thêm ${added} seri khách trả vào phiếu${dup ? ` (bỏ ${dup} seri đã có)` : ""}`); $("#xrBox").scrollIntoView({behavior: "smooth", block: "center"}); }
+    else toast("Các seri đã chọn đều đã có trong phiếu rồi"); });
   function xrCheck(mainSn){ const L = xrRows().map(el => ({el, sn: el.querySelector(".xrsn").value.trim(), product: el.querySelector(".xrp").value.trim(), issue: el.querySelector(".xriss").value.trim(), acc: el.querySelector(".xracc").value.trim(), type: el._ty}));
     const seen = new Set([keySN(mainSn)]);
     for (const [i, x] of L.entries()) { const n = i + 2;
