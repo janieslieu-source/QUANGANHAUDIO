@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.178";
+window.APP_BUILD = "2026-12-30.179";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -8309,14 +8309,16 @@ window.APP_BUILD = "2026-12-30.178";
       <div class="sub">Bật: khi nhập / xuất kho mặt hàng này mặc định “Không seri”, chỉ tính theo số lượng.</div>
       <div style="display:flex;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap"><h4 style="margin:0;font-size:14px">Seri còn trong kho</h4>${canSn ? `<button type="button" class="btn sm okb" id="snAddHere" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">➕ Thêm seri</button>` : ""}${canSn && list.length > 1 ? `<button type="button" class="btn sm" id="snBulkDel" style="width:auto;padding:3px 10px;font-size:13px;min-height:0;background:#fef3c7;border-color:#f59e0b;color:#92400e">🧹 Gỡ nhiều seri</button>` : ""}${canSn && list.length ? `<button type="button" class="btn sm danger" id="snDelAll" style="width:auto;padding:3px 10px;font-size:13px;min-height:0">🗑️ Xóa tất cả (${list.length})</button>` : ""}</div>
       ${canSn ? `<div class="sub" style="margin:-2px 0 6px">Bấm <b style="color:var(--bad)">✕</b> ở 1 seri để xóa seri ghi nhầm (tồn kho giữ nguyên) · <b>➕ Thêm seri</b> để gán seri cho hàng chưa có seri.</div>` : ""}
+      ${list.length > 6 ? `<input id="stoSearch" type="search" data-nodirty placeholder="🔍 Tìm seri / mã kích hoạt / MAC / lô…" autocomplete="off" style="margin:0 0 8px"><div class="sub hide" id="stoNone" style="margin:-4px 0 6px;color:var(--warn)">Không có seri nào khớp.</div>` : ""}
       ${hasAct(name) ? `<div style="display:flex;flex-direction:column;gap:6px">${list.map(x => {
         // lấy mã: ưu tiên kho (st) → nếu kho chưa có thì tra sổ bảo hành (reg) / phiếu / đơn (actOfSn)
         const ao = actOfSn(x.serial) || {}, reg = findReg(x.serial) || {};
         const a1 = String(x.actCode || ao.a1 || "").trim(), a2 = String(x.actCodeNew || ao.a2 || "").trim(), mac = String(x.mac || reg.mac || "").trim();
         const act = a2 ? `<strong>${esc(a2)}</strong>${a1 && a1 !== a2 ? ` <span style="font-weight:400">(mã cũ ${esc(a1)})</span>` : ""}` : a1 ? `<strong>${esc(a1)}</strong>` : `<span style="color:var(--warn)">chưa ghi</span>`;
         const ed = `<button type="button" class="btn sm" data-stact="${esc(x.serial)}" style="margin-top:6px;width:auto;padding:2px 10px;font-size:13px;min-height:0">${a1 || a2 || mac ? "✏️ Sửa mã" : "➕ Ghi mã"}</button>${canSn ? ` <button type="button" class="btn sm danger" data-stdelsn="${esc(x.id)}" style="margin-top:6px;width:auto;padding:2px 10px;font-size:13px;min-height:0">✕ Xóa seri</button>` : ""}`;
-        return `<div style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(124,58,237,.06)">🔢 Seri: <strong>${esc(x.serial)}</strong>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>🔑 Mã kích hoạt: ${act}${mac ? `<br>🖥️ Máy MAC: <strong>${esc(mac)}</strong>` : ""}${lotOf(x) ? `<br>📦 Lô: <strong>${esc(lotOf(x))}</strong>` : ""}<br>${ed}</div>`;
-      }).join("") || `<span class="sub">Hết hàng</span>`}</div>` : `<div class="chips" style="flex-wrap:wrap">${list.map(x => `<span class="chip">${esc(x.serial)}${lotOf(x) ? ` <span style="opacity:.7;font-size:11px">· 📦 ${esc(lotOf(x))}</span>` : ""}${canSn ? ` <b data-stdelsn="${esc(x.id)}" title="Xóa seri này" style="color:var(--bad);cursor:pointer;margin-left:4px">✕</b>` : ""}</span>`).join("") || `<span class="sub">Hết hàng</span>`}</div>`}
+        const find = esc(norm([x.serial, ...(x.subSerials || []), a1, a2, mac, lotOf(x)].filter(Boolean).join(" ")).replace(/\s/g, ""));
+        return `<div class="storow" data-find="${find}" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(124,58,237,.06)">🔢 Seri: <strong>${esc(x.serial)}</strong>${(x.subSerials || []).length ? ` <span class="sub">(kèm ${(x.subSerials || []).map(esc).join(", ")})</span>` : ""}<br>🔑 Mã kích hoạt: ${act}${mac ? `<br>🖥️ Máy MAC: <strong>${esc(mac)}</strong>` : ""}${lotOf(x) ? `<br>📦 Lô: <strong>${esc(lotOf(x))}</strong>` : ""}<br>${ed}</div>`;
+      }).join("") || `<span class="sub">Hết hàng</span>`}</div>` : `<div class="chips" style="flex-wrap:wrap">${list.map(x => `<span class="chip storow" data-find="${esc(norm([x.serial, lotOf(x)].filter(Boolean).join(" ")).replace(/\s/g, ""))}">${esc(x.serial)}${lotOf(x) ? ` <span style="opacity:.7;font-size:11px">· 📦 ${esc(lotOf(x))}</span>` : ""}${canSn ? ` <b data-stdelsn="${esc(x.id)}" title="Xóa seri này" style="color:var(--bad);cursor:pointer;margin-left:4px">✕</b>` : ""}</span>`).join("") || `<span class="sub">Hết hàng</span>`}</div>`}
       ${out.length ? `<h4 style="margin:12px 0 6px;font-size:14px">Đã xuất gần đây</h4>${out.slice(0, 30).map(x => `<div class="sub">${esc(x.serial)} → đơn ${esc(x.orderCode||"")} · ${fmtTime(x.outAt)}</div>`).join("")}` : ""}
       <div class="btns"><button class="btn" data-close="detailBg">Đóng</button></div>`;
     const savePr = async patch => {
@@ -8333,6 +8335,9 @@ window.APP_BUILD = "2026-12-30.178";
       try { await savePr({noSerial: v}); } catch(err){ e.target.checked = !v; return; }
       toast(v ? "Đã đánh dấu: hàng nhỏ, không cần seri" : "Đã bỏ đánh dấu – mặt hàng này dùng seri");
     };
+    { const sb = $("#stoSearch"); if (sb) sb.addEventListener("input", () => { const q = norm(sb.value).replace(/\s/g, ""); let hit = 0;
+      $("#detail").querySelectorAll(".storow").forEach(el => { const ok = !q || (el.dataset.find || "").includes(q); el.style.display = ok ? "" : "none"; if (ok) hit++; });
+      const none = $("#stoNone"); if (none) none.classList.toggle("hide", !q || hit > 0); }); }
     // ✕ Xóa 1 seri ghi nhầm – tồn kho GIỮ NGUYÊN (chỉ bớt số seri, chuyển về hàng không seri)
     $("#detail").querySelectorAll("[data-stdelsn]").forEach(b => b.onclick = async e => { e.stopPropagation();
       const x = stock.find(z => z.id === b.dataset.stdelsn); if (!x || x.status !== "in") { toast("Không tìm thấy seri (hoặc đã xuất)"); return; }
