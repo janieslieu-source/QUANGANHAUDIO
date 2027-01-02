@@ -989,7 +989,7 @@
 
 <script>
 /* ===== TỰ CẬP NHẬT: có bản mới trên máy chủ → tự tải lại (khi không đang nhập liệu) ===== */
-window.APP_BUILD = "2026-12-30.177";
+window.APP_BUILD = "2026-12-30.178";
 (function(){
   if (location.protocol === "file:") return;
   let pending = false, newBuild = "", dirty = false;
@@ -6592,9 +6592,12 @@ window.APP_BUILD = "2026-12-30.177";
         await saveBlob(`Doanh-so_${(q ? $("#saQ").value.trim() : "ban-hang").replace(/[^\p{L}\d]+/gu, "-")}.xlsx`, new Blob([X.write(wb, {bookType: "xlsx", type: "array"})], {type: XLSX_MIME}), "Đã lưu file doanh số"); } catch(e){ toast("Không tạo được file Excel"); } };
     } else $("#saSum").innerHTML = "";
     rows = rows.slice(0, q || f || t ? 100 : 30);
-    $("#saList").innerHTML = rows.length ? rows.map(o => odCard(o)).join("") : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có đơn hàng."}</div>`;
+    $("#saList").innerHTML = rows.length ? rows.map(o => odCard(o, saRetBtn(o))).join("") : `<div class="empty">${q ? "Không tìm thấy." : "Chưa có đơn hàng."}</div>`;
     bindOd($("#saList"));
+    $("#saList").querySelectorAll("[data-saret]").forEach(b => b.onclick = e => { e.stopPropagation(); openVcReturn(b.dataset.saret); });
   }
+  // ↩️ Khách trả hàng ngay từ mục tra cứu đơn (tìm theo tên khách / mã đơn) – tick seri/món trả → cộng kho, hủy BH, ghi vào đơn
+  const saRetBtn = o => (o.stage !== "huy" && (o.lines || []).some(l => !l.direct)) ? `<div class="cardbtns"><button type="button" class="btn" data-saret="${esc(o.id)}" style="color:var(--bad);border-color:var(--bad)">↩️ Khách trả hàng</button></div>` : "";
   $("#saQ").addEventListener("input", drawSaList); ["#saFrom", "#saTo"].forEach(k => $(k).addEventListener("change", drawSaList));
 
   /* ================= LỊCH SỬ KHO (thẻ kho): lô nhập, xuất cho ai, thuộc lô nào ================= */
